@@ -1,0 +1,64 @@
+/* clip, not hidden: focus must not be able to scroll the slider's off-screen parts into view */
+.t-color.tool{overflow:clip}
+.t-color{--gap:14px;display:grid;grid-template:122px 44px 40px/1fr 256px;gap:10px 18px}
+/* colour field: a plane sunk into the material, with a glass bead on it */
+.t-color .field{padding:6px;border-radius:22px;touch-action:none;cursor:crosshair;background:var(--well);box-shadow:var(--in)}
+.t-color .plane{position:relative;height:100%;border-radius:16px;background-image:linear-gradient(#0000,#000),linear-gradient(90deg,#fff,#fff0)}
+.t-color .plane::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 3px 3px 7px #0006,inset -1px -1px 2px #fff6;pointer-events:none}
+.t-color .at{position:absolute;inset:0;z-index:1;pointer-events:none;will-change:transform}
+.t-color :is(.at i,.knob){border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 32% 26%,#fff 0 9%,#fff0 24%),radial-gradient(circle at 70% 78%,#fff9,#fff0 42%),currentColor;box-shadow:0 0 0 1px #0005,2px 5px 9px #0007,inset 1px 2px 4px #0005;transition:transform .4s var(--spring)}
+.t-color .at i{position:absolute;left:-15px;top:-15px;width:30px;height:30px}
+.t-color .field:active i,.t-color .slider:active .knob{transform:scale(1.18)}
+/* the chosen colour: a pool of wet paint in a dish */
+.t-color .swatch{position:relative;grid-area:1/2/3/3;border-radius:22px;background:var(--well);box-shadow:var(--in);padding:27px 0 27px 48px;display:grid;grid-template-rows:1.35fr 1fr 1fr;color:#fff}
+.t-color .swatch.light{color:#000}
+.t-color .puddle{position:absolute;inset:11px 13px;will-change:transform}
+.t-color .body{position:absolute;inset:0;overflow:hidden;border-radius:44% 56% 47% 53%/58% 50% 50% 42%;box-shadow:4px 6px 12px #0005}
+.t-color .body::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 2px 3px 5px #fff9,inset -7px -9px 14px #0003,inset -2px -2px 3px #fff5}
+.t-color .disc,.t-color .ring{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;border-radius:50%;transform:scale(0)}
+.t-color .ring{border:5px solid #fff;opacity:0}
+.t-color .gloss{position:absolute;left:9%;top:5%;width:56px;fill:#fff;opacity:.75}
+.t-color .bead{position:absolute;right:2px;top:3px;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fffc 0 10%,#fff0 26%),currentColor;box-shadow:2px 3px 5px #0004,inset 1px 1px 2px #fff8,inset -2px -2px 3px #0003}
+.t-color .bead:nth-child(2){right:20px;top:-3px;width:8px;height:8px}
+.t-color .bead:nth-child(3){right:auto;top:auto;left:4px;bottom:3px;width:12px;height:12px}
+.t-color.on .bead{animation:co-bob 5s infinite alternate ease-in-out}.t-color.on .bead:nth-child(2){animation-duration:3.4s}.t-color.on .bead:nth-child(3){animation-duration:4.2s}
+.t-color.on .body{animation:co-breathe 6s infinite alternate ease-in-out}
+@keyframes co-bob{to{transform:translate(-2px,3px) scale(1.12)}}
+@keyframes co-breathe{from{transform:rotate(-1deg)}to{transform:rotate(1.200deg) scale(1.015,.985)}}
+.t-color .swatch button{position:relative;width:160px;border-radius:12px;text-align:left;white-space:nowrap;transition:transform .2s var(--smooth)}
+.t-color .swatch button:active{transform:scale(.96)}
+.t-color .swatch :focus-visible{outline-color:currentColor;outline-offset:-2px}
+.t-color :is(.v,.msg){position:absolute;inset:0;padding:0 6px;display:flex;align-items:center;gap:8px;transition:opacity .2s,transform .35s var(--smooth)}
+.t-color small{font-size:13px;width:30px;flex:none}
+.t-color b{font-size:13px;font-weight:600}
+.t-color .swatch button:first-of-type b{font-size:24px;letter-spacing:-.02em}
+.t-color .msg{font-weight:600;opacity:0;transform:translateY(8px)}
+.t-color .said .msg{opacity:1;transform:none}
+.t-color .said .v{opacity:0;transform:translateY(-8px)}
+.t-color .tick{width:22px;height:22px;margin-right:8px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1}
+.t-color .said .tick{stroke-dashoffset:0;transition:stroke-dashoffset .4s .08s var(--smooth)}
+.t-color .no .tick{display:none}
+/* hue: a colour tube in a groove, and a glass bead that rides it */
+.t-color .row{display:flex;gap:16px}
+.t-color .round{flex:none}
+.t-color .slider{flex:1;height:44px}
+.t-color .rail{height:28px;bottom:8px;border-radius:14px;box-shadow:var(--in-s)}
+.t-color .rail::before{content:"";position:absolute;inset:5px;border-radius:9px;background:linear-gradient(#fff8,#fff0 45%),linear-gradient(90deg,red 12px,#ff0,#0f0,#0ff,#00f,#f0f,red calc(100% - 12px));box-shadow:inset 1px 2px 4px #0005}
+.t-color .run{right:34px}.t-color .knob{top:-3px;width:34px;height:34px}
+.t-color .slider :is(.cap,.clip){display:none}
+.t-color .slider input{bottom:0;height:44px}
+.t-color .slider input,.t-color .slider input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none}
+.t-color .slider input::-webkit-slider-thumb{width:34px;height:44px}
+.t-color .slider input::-moz-range-thumb{width:34px;height:44px;border:0}
+/* saved colours: eight wells, paint slides from one to the next */
+.t-color .recent{grid-column:1/-1;position:relative}
+.t-color .wells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);gap:var(--gap)}
+.t-color .wells i{border-radius:20px;background:var(--well);box-shadow:var(--in-s)}
+.t-color .recent button{position:absolute;z-index:1;left:0;top:0;width:calc((100% - 7*var(--gap))/8);height:40px;border-radius:20px;transition:transform .45s var(--smooth),opacity .25s}
+.t-color .recent button i{position:absolute;inset:5px;border-radius:15px;box-shadow:2px 3px 5px #0004,inset 1px 2px 3px #fff8,inset -3px -4px 6px #0002;transition:transform .45s var(--spring)}
+.t-color .recent button i::after{content:"";position:absolute;left:9px;top:5px;width:9px;height:4px;border-radius:4px;background:#fffb;transform:rotate(-24deg)}
+.t-color .recent button:active i{transform:scale(.86,.8)}
+.t-color .fly{position:absolute;z-index:2;left:0;top:0;opacity:0;pointer-events:none}
+.t-color .fly i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fffc 0 10%,#fff0 28%),currentColor;box-shadow:2px 4px 7px #0005}
+@media(max-width:600px){.t-color{--gap:8px;grid-template-columns:1fr 202px;column-gap:12px}
+.t-color .swatch{grid-area:1/2;padding:13px 0 13px 20px}.t-color .puddle{inset:7px 6px}.t-color .body{border-radius:26% 30% 27% 29%/46% 44% 42% 40%}.t-color .bead{display:none}.t-color .swatch button{width:166px}.t-color .swatch button:first-of-type b{font-size:20px}.t-color .gloss{width:26px;left:7%;top:3%}.t-color .row{grid-column:1/-1}}

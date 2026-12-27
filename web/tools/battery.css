@@ -1,0 +1,101 @@
+/* phone: the cell and the reading share the left half, wide: cell | reading and buttons | devices */
+.t-battery{display:grid;grid-template:130px 84px/62px 1fr 142px;gap:12px;font-size:13px}
+.t-battery .cell{position:relative;padding-top:8px;touch-action:none}
+.t-battery .cell i{position:absolute;pointer-events:none}
+.t-battery .glow{inset:-14px -24px -20px;background:radial-gradient(closest-side,var(--hot),#0000);opacity:.22;transition:opacity .5s}
+.t-battery.saving .glow{opacity:.05}.t-battery.boost .glow{opacity:.42}.t-battery.charging .glow{opacity:.5}
+.t-battery .cap{top:0;left:32%;right:32%;height:16px;border-radius:6px 6px 0 0;background:linear-gradient(90deg,var(--dim),var(--knob) 30%,var(--dim));box-shadow:var(--up-s)}
+.t-battery .case{position:relative;height:100%;padding:6px;border-radius:22px;background:var(--bg);box-shadow:var(--up)}
+.t-battery .glass{position:relative;height:100%;border-radius:16px;overflow:hidden;background:var(--well);isolation:isolate}
+.t-battery .glass::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 2px 3px 7px #0005,inset -1px -1px 5px #0003,inset 0 0 0 1px #fff3}
+.t-battery .liq{position:absolute;inset:0;transform-origin:50% 0;will-change:transform}
+/* wider and deeper than the glass, so a tilt never shows an edge */
+.t-battery .body{position:absolute;inset:0 -50% -80%;background:linear-gradient(var(--hot-soft),var(--hot) 34%,#991b1b 62%)}
+.t-battery .body::after{content:"";position:absolute;inset:0;background:var(--well);opacity:0;transition:opacity .6s}
+.t-battery.saving .body::after{opacity:.25}
+.t-battery .crest{position:absolute;left:-150px;top:-15px;width:400px;height:16px;transform-origin:50% 100%;will-change:transform;transition:opacity .6s}
+.t-battery.saving .crest{opacity:.75}
+.t-battery .crest svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--hot-soft)}
+.t-battery .crest svg:first-child{left:-50px;top:-5px;height:21px;opacity:.5}
+.t-battery .bubs{position:absolute;inset:0;opacity:0;transition:opacity .4s}.t-battery.charging .bubs{opacity:1}
+/* each bubble is a full-height strip with the bubble at its top, so percent means depth */
+.t-battery .bubs i{height:100%;width:7px;left:18%;transform:translateY(100%)}
+.t-battery .bubs i::before{content:"";display:block;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff,#fff6 45%,#fff3)}
+.t-battery .bubs i:nth-child(2){left:62%;width:10px}.t-battery .bubs i:nth-child(3){left:38%;width:5px}.t-battery .bubs i:nth-child(4){left:80%;width:6px}.t-battery .bubs i:nth-child(5){left:50%;width:4px}.t-battery .bubs i:nth-child(6){left:28%;width:9px}
+[data-state=open] .t-battery.on .crest svg{animation:bat-wave 3.2s linear infinite}
+[data-state=open] .t-battery.on .crest svg:first-child{animation-duration:4.700s;animation-direction:reverse}
+[data-state=open] .t-battery.on.saving .crest svg{animation-play-state:paused}
+[data-state=open] .t-battery.on.charging .bubs i{animation:bat-rise 2.4s ease-in infinite}
+[data-state=open] .t-battery.on .bubs i:nth-child(2){animation-delay:-.9s;animation-duration:3s}[data-state=open] .t-battery.on .bubs i:nth-child(3){animation-delay:-1.500s}[data-state=open] .t-battery.on .bubs i:nth-child(4){animation-delay:-2s;animation-duration:2.800s}[data-state=open] .t-battery.on .bubs i:nth-child(5){animation-delay:-.4s;animation-duration:1.900s}[data-state=open] .t-battery.on .bubs i:nth-child(6){animation-delay:-2.200s;animation-duration:3.400s}
+@keyframes bat-wave{to{transform:translateX(-100px)}}
+@keyframes bat-rise{0%{transform:translateY(100%)}90%{opacity:1}100%{transform:translateY(1%);opacity:0}}
+.t-battery .flash{inset:0;background:#fff;opacity:0}
+.t-battery.charging .flash{animation:bat-flash .5s}
+@keyframes bat-flash{0%,45%{opacity:0}20%{opacity:.85}60%{opacity:.5}to{opacity:0}}
+.t-battery .shine{z-index:1;left:9%;top:5%;bottom:9%;width:13%;border-radius:20px;background:linear-gradient(#fffc,#fff3 45%,#fff1);opacity:.75}
+:root[data-mode=dark] .t-battery .shine{opacity:.4}
+/* strikes in from above, drops out below */
+.t-battery .bolt{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-19px -23px;fill:#fff5f5;stroke:#7f1d1d;stroke-width:1.3;stroke-linejoin:round;overflow:visible;opacity:0;transform:translateY(40px) scale(.6);transition:opacity .18s,transform .3s var(--quick);pointer-events:none}
+.t-battery.charging .bolt{opacity:1;transform:none;animation:bat-strike .55s var(--smooth)}
+@keyframes bat-strike{0%{transform:translate(18px,-90px) scale(.7,1.8);opacity:0}45%{transform:translateY(5px) scale(1.25,.85);opacity:1}}
+[data-state=open] .t-battery.on.charging .bolt path{transform-origin:12px 12px;animation:bat-pulse 2s .6s ease-in-out infinite}
+@keyframes bat-pulse{50%{transform:scale(1.12)}}
+
+.t-battery .read{align-self:center}
+.t-battery .pct{font-size:36px;font-weight:300;line-height:1.05;letter-spacing:-.04em;margin-left:-2px;transition:color .2s}
+.t-battery.low .pct{color:var(--hot-text)}
+.t-battery .acts{grid-area:2/1/3/3;display:grid;gap:10px}
+.t-battery [hidden]{display:none!important}
+.t-battery .wear{display:flex;align-items:center;justify-content:space-evenly;border-radius:22px;color:var(--dim);white-space:nowrap}
+.t-battery .wear b{color:var(--ink);font-weight:600}.t-battery .wear i{font-style:normal}
+/* no battery in this Mac: the glass holds a plug instead of the liquid */
+.t-battery .glass>.ic{position:absolute;inset:0;margin:auto;width:52px;height:52px;color:var(--dim);display:none}
+.t-battery.mains .glass>.ic{display:block}.t-battery.mains :is(.liq,.cap,.glow){display:none}
+/* power mode: a groove with three stops. The knob shows the mode, and its icon turns over as the knob crosses into the next */
+.t-battery .modes{--k:34px;--p:.5;position:relative;align-self:center}
+.t-battery .groove{position:relative;height:18px;margin:calc((var(--k) - 18px)/2) 0;border-radius:9px;background:var(--well);box-shadow:var(--in-s);overflow:hidden}
+.t-battery .groove i{position:absolute;inset:0;left:-100%;width:100%;border-radius:9px;background:var(--coral);transform:translateX(calc(var(--k) + (100% - var(--k))*var(--p)))}
+.t-battery .run{position:absolute;top:0;left:0;right:var(--k);height:var(--k);transform:translateX(calc(100%*var(--p)));pointer-events:none}
+.t-battery :is(.groove i,.run){transition:transform .45s var(--spring)}.t-battery .drag :is(.groove i,.run){transition:none}
+.t-battery .grip{position:relative;display:block;width:var(--k);height:var(--k);border-radius:50%;background:var(--knob);box-shadow:0 2px 7px #0005,inset 0 1px 1px #fff9;color:#b91c1c;transition:transform .3s var(--spring)}
+.t-battery .hold .grip{transform:scale(1.12)}
+.t-battery .grip span{position:absolute;inset:0;display:grid;place-items:center;width:auto;opacity:0;transform:rotate(-60deg) scale(.4);transition:opacity .15s,transform .4s var(--spring)}
+.t-battery [data-at=low] .grip .low,.t-battery [data-at=auto] .grip .auto,.t-battery [data-at=high] .grip .high{opacity:1;transform:none}
+.t-battery .modes .ic{width:20px;height:20px}.t-battery .auto g{transform-origin:12px 13.500px;transform:rotate(38deg)}
+.t-battery .modes p{display:flex;justify-content:space-between;margin:-2px 0 0;font-size:12px;font-weight:600;line-height:14px;color:var(--dim)}
+.t-battery .modes p span{width:var(--k);text-align:center;transition:color .2s}
+.t-battery [data-at=low] p .low,.t-battery [data-at=auto] p .auto,.t-battery [data-at=high] p .high{color:var(--hot-text)}
+.t-battery .modes input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none}
+.t-battery .modes input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--k);height:var(--k)}.t-battery .modes input::-moz-range-thumb{width:var(--k);height:var(--k);border:0}
+.t-battery .modes:has(:focus-visible) .grip{outline:2px solid var(--hot-text);outline-offset:3px}
+/* devices */
+.t-battery .devs{position:relative;grid-area:1/3/3/4;border-radius:22px;overflow:hidden}
+.t-battery .rack{height:100%;padding:10px 10px 8px;overflow-y:auto;scrollbar-width:none}
+.t-battery .rack>.dev{height:46px}
+.t-battery .rows{min-height:98px;padding-bottom:6px;display:grid;grid-template-columns:repeat(3,1fr);align-content:center;gap:6px 4px}
+.t-battery .hd{grid-column:1/-1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-battery .off{position:absolute;inset:0;padding:0 26px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
+.t-battery .off .btn{box-shadow:var(--up-s)}
+.t-battery .fresh .dev{animation:bat-in .5s calc(var(--i)*50ms) backwards var(--spring)}
+@keyframes bat-in{from{opacity:0;transform:translateY(-6px) scale(.6)}}
+.t-battery .dev{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:8px;white-space:nowrap}
+.t-battery .rack>.dev>span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.t-battery .dev .num{color:var(--dim)}.t-battery .dev.low .num{color:var(--hot-text)}
+.t-battery .rows .dev{grid-template-columns:auto;justify-items:center;gap:2px;line-height:1.3}
+.t-battery .ring{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--well);box-shadow:var(--in-s)}
+.t-battery .ring svg{grid-area:1/1;width:100%;height:100%;fill:none}
+.t-battery .arc{stroke:var(--dim);stroke-width:3.500;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}.t-battery .low .arc{stroke:var(--hot)}
+.t-battery .ring .pic{width:56%;height:56%;fill:var(--knob);stroke:var(--dim);stroke-width:1.300;stroke-linecap:round;stroke-linejoin:round}
+:root[data-mode=dark] .t-battery .pic .ink{stroke:#944040}
+@media(max-width:600px){.t-battery .modes{--k:26px}.t-battery .groove{height:14px;margin:6px 0;border-radius:7px}.t-battery .modes .ic{width:16px;height:16px}.t-battery .modes p{line-height:12px}.t-battery .rows .dev span:nth-child(2){display:none}.t-battery .rack>.dev{gap:6px}}
+@media(min-width:600px){
+.t-battery{grid-template:1fr 108px/120px 1fr 246px;gap:14px 26px;font-size:14px}
+.t-battery .cell{grid-row:1/3;padding-top:10px}.t-battery .cap{height:20px}
+.t-battery .case{padding:9px;border-radius:36px}.t-battery .glass{border-radius:28px}
+.t-battery .bolt{width:66px;height:66px;margin:-28px -33px}
+.t-battery .pct{font-size:68px;margin-left:-4px}
+.t-battery .acts{grid-area:2/2;gap:14px}.t-battery.mains .pct{font-size:30px;margin:0 0 4px}
+.t-battery .rack{padding:12px 14px 8px}
+.t-battery .ring{width:50px;height:50px}.t-battery .rack>.dev{grid-template-columns:38px 1fr auto;gap:12px}.t-battery .rack>.dev .ring{width:38px;height:38px}
+.t-battery .rows .dev{gap:1px 4px;grid-template-columns:auto auto;font-size:13px}.t-battery .rows .ring{grid-column:1/-1}
+}

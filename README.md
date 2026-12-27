@@ -1,1 +1,173 @@
-# the-notch
+<p align="center">
+  <img src="assets/icon.png" width="128" height="128" alt="The Notch app icon: a two-leaf sprout growing out of a black notch on a red tile">
+</p>
+
+<h1 align="center">The Notch <sub>by Jericho</sub></h1>
+
+<p align="center">
+  Click the black notch at the top of your Mac and your everyday controls open out of it.<br>
+  Music, sound, switches, files, timers and more, one click away in every app.
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/demo-phone.svg">
+    <img src="assets/demo.svg" width="100%" alt="A pointer clicks the black notch and a soft panel springs out of it on Home. In Volume, an orange rubber slider is dragged from 30 to 62 percent. In Switches, dark mode is turned on and the whole panel goes dark. In Clock, a 25 minute timer starts. A click elsewhere closes the panel, and the countdown stays beside the notch.">
+  </picture>
+</p>
+
+## Install
+
+Paste this into Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MSreeGaneshNaik/the-notch/main/install.sh | bash
+```
+
+<p align="center">
+  <img src="docs/install.gif" width="760" alt="The installer in Terminal. A black notch hangs over red hills and works as the progress display: it names each step, fills a bar, and ends on a card that says The Notch is ready."><br>
+  <sub>Shortened. Compiling takes about a minute.</sub>
+</p>
+
+It downloads the source, builds the app on your Mac with Apple's own Swift compiler, tests it, puts it in Applications and opens it. There is no account and nothing else to install. When it is done, click the notch.
+
+You need a Mac with Apple silicon, macOS 14 or later, and Apple's Command Line Tools. If the tools are missing, the installer opens Apple's own installer for you. Paste the line again when it finishes.
+
+### Update
+
+Run the same line again. If you already have the newest version it says so and stops. Otherwise it rebuilds and replaces the app, and your settings stay as they are. To rebuild anyway, put `NOTCH_FORCE=1` in front of `bash`.
+
+The app also looks for a new version once a day and tells you in Settings and in its menu bar menu. It never updates on its own.
+
+### Uninstall
+
+```bash
+pkill -x TheNotch                              # quit it
+rm -rf "/Applications/The Notch.app"           # delete the app
+defaults delete com.jericho.thenotch           # forget its settings, to-dos and note
+```
+
+The shelf never moves your files, so they stay where they are. Pictures, links and text that you dropped without a file behind them are saved in `~/Library/Application Support/The Notch`. Keep that folder or delete it.
+
+Or let the installer remove everything, that folder and the permissions included. It lists what it will delete and asks first:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MSreeGaneshNaik/the-notch/main/install.sh | bash -s -- --uninstall
+```
+
+## How it works
+
+| You | The Notch |
+|---|---|
+| Point at the notch | It swells a little, so you know it is there. It does not open |
+| Click it | The panel springs open |
+| Click an icon in the tray, or press <kbd>←</kbd> <kbd>→</kbd> | You move between the tabs |
+| Drag files onto it | The file shelf opens to catch them |
+| Click anywhere else, or press <kbd>Esc</kbd> | It closes and gives the keyboard back to the app you were in |
+| Leave it closed | Music, a running timer, charging, a muted mic or Focus shows quietly beside the notch |
+
+While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd> <kbd>↑</kbd> <kbd>↓</kbd> the brightness, <kbd>M</kbd> mutes and <kbd>Space</kbd> plays or pauses.
+
+## What is inside
+
+| Tab | What it does |
+|---|---|
+| **Home** | What is playing, volume, brightness, the timer and the shelf at a glance |
+| **Spotify** | The song and its cover, play, skip, seek, shuffle and repeat, for the Spotify app on this Mac |
+| **YouTube** | Play, pause and move around in the video playing in your browser, and jump to any open YouTube tab |
+| **Volume** | A rubber slider for the sound. Pick an output and the sound moves there |
+| **Brightness** | The screen and the keyboard light, with settings for day, evening and night |
+| **Switches** | Wi-Fi with its networks, Bluetooth with its devices, Focus, dark mode, keep awake and the microphone |
+| **File shelf** | Drop files on the notch, drag them out somewhere else later, or send them with AirDrop |
+| **Clock** | Alarm, timer and stopwatch. Drag the sun across the sky to set the time |
+| **Battery** | Charge, time left, health and cycles, the batteries of your Bluetooth devices, and the power mode |
+| **Calendar** | The month and your events. Add and delete them, and join a video call from its event |
+| **To-dos** | A list and a quick note kept on this Mac, or your default list in Apple Reminders |
+| **System** | Processor, graphics, memory, network, and the apps using the most |
+| **Weather** | Now, the coming hours and the coming days, for where you are and for cities you add |
+| **Colour picker** | Mix a colour or pick one off the screen, then copy it as HEX, RGB or HSL |
+| **Calculator** | Type a sum, or a unit pair such as `5 km in miles` |
+
+The gear on Home opens Settings, where you choose which tabs show. Home, Clock, Battery and Switches are always there. Light or dark follows your Mac, and the switch at the top right changes both.
+
+## Which Macs
+
+Every Mac with Apple silicon (M1 or later) on macOS 14 or later. The app looks at the screen and takes the right shape:
+
+- **A Mac with a notch:** the panel grows out of the real notch.
+- **A MacBook Pro with the island:** it takes the shape of the island.
+- **A Mac or display with neither:** a small black island sits at the top of the screen and works the same way.
+
+With several displays it lives on the one that has the notch.
+
+## Permissions
+
+Nothing is asked when the app starts. Each question comes from macOS, once, when you press something that needs it.
+
+| macOS asks about | When | Why | If you say no |
+|---|---|---|---|
+| **Location** | You press Allow in Wi-Fi, or ask for the weather where you are | macOS hides network names from apps without it | Wi-Fi still turns on and off. Search for your city in Weather |
+| **Bluetooth** | You press Allow in Bluetooth | To list, connect and disconnect your devices | No device list and no device batteries |
+| **Controlling Spotify** | You press Allow in Spotify | To play, skip and seek, and to fetch the cover | The Spotify tab cannot control it |
+| **Controlling your browser** | You ask YouTube to list your tabs | To find the open YouTube tabs and bring one forward | The video playing now still works |
+| **Calendars** | You connect the calendar | To show, add and delete events | You see the month without events |
+| **Reminders** | You choose Apple Reminders in To-dos | To show, add and tick them | The list kept on this Mac still works |
+| **Notifications** | You first set a timer or alarm | To tell you when a timer or alarm ends | It still rings and shows in the notch |
+| **Accessibility** | You turn on the volume and brightness keys in Settings | To show those keys in the notch instead of Apple's pop-up | The keys work as they always did |
+| **Desktop, Documents, Downloads or other disks** | You put a file from there on the shelf | To find and open that file later | That file may not open from the shelf |
+
+You can change any of these later in Settings, under App.
+
+## Private by design
+
+There are no analytics, no account and no server of ours. [Everything that leaves your Mac](docs/PRIVACY.md) fits on one short page.
+
+## Good to know
+
+- **Focus needs two shortcuts.** macOS does not let apps switch Focus. Make two in the Shortcuts app with the Set Focus action, named `Notch Focus On` and `Notch Focus Off`. The app only knows about a Focus that it turned on itself.
+- **YouTube may stop working one day.** macOS has no official way for an app to see what another app is playing, so this tab uses an unofficial one. Apple may close it in any update. The rest of the app does not depend on it.
+- **YouTube tabs are listed for** Safari, Chrome, Brave, Edge, Arc and Vivaldi.
+- **The power mode asks for the administrator password** every time you change it. That is a rule of macOS. Which modes you see depends on your Mac.
+- **Some screens and speakers set their own level.** Many external displays cannot be dimmed from the Mac, and some outputs have no volume it can change. The tab says so when that happens.
+- **The app is signed on your Mac**, not with a paid Apple developer certificate. After an update macOS may ask for a permission again.
+- **How smooth it looks depends on your display and macOS version.** On a 120 Hz screen the app asks macOS for the full rate. Where macOS does not allow it, animation runs at about 60 frames a second.
+- **Company Wi-Fi** that needs a user name is joined in System Settings.
+- With **Reduce Motion** on, the animation is calmer.
+
+## Build from source
+
+```bash
+git clone https://github.com/MSreeGaneshNaik/the-notch.git
+cd the-notch
+./build.sh             # build, test and open it from ./build
+./build.sh --install   # or put it in /Applications
+./build.sh --check     # build and test only
+```
+
+There is no Xcode project and no package to fetch.
+
+| Where | What it holds |
+|---|---|
+| [`Sources/`](Sources) | The Mac side in Swift. Each `…Feature.swift` file looks after one part of macOS |
+| [`web/`](web) | The panel you see. Each file in `web/tools` is one tab |
+| [`Vendor/mediaremote/`](Vendor/mediaremote) | The small helper that reads what is playing |
+| [`test/`](test) | Opens the panel against a pretend Mac, so it can be checked without a real one |
+| [`docs/CONTRACT.md`](docs/CONTRACT.md) | How the two sides talk to each other. Start here if you want to change something |
+
+`build.sh` runs a self-test and does not install a build that fails it.
+
+## Built with
+
+Swift and AppKit for the window and everything that touches macOS. HTML, CSS, JavaScript and WebGL for the panel, shown by the WebKit that comes with macOS.
+
+## Credits
+
+- The Notch is made by Jericho.
+- [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg, under the BSD 3-Clause License, lets the app see what is playing.
+- Weather data by [Open-Meteo.com](https://open-meteo.com/), under CC BY 4.0.
+
+The Notch is an independent app. It is not made or endorsed by Apple, Spotify or YouTube.
+
+## License
+
+The Notch is open source under the [MIT License](LICENSE). The helper in `Vendor/mediaremote` keeps its [own licence](Vendor/mediaremote/LICENSE).

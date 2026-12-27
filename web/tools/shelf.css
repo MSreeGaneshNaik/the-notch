@@ -1,0 +1,51 @@
+.t-shelf{--drop:linear(0,.05 10%,.2 20%,.45 30%,.8 40%,1 44.7%,.9 52%,.87 58%,.9 64%,1 72%,.975 78%,.97 81%,1 90%,.995 95%,1)}
+/* a recess in the panel with a plank in front; files stand on the plank's top edge, their labels sit on its face */
+.t-shelf .niche{position:absolute;overflow:hidden;inset:10px 32px auto;height:132px;border-radius:22px 22px 0 0}
+.t-shelf .ghosts{position:absolute;left:50%;bottom:0;width:600px;height:118px;margin-left:-300px;fill:none;stroke:var(--dim);stroke-width:1.500;stroke-dasharray:5 5;stroke-linecap:round;opacity:0;transform:translateY(40px);transition:opacity .3s,transform .6s var(--smooth)}
+.t-shelf.empty .ghosts{opacity:.38;transform:none;transition-delay:.2s}
+.t-shelf .plank{position:absolute;inset:124px 24px auto;height:54px;border-radius:10px 10px 18px 18px;overflow:hidden}
+.t-shelf .plank::before{content:"";position:absolute;inset:0 0 auto;height:10px;background:linear-gradient(var(--lo),var(--well) 45%,var(--knob));opacity:.75}
+:root[data-mode=dark] .t-shelf .plank::before{background:linear-gradient(var(--lo),var(--hi));opacity:1}
+.t-shelf .row{position:relative;display:flex;height:168px;margin:0 8px;padding:0 8px;overflow:auto hidden;scroll-padding:0 8px;scrollbar-width:none;border-radius:22px 22px 0 0}
+.t-shelf ul{position:relative;flex:none;list-style:none;display:flex;margin:0;padding:0;transform-origin:0 120px;transition:opacity .25s,transform .45s var(--smooth)}
+.t-shelf li{position:relative;flex:none;width:132px;height:168px;cursor:grab;transition:transform .5s var(--smooth)}
+.t-shelf .card{position:absolute;inset:0 0 auto;height:120px;display:grid;place-items:end center;transform-origin:50% 100%;transition:transform .7s var(--d,0s) var(--drop),opacity .1s var(--d,0s)}
+.t-shelf .art{transform-origin:50% 100%;transition:transform .4s var(--spring)}
+@media(hover:hover){.t-shelf li:hover .art{transform:translateY(-5px) rotate(-2deg)}}
+.t-shelf li:active:not(:has(button:active)) .art{transform:scale(1.03,.95)}
+.t-shelf .page svg{display:block;width:76px;height:92px;overflow:visible}.t-shelf .wide .page svg{width:104px;height:78px}
+.t-shelf .art img{display:block;max-width:104px;max-height:92px;border:5px solid #fbfaf7;border-radius:6px;box-shadow:5px 5px 0 #0001}
+.t-shelf .shade{position:absolute;left:18px;right:12px;top:114px;height:12px;background:radial-gradient(closest-side,#0000006b,#0000);transition:transform .7s var(--d,0s) var(--drop),opacity .3s var(--d,0s)}
+.t-shelf .wide .shade{left:4px;right:0}
+.t-shelf li.lift .card{opacity:.35}
+.t-shelf .tag{position:absolute;inset:127px 6px auto;font-size:13px;line-height:18px;text-align:center;transition:opacity .25s}
+.t-shelf .name{display:flex;justify-content:center;white-space:pre;font-weight:600}
+.t-shelf .name span:first-child{overflow:hidden;text-overflow:ellipsis}.t-shelf .name span:last-child{flex:none}
+.t-shelf :is(.x,.find){position:absolute;top:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;outline-offset:-3px;transition:transform .2s var(--smooth),opacity .2s .4s}
+.t-shelf .x{right:8px}.t-shelf .find{left:8px}
+.t-shelf .out .x{transition-delay:0s}
+.t-shelf .find{opacity:0;transition-delay:0s}.t-shelf li:is(:hover,:focus-within) .find{opacity:1}
+.t-shelf .wide :is(.x,.find){top:24px}.t-shelf .wide .x{right:-2px}.t-shelf .wide .find{left:-2px}
+.t-shelf :is(.x,.find) .ic{width:22px;height:22px;border-radius:50%;background:var(--knob);color:#7f1d1d;box-shadow:0 2px 5px #0004}
+.t-shelf :is(.x,.find):active{transform:scale(.85)}
+/* in: falls and bounces. out: hops, then flies up over the edge */
+.t-shelf .off .card{transform:translateY(-150px) rotate(-9deg);opacity:0}
+.t-shelf .off .shade{transform:scale(.3);opacity:0}
+.t-shelf .out .card{transform:translate(46px,-175px) rotate(26deg);transition:transform .46s var(--d) cubic-bezier(.5,-.5,.8,.5)}
+.t-shelf .out .shade{transform:scale(.3);opacity:0;transition:transform .35s var(--d),opacity .25s var(--d)}
+.t-shelf li:is(.off,.out) :is(.x,.find,.tag){opacity:0}
+/* an empty shelf, or files held over it: one line on the plank and a glow in the recess */
+.t-shelf .hint{position:absolute;inset:141px 24px auto;margin:0;display:grid;justify-items:center;font-size:14px;line-height:20px;pointer-events:none}
+.t-shelf .hint b{grid-area:1/1;font-weight:600;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .35s var(--smooth)}
+.t-shelf.empty:not(.over) .hint b:first-child,.t-shelf.over .hint b:last-child{opacity:1;transform:none}
+.t-shelf .glow{position:absolute;inset:-20px 10% -70px;background:radial-gradient(closest-side,#f97f7fb0,#f97f7f40 55%,#f97f7f00);opacity:0;transform:scale(.6);transition:opacity .3s,transform .6s var(--smooth)}
+.t-shelf.over .glow{opacity:1;transform:none}
+.t-shelf.over ul{opacity:.5;transform:scale(.94)}.t-shelf.over li .tag{opacity:0}
+.t-shelf footer{display:flex;align-items:center;gap:14px;margin-top:14px}
+.t-shelf .btn{min-height:44px;white-space:nowrap}
+.t-shelf .left{flex:1;display:grid;align-items:center;justify-items:start}
+.t-shelf .left>*{grid-area:1/1;font-size:13px}
+.t-shelf .count{pointer-events:none;transition:opacity .2s}.t-shelf.can-undo .count{opacity:0}
+.t-shelf :is(.undo,.clear,.air){transition:transform .3s var(--smooth),opacity .18s,visibility 0s}
+.t-shelf:not(.can-undo) .undo,.t-shelf.empty :is(.clear,.air){visibility:hidden;opacity:0;transform:scale(.9);transition-delay:0s,0s,.18s}
+@media(max-width:600px){.t-shelf .niche{inset-inline:26px}.t-shelf .plank{inset-inline:20px}.t-shelf .row{margin:0 6px;padding:0 2px}.t-shelf li{width:98px}.t-shelf .x{right:-4px}.t-shelf .wide .x{right:-6px}.t-shelf .wide .page svg{width:92px;height:69px}.t-shelf .art img{max-width:92px}}

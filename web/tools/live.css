@@ -1,0 +1,42 @@
+.lv-item{display:grid;place-items:center;animation:lv-in .5s var(--spring);transition:opacity .16s,transform .3s var(--smooth)}
+.lv-out{opacity:0;transform:scale(.6)}
+@keyframes lv-in{from{opacity:0;transform:scale(.4)}}
+.lv-text{font-size:12.500px;line-height:var(--nh);font-weight:600;letter-spacing:-.01em}
+/* beside a real notch only the outer 46px of each 56px slot can be seen */
+[data-shape=notch] .side.l .lv-item{margin-right:10px}[data-shape=notch] .side.r .lv-item{margin-left:10px}
+.lv-hot{color:var(--hot)}
+/* music: a new cover drops in over the old one */
+.lv-art{position:relative;width:24px;height:24px;border-radius:7px;overflow:hidden}
+.lv-art i{position:absolute;inset:0;animation:lv-cover .5s var(--smooth)}
+.np-art{position:absolute;inset:0;display:grid;place-items:center;background:var(--well);color:var(--dim)}
+.np-art .ic{width:52%;height:52%}.np-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@keyframes lv-cover{from{opacity:0;transform:translateY(16px) scale(1.3)}}
+.lv-bars{display:flex;gap:2px;height:18px}
+.lv-bars i{display:block;width:3px;height:18px;animation:lv-slow 1.7s ease-in-out infinite alternate}
+.lv-bars i i{border-radius:1.500px;background:var(--coral);transform:scaleY(.5);animation:lv-beat .58s ease-in-out infinite alternate}
+.lv-bars>i:nth-child(2){animation-duration:1.300s;animation-delay:-.7s}.lv-bars>i:nth-child(3){animation-duration:2.100s;animation-delay:-1.400s}.lv-bars>i:nth-child(4){animation-duration:1.100s;animation-delay:-.3s}.lv-bars>i:nth-child(5){animation-duration:1.500s;animation-delay:-1s}
+.lv-bars>i:nth-child(2) i{animation-duration:.41s;animation-delay:-.2s}.lv-bars>i:nth-child(3) i{animation-duration:.49s;animation-delay:-.4s}.lv-bars>i:nth-child(4) i{animation-duration:.37s;animation-delay:-.1s}.lv-bars>i:nth-child(5) i{animation-duration:.53s;animation-delay:-.3s}
+@keyframes lv-slow{from{transform:scaleY(.45)}}
+.lv-bars>i:nth-child(2n) i{transform:none}
+@keyframes lv-beat{from{transform:scaleY(.3)}to{transform:none}}
+/* timer: a coral sweep with a bright head */
+.lv-ring{position:relative;width:22px;height:22px}
+.lv-ring svg{grid-area:1/1;width:22px;height:22px;transform:rotate(-90deg);fill:none;stroke:var(--well);stroke-width:3}
+.lv-ring circle+circle{stroke:var(--hot);stroke-linecap:round;stroke-dasharray:1}
+.lv-ring i{position:absolute;inset:0}
+.lv-ring i::before{content:"";position:absolute;left:8.500px;top:-.5px;width:5px;height:5px;border-radius:50%;background:#fee8e8}
+.lv-text.lv-last{color:var(--hot);animation:lv-in .5s var(--spring),lv-tick 1s .5s infinite var(--smooth)}
+@keyframes lv-tick{from{transform:scale(1.18)}}
+/* charging: the level pours in and keeps flowing, the bolt lands on top */
+.lv-cell .ic{width:24px;height:24px;overflow:visible}
+.lv-cell rect{fill:var(--hot);stroke:none;transform-origin:5px 12px;transform:scaleX(var(--at));animation:lv-pour 1.300s var(--smooth) infinite}
+.lv-cell .bolt{fill:#fff;stroke:#000;stroke-width:1.500;paint-order:stroke;transform-origin:12px 12px;animation:lv-in .5s .25s var(--spring) backwards}
+@keyframes lv-pour{from{transform:scaleX(0)}70%,to{transform:scaleX(var(--at))}}
+.lv-mic .cut{stroke:#000;stroke-width:3}
+.lv-mic :is(.cut,.slash){transform-origin:1px 12px;animation:lv-strike .4s .2s var(--smooth) backwards}
+@keyframes lv-strike{from{transform:scaleX(0);opacity:0}}
+.lv-iris g{transform-origin:12px 12px;animation:lv-close .8s var(--smooth)}
+.lv-iris .core{fill:var(--hot);stroke:none;transform-origin:12px 12px;animation:lv-breathe 2.600s 5 alternate ease-in-out}
+@keyframes lv-close{from{transform:rotate(-90deg)}}@keyframes lv-breathe{from{transform:scale(.7)}}
+/* nothing runs behind the open panel or while leaving */
+.lv-out *,[data-state=open] .lv-item *{animation-play-state:paused}

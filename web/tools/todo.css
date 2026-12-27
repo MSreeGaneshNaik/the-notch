@@ -1,0 +1,121 @@
+.t-todo{display:grid;grid-template:minmax(0,1fr)/164px minmax(0,1fr) 160px;gap:20px}
+.t-todo .sw{display:none}
+/* hero: a sunken dish, a glossy coral tube that fills with every tick, and a raised hub */
+.t-todo .prog{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center}
+.t-todo .left{margin:0;flex:none;min-height:20px;max-height:40px;overflow:hidden;line-height:20px;font-weight:600}
+.t-todo .from{flex:none;height:28px;padding:0 12px;border-radius:14px;font-size:13px;color:var(--dim);white-space:nowrap;transition:transform .2s var(--smooth)}
+.t-todo .from:hover{color:var(--ink)}.t-todo .from:active{transform:scale(.96)}
+.t-todo .ring{position:relative;flex:none;width:164px;height:164px}
+.t-todo .ring i{position:absolute;display:block}
+.t-todo .dish{inset:0;border-radius:50%;background:var(--well);box-shadow:var(--in)}
+.t-todo .glow{inset:-24px;opacity:0}
+.t-todo .glow i{inset:0;border-radius:50%;background:radial-gradient(closest-side,var(--hot) 70%,#0000);opacity:.34}
+.t-todo .half{left:50%;top:6px;width:76px;height:152px;overflow:hidden}
+.t-todo .half i{inset:0;border-radius:0 76px 76px 0;transform-origin:0 50%;opacity:0;--at:0;background:radial-gradient(circle at var(--at) 50%,#0000 57.500px,var(--hot) 58.500px,var(--hot-soft) 68px,var(--hot) 75px)}
+.t-todo .half.two{left:6px;width:76.500px}
+.t-todo .two i{right:.5px;border-radius:76px 0 0 76px;transform-origin:100% 50%;--at:100%}
+.t-todo .cap{left:73px;top:6px;width:18px;height:18px;border-radius:50%;background:linear-gradient(0deg,var(--hot),var(--hot-soft) 55%,var(--hot))}
+.t-todo .arm{inset:0}
+.t-todo .arm i{left:70px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--knob);box-shadow:0 0 6px #0005,inset 0 0 3px #fff}
+.t-todo .hub{position:absolute;inset:31px;border-radius:50%;background:var(--bg);box-shadow:var(--up-s);display:grid;place-content:center;line-height:1}
+.t-todo .n{display:grid;font-size:50px;font-weight:300;letter-spacing:-.03em}
+.t-todo .n span{grid-area:1/1}
+.t-todo .unit{font-size:13px;margin-top:2px}
+.t-todo .hub .ic{position:absolute;inset:23px;width:56px;height:56px;color:var(--hot);stroke-width:2.400}
+.t-todo .hub>span{transition:opacity .2s,transform .4s var(--smooth)}
+.t-todo .full .hub>span{opacity:0;transform:scale(.6)}
+/* ticks draw themselves, in the ring and in the rows */
+.t-todo .draw{stroke-dasharray:1 1.100;stroke-dashoffset:1.050;opacity:0;transition:stroke-dashoffset .2s var(--smooth),opacity .15s}
+.t-todo .full .draw,.t-todo input:checked+.tick .draw{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset .45s .1s var(--smooth),opacity .05s .1s}
+/* everything done: the hub bounces, the ring throws sparks and then glows slowly */
+.t-todo .pop,.t-todo .spark{position:absolute;overflow:visible;pointer-events:none;opacity:0;fill:none;stroke:var(--hot);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.t-todo .pop{inset:0}
+.t-todo .pop :is(circle,path){transform-origin:0 0}
+.t-todo .pop circle{fill:var(--hot);stroke:none}
+.t-todo .live.full .pop{animation:td-fade .7s .2s linear backwards}
+.t-todo .live.full .pop :is(circle,path){animation:td-fly .7s .2s var(--smooth) backwards}
+.t-todo .live.full .hub{animation:td-hub .7s .1s var(--spring) backwards}
+.t-todo.on .full .glow i{animation:td-glow 3.200s infinite ease-in-out}
+@keyframes td-fade{0%,55%{opacity:1}100%{opacity:0}}
+@keyframes td-fly{from{transform:translateY(12px) scale(.86)}}
+@keyframes td-hub{from{transform:scale(.86)}}
+@keyframes td-glow{50%{opacity:.6}}
+.t-todo .todos{display:flex;flex-direction:column}
+.t-todo form{flex:none;display:flex;align-items:center;height:44px;border-radius:22px;background:var(--well);box-shadow:var(--in-s)}
+.t-todo form:has(input:focus){outline:2px solid var(--hot-text);outline-offset:-2px}
+.t-todo form button{height:44px;flex:none;transition:transform .2s var(--smooth),opacity .2s,visibility .2s}
+.t-todo form>button{width:36px;height:36px;margin:0 10px 0 4px;display:grid;place-items:center;border-radius:50%;background:var(--coral);color:var(--on-hot);box-shadow:var(--up-s)}
+.t-todo form button:active,.t-todo .del:active{transform:scale(.88)}
+.t-todo form input{flex:1;height:44px;padding:0;border:0;background:none;outline:0;user-select:text;-webkit-user-select:text}
+.t-todo ::placeholder{color:var(--dim);opacity:1}
+.t-todo .undo{padding:0 14px;font-weight:600;color:var(--hot-text);opacity:0;visibility:hidden;transform:translateX(12px)}
+.t-todo.can-undo .undo{opacity:1;visibility:visible;transform:none;transition:transform .3s var(--smooth),opacity .2s,visibility 0s}
+.t-todo.can-undo .undo:active{transform:scale(.92)}
+.t-todo .wrap{position:relative;flex:1;min-height:0;margin:6px -10px -10px}
+.t-todo .wrap::before,.t-todo .wrap::after{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:7px;background:linear-gradient(var(--bg),#0000);pointer-events:none}
+.t-todo .wrap::after{top:auto;bottom:0;transform:scaleY(-1)}
+.t-todo ul{position:absolute;inset:0;margin:0;padding:8px 10px 2px;list-style:none;overflow:hidden auto;overflow-anchor:none;scroll-snap-type:y proximity;scroll-padding-top:8px;overscroll-behavior:contain;scrollbar-width:none;outline:0}
+/* an open task is a raised pill; a finished one sinks into the material */
+.t-todo li{position:relative;z-index:1;isolation:isolate;display:flex;align-items:center;margin-bottom:8px;scroll-snap-align:start;transition:transform .3s var(--smooth),opacity .2s,visibility .2s}
+.t-todo li:has(:checked){z-index:0}
+.t-todo li::before,.t-todo li::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:18px;background:var(--bg);box-shadow:var(--up-s);transition:opacity .35s,transform .45s var(--smooth)}
+.t-todo li::after{background:var(--well);box-shadow:var(--in-s);opacity:0}
+.t-todo li:has(:checked)::before{opacity:0;transform:scale(.97,.86)}
+.t-todo li:has(:checked)::after{opacity:1}
+.t-todo li.gone{position:absolute;left:10px;right:10px;opacity:0;visibility:hidden;transform:translateX(44px)}
+.t-todo li label{flex:1;display:flex;align-items:center;min-height:36px;cursor:pointer}
+.t-todo li input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0 10px 0 7px;cursor:pointer;border-radius:50%;background:var(--well);box-shadow:var(--in-s)}
+.t-todo .tick{position:absolute;left:7px;top:50%;width:22px;height:22px;margin-top:-11px;pointer-events:none;color:var(--on-hot);transition:transform .2s var(--smooth)}
+.t-todo li label:active .tick{transform:scale(.82)}
+.t-todo .tick::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--coral);opacity:0;transform:scale(.2);transition:transform .25s var(--smooth),opacity .15s}
+.t-todo input:checked+.tick::before{opacity:1;transform:none;transition:transform .5s var(--spring),opacity .1s}
+.t-todo .tick .ic{position:absolute;inset:3px;width:16px;height:16px;stroke-width:3}
+.t-todo .spark{inset:-9px;width:40px;height:40px;stroke-width:1.800}
+.t-todo .live input:checked+.tick .spark{animation:td-fade .5s linear}
+.t-todo .live input:checked+.tick .spark path{animation:td-spark .5s var(--smooth)}
+@keyframes td-spark{from{transform:translateY(9px) scaleY(.2)}}
+.t-todo .say{position:relative;padding:7px 0;line-height:1.3;overflow-wrap:anywhere}
+.t-todo .tx{display:block;transition:opacity .3s}
+.t-todo input:checked~.say .tx{opacity:.62}
+/* the strike: a window and its content slide in opposite ways, so the line sweeps over every wrapped row of text */
+.t-todo .cut{position:absolute;inset:0;overflow:hidden;transform:translateX(-101%);color:#0000}
+.t-todo .cut span{display:block;padding:7px 0;transform:translateX(101%);text-decoration:line-through 1.500px var(--hot)}
+.t-todo .cut,.t-todo .cut span{transition:transform .5s var(--smooth)}
+.t-todo input:checked~.say .cut,.t-todo input:checked~.say .cut span{transform:none}
+.t-todo .del{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--dim);border-radius:50%;outline-offset:-3px;transition:transform .2s var(--smooth)}
+.t-todo .del .ic{width:15px;height:15px;transition:transform .35s var(--smooth)}
+.t-todo .del:hover{color:var(--ink)}.t-todo .del:hover .ic{transform:rotate(90deg)}
+.t-todo .none{position:absolute;inset:0;margin:0;display:grid;place-content:center;justify-items:center;gap:12px;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.t-todo .none p{margin:0}
+.t-todo.empty .none{opacity:1;visibility:visible}
+/* the quick note: the top sheet of a small pad, its corner curling up off the next page */
+.t-todo .note{--paper:color-mix(in srgb,var(--hi) 72%,var(--bg));position:relative;isolation:isolate;display:flex;flex-direction:column;border-radius:22px 22px 5px 22px;background:var(--paper);box-shadow:var(--up)}
+.t-todo .note::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;background:var(--paper);box-shadow:var(--up-s);transform:rotate(2deg);transition:transform .5s var(--spring)}
+.t-todo .note::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--paper)}
+.t-todo .note:focus-within::before{transform:rotate(3.500deg)}
+.t-todo .note:focus-within{outline:2px solid var(--hot-text);outline-offset:-2px}
+.t-todo .note .hd{display:flex;justify-content:space-between;font-size:13px;line-height:20px;padding:12px 15px 9px;font-weight:600;border-bottom:1.500px solid color-mix(in srgb,var(--hot) 60%,#0000)}
+.t-todo .note .hd span{font-weight:400;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .4s var(--spring)}
+.t-todo .note .hd .on{opacity:1;transform:none}
+.t-todo textarea{flex:1;min-height:0;margin:0 1px 6px;padding:2px 14px 8px;border:0;outline:0;resize:none;line-height:26px;background:repeating-linear-gradient(#0000 0 25px,color-mix(in srgb,var(--dim) 26%,#0000) 25px 26px) local;user-select:text;-webkit-user-select:text;scrollbar-width:none;overscroll-behavior:contain}
+.t-todo .fold{position:absolute;right:0;bottom:0;width:30px;height:30px;border-radius:9px 0 5px;pointer-events:none;transform-origin:100% 100%;transition:transform .5s var(--spring);background:linear-gradient(135deg,var(--paper) 10%,var(--hi) 30%,var(--lo) 49%,var(--well) 50%);box-shadow:-2px -2px 5px #0000001f}
+.t-todo .note:is(:hover,:focus-within) .fold{transform:scale(1.350)}
+@media(max-width:600px){
+.t-todo{grid-template:44px minmax(0,1fr)/minmax(0,1fr) 44px;gap:10px 12px}
+.t-todo .prog{grid-area:1/2;display:block}
+.t-todo .ring{transform:scale(.268);transform-origin:0 0}
+.t-todo .from{display:none}
+.t-todo .n{font-size:78px}.t-todo .unit{display:none}
+.t-todo .left{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t-todo .sw{position:relative;display:grid;grid-template-columns:1fr 1fr;border-radius:22px;background:var(--well);box-shadow:var(--in)}
+.t-todo .sw i{position:absolute;inset:4px 50% 4px 4px;border-radius:18px;background:var(--coral);transition:transform .4s var(--smooth)}
+.t-todo[data-tab=note] .sw i{transform:translateX(100%)}
+.t-todo .sw button{position:relative;font-weight:600;color:var(--dim);border-radius:18px;transition:color .2s,transform .2s var(--smooth)}
+.t-todo .sw button:active{transform:scale(.96)}
+.t-todo section{grid-area:2/1/3/3;transition:transform .4s var(--smooth),opacity .2s,visibility .2s}
+.t-todo[data-tab=note] .todos{opacity:0;visibility:hidden;transform:translateX(-18px)}
+.t-todo[data-tab=list] .note{opacity:0;visibility:hidden;transform:translateX(18px)}
+.t-todo form input,.t-todo textarea{font-size:16px}
+.t-todo .sw [aria-pressed=true]{color:var(--on-hot)}
+}
+@media(prefers-reduced-motion:reduce){.t-todo *{animation:none!important}}

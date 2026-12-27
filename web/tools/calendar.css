@@ -1,0 +1,129 @@
+.t-calendar{display:grid;grid-template:226px/132px 262px 1fr;gap:18px;--pw:132px;--ph:145px;--paper:#fff;--paper2:#fee2e2;--edge:#fca5a5}
+[data-mode=dark] .t-calendar{--paper:#fee2e2;--paper2:#fca5a5;--edge:#f87171}
+.t-calendar .c0{--c:#7f1d1d}[data-mode=dark] .t-calendar .c0{--c:#fee2e2}.t-calendar .c1{--c:#dc2626}.t-calendar .c2{--c:#f87171}.t-calendar .c3{--c:#fca5a5}
+.t-calendar .top{display:flex;align-items:center}
+/* the tear-off pad */
+.t-calendar .desk{position:relative;z-index:2;display:grid;grid-template-rows:auto 46px;align-content:space-between}
+.t-calendar .pad{position:relative;height:168px;width:var(--pw);border-radius:8px;color:#7f1d1d;transition:transform .25s var(--smooth)}
+.t-calendar .pad:active{transform:translateY(1px) scale(.985)}
+.t-calendar .pad span{display:block}
+.t-calendar :is(.page,.under,.slot){position:absolute;left:0;top:14px;width:100%;height:var(--ph)}
+.t-calendar .page,.t-calendar .front{background:linear-gradient(168deg,var(--paper) 55%,var(--paper2) 135%)}
+.t-calendar .page{border-radius:0 0 7px 7px;box-shadow:0 1px 0 var(--edge)}
+.t-calendar .under{transform:translateY(8px) scaleX(.95);background:var(--paper2);border-radius:0 0 7px 7px;box-shadow:0 1px 0 var(--edge),4px 5px 12px var(--lo),-4px -3px 10px var(--hi)}
+.t-calendar .under.two{transform:translateY(4px) scaleX(.975)}
+.t-calendar .print{position:absolute;left:0;width:100%;top:0;height:var(--ph);padding-top:16px;text-align:center;font-weight:600;font-size:15px;line-height:20px}
+.t-calendar .print :first-child{color:#dc2626}
+.t-calendar .print b{display:block;font-size:80px;line-height:74px;font-weight:700;letter-spacing:-.05em}
+.t-calendar .fringe{position:absolute;left:0;top:22px;width:100%;height:8px;clip-path:var(--fringe);background:var(--paper2)}
+.t-calendar .binder{position:absolute;inset:0 -3px auto;height:30px}
+.t-calendar .binder svg{position:absolute;inset:0;width:100%;height:100%;fill:#b91c1c}
+.t-calendar .binder::after{content:"";position:absolute;left:0;right:0;top:6px;height:18px;border-radius:6px;background:linear-gradient(#f87171,#dc2626 22%,#b91c1c 70%,#7f1d1d);box-shadow:0 2px 3px #7f1d1d40}
+.t-calendar .binder i{position:absolute;z-index:1;top:0;left:24%;width:8px;height:19px;margin-left:-4px;border-radius:4px;background:linear-gradient(90deg,#944040,#fff5f5 35%,#fca5a5 70%,#7f1d1d);box-shadow:0 14px 0 -1px #0000,0 0 0 3px #7f1d1d59}
+.t-calendar .binder i+i{left:76%}
+/* the torn sheet: opacity and perspective sit outside, the 3D parts inside */
+.t-calendar .slot{pointer-events:none;z-index:1}
+.t-calendar .fall{position:absolute;inset:0;perspective:520px}
+.t-calendar .torn{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:100% 0;will-change:transform}
+.t-calendar .torn>.page{top:0}
+.t-calendar .slice{--s:calc(var(--ph)/5);position:absolute;left:0;top:calc(100% - .4px);width:100%;height:var(--s);transform-style:preserve-3d;transform-origin:50% 0}
+.t-calendar .torn>.slice{top:0}
+.t-calendar :is(.front,.back){position:absolute;inset:0 0 -.6px;overflow:hidden;backface-visibility:hidden}
+.t-calendar .front{background-size:100% var(--ph);background-position:0 calc(var(--i)*var(--s)*-1)}
+.t-calendar .front .print{top:calc(var(--i)*var(--s)*-1)}
+.t-calendar .back{background:var(--paper2);transform:rotateX(180deg)}
+.t-calendar .shade{position:absolute;left:0;width:100%;top:calc(var(--i)*var(--s)*-1);height:calc(var(--ph) + 1px);background:linear-gradient(#7f1d1d08,#7f1d1d1a 45%,#7f1d1d66);opacity:0}
+.t-calendar .cast{position:absolute;inset:8px 0 0;border-radius:0 0 7px 7px;background:linear-gradient(100deg,#7f1d1d40,#7f1d1d14 70%);opacity:0}
+.t-calendar .torn>.slice>.front{clip-path:var(--loose)}
+.t-calendar .bit{position:absolute;top:8px;width:9px;height:7px;background:var(--paper);clip-path:polygon(10% 20%,48% 0,100% 30%,78% 100%,30% 78%,0 90%);opacity:0}
+.t-calendar .bit:nth-of-type(3n){width:6px;height:9px;background:var(--edge)}
+/* the next call */
+.t-calendar .call{position:relative;isolation:isolate;display:flex;align-items:center;gap:9px;height:46px;padding:0 6px;border-radius:23px;background:var(--bg);box-shadow:var(--up-s);text-align:left;transition:transform .2s var(--smooth),color .25s}
+.t-calendar .call[hidden]{display:none}.t-calendar .call:active{transform:scale(.96)}
+.t-calendar .disc{position:relative;flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--hot-text)}
+.t-calendar .disc .ic{width:17px;height:17px;transition:transform .6s var(--spring)}
+.t-calendar .disc .ic:first-child{position:absolute;inset:0;width:34px;height:34px;transform:rotate(-90deg);stroke-width:2}
+.t-calendar .groove{stroke:var(--lo)}.t-calendar .ring{stroke-dasharray:1;transition:stroke-dashoffset .6s var(--smooth)}
+.t-calendar .disc .ic:nth-child(2){fill:currentColor;stroke:none}.t-calendar:not(.off) .disc .ic:nth-child(3),.t-calendar.off .disc .ic:nth-child(2){display:none}
+.t-calendar .say{display:grid;line-height:17px;white-space:nowrap}.t-calendar .say span{font-size:13px;opacity:.85}
+.t-calendar .flood{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit}
+.t-calendar .flood i{position:absolute;left:23px;top:23px;width:240px;height:240px;margin:-120px;border-radius:50%;background:var(--coral);transform:scale(0);transition:transform .4s cubic-bezier(.5,0,.8,.4)}
+.t-calendar.calling .flood i{transform:none;transition:transform .6s var(--smooth)}
+.t-calendar.calling :is(.call,.disc){color:var(--on-hot)}.t-calendar.calling .groove{stroke:#fff5f540}
+.t-calendar.on.soon .disc .ic+.ic{animation:cal-ring 3.2s 1.2s infinite}
+@keyframes cal-ring{0%,28%,100%{transform:none}4%,12%,20%{transform:rotate(-16deg)}8%,16%,24%{transform:rotate(14deg)}}
+.t-calendar .flip{display:none}
+/* the month: a well that months glide through */
+.t-calendar .month{border-radius:22px;padding:6px 8px;transition:opacity .2s,transform .4s var(--smooth)}
+.t-calendar .month .top{height:30px;gap:2px;padding-left:8px}
+.t-calendar .month .top b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-calendar .month .top button{height:28px;min-width:28px;border-radius:14px;display:grid;place-items:center;color:var(--hot-text);font-size:13px;font-weight:600;transition:transform .15s var(--smooth)}
+.t-calendar .now{padding:0 7px}.t-calendar .month .top button:active{transform:scale(.86)}.t-calendar .arrow .ic{width:18px;height:18px}
+.t-calendar :is(.names,.row){display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.t-calendar .names{font-size:13px;line-height:16px;color:var(--dim)}
+.t-calendar .panes{position:relative;height:168px;overflow:hidden;border-radius:0 0 16px 16px}
+.t-calendar .pane{position:absolute;inset:0}
+.t-calendar .row button{position:relative;height:28px;font-size:13px;line-height:16px;padding-bottom:4px;border-radius:14px;transition:color .2s,transform .15s var(--smooth)}
+.t-calendar .row button:active{transform:scale(.86)}.t-calendar .row button:focus-visible{outline-offset:-2px}
+.t-calendar .other{color:var(--dim);opacity:.6}
+.t-calendar [aria-current=date]{color:var(--hot-text);font-weight:800}
+.t-calendar .row [aria-selected=true]{color:var(--on-hot);opacity:1}
+.t-calendar .dots{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px}
+.t-calendar .dots i{width:4px;height:4px;border-radius:50%;background:var(--c)}.t-calendar [aria-selected=true] .dots i{background:var(--on-hot)}
+.t-calendar .spot{position:absolute;left:0;top:0;width:calc(100%/7);height:28px;display:grid;place-items:center;transition:transform .4s var(--smooth),opacity .15s}
+.t-calendar .spot.off{opacity:0}.t-calendar .spot i{width:28px;height:28px;border-radius:50%;background:var(--coral);box-shadow:0 2px 5px #7f1d1d59}
+/* the day */
+.t-calendar .day{position:relative;display:grid;grid-template-rows:42px 1fr;transition:opacity .2s,transform .4s var(--smooth)}
+.t-calendar .day .top{justify-content:space-between;line-height:18px;padding-left:4px}.t-calendar .day .top div{display:grid}.t-calendar .day .top b{font-size:16px}.t-calendar .day .top span{font-size:13px}
+.t-calendar .add{width:38px;height:38px;box-shadow:var(--up-s)}
+.t-calendar .scroll{position:relative;margin:0 -10px -8px;padding:8px 10px;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}
+.t-calendar ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+.t-calendar li{position:relative;display:flex;align-items:center;border-radius:14px;background:var(--bg);box-shadow:var(--up-s)}
+.t-calendar li.ghost{position:absolute;left:10px;right:10px;z-index:2;pointer-events:none}
+.t-calendar li::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:4px;border-radius:2px;background:var(--c)}
+.t-calendar .ev{flex:1;display:grid;padding:5px 0 5px 20px;text-align:left;border-radius:14px;line-height:18px;transition:transform .15s var(--smooth)}.t-calendar .ev:active{transform:scale(.97)}
+.t-calendar .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-calendar .when{font-size:13px;color:var(--dim)}
+.t-calendar .past :is(.name,.when){opacity:.65}
+.t-calendar .del{flex:none;width:32px;height:36px;display:grid;place-items:center;color:var(--dim);border-radius:12px;transition:transform .15s var(--smooth)}.t-calendar .del .ic{width:16px;height:16px}.t-calendar .del:active{transform:scale(.8)}
+.t-calendar .free{position:absolute;inset:8px 10px;display:grid;place-content:center;justify-items:center;border-radius:22px;background:var(--well);box-shadow:var(--in);line-height:20px}.t-calendar .free[hidden]{display:none}
+.t-calendar .free .ic{width:34px;height:34px;margin-bottom:6px;color:var(--hot-text);stroke-width:1.4}.t-calendar .free span{font-size:13px}
+.t-calendar .undo{position:absolute;left:0;right:0;bottom:0;z-index:3;height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 16px;border-radius:21px;background:#7f1d1d;color:#fff5f5;font-size:13px;opacity:0;transform:translateY(16px) scale(.9);transition:opacity .15s,transform .4s var(--spring)}
+.t-calendar .undo:has(button[hidden]){height:auto;min-height:42px;padding:8px 14px;line-height:17px}
+.t-calendar .undo.on{opacity:1;transform:none}.t-calendar .undo button{height:34px;padding:0 14px;border-radius:17px;font-weight:700;outline-color:#fca5a5;outline-offset:-2px}
+/* the sheet */
+.t-calendar .sheet{position:absolute;z-index:4;left:174px;right:24px;top:10px;height:226px;padding:16px;display:grid;grid-template:"title title title" 38px "date from to" 38px "all marks marks" 38px "err acts acts" 38px/1.12fr 1fr 1fr;gap:14px 10px;border-radius:22px;background:var(--bg);box-shadow:var(--up);opacity:0;visibility:hidden;transform:scale(.08);transition:transform .28s var(--smooth),opacity .16s .06s,visibility 0s .28s}
+.t-calendar.editing .sheet{opacity:1;visibility:visible;transform:none;transition:transform .5s var(--smooth),opacity .12s,visibility 0s}
+.t-calendar.editing :is(.month,.day){opacity:0;transform:scale(.97)}
+.t-calendar .field{display:flex;align-items:center;gap:6px;height:38px;border-radius:19px;padding:0 12px 0 14px;background:var(--well);box-shadow:var(--in-s);color:var(--dim);font-size:13px;transition:opacity .2s}
+.t-calendar .field input,.t-calendar input.field{flex:1;border:0;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}.t-calendar .field input{background:none;padding:0;outline:0;height:100%}
+.t-calendar .title{grid-area:title;outline-offset:1px}.t-calendar .title::placeholder{color:var(--dim);opacity:1}.t-calendar input.title{font-size:16px;font-weight:600}
+.t-calendar .field:focus-within,.t-calendar .field:focus{outline:2px solid var(--hot-text);outline-offset:1px}
+.t-calendar .date{grid-area:date}.t-calendar .from{grid-area:from}.t-calendar .to{grid-area:to}.t-calendar .whole :is(.from,.to){opacity:.4}
+.t-calendar [type=time]::-webkit-calendar-picker-indicator{display:none}
+.t-calendar .field:has([aria-invalid]),.t-calendar .field[aria-invalid]{outline:2px solid var(--hot);outline-offset:1px}
+.t-calendar .all{grid-area:all;display:flex;align-items:center;gap:10px;padding-left:4px;font-weight:600;cursor:pointer}
+.t-calendar .all input{appearance:none;position:relative;width:54px;height:30px;margin:0;border-radius:15px;overflow:hidden;background:var(--well);box-shadow:var(--in-s);cursor:pointer}
+.t-calendar .all input::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--coral);opacity:0;transition:opacity .2s}
+.t-calendar .all input::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--knob);box-shadow:0 2px 5px #0000004d;transition:transform .45s var(--spring)}
+.t-calendar .all input:checked::before{opacity:1}.t-calendar .all input:checked::after{transform:translateX(24px)}
+.t-calendar .date:has(:disabled),.t-calendar .all:has(:disabled){opacity:.4}.t-calendar .mac .marks{visibility:hidden}.t-calendar .ev:disabled{cursor:default;transform:none}
+.t-calendar .marks{grid-area:marks;display:flex;align-items:center;gap:8px}
+.t-calendar .marks input{appearance:none;position:relative;width:32px;height:32px;margin:0;border-radius:50%;background:var(--bg);box-shadow:var(--up-s);cursor:pointer}
+.t-calendar .marks input::before,.t-calendar .marks input::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c);transition:transform .45s var(--spring)}
+.t-calendar .marks input::after{inset:0;background:none;border:2px solid var(--c);transform:scale(.6);opacity:0;transition:transform .45s var(--spring),opacity .15s}
+.t-calendar .marks :checked::before{transform:scale(1.35)}.t-calendar .marks :checked::after{transform:none;opacity:1}
+.t-calendar .err{grid-area:err;align-self:center;margin:0;font-size:13px;line-height:16px;font-weight:600;color:var(--hot-text)}
+.t-calendar .acts{grid-area:acts;display:flex;justify-content:flex-end;gap:12px}.t-calendar .acts .btn{box-shadow:var(--up-s)}
+/* phones: the page stays, month and day share the rest */
+@media(max-width:600px){
+.t-calendar{grid-template-columns:90px 1fr;gap:14px;--pw:90px;--ph:95px}
+.t-calendar .desk{grid-template-rows:118px 44px 40px}.t-calendar .pad{height:118px}
+.t-calendar .print{font-size:13px;line-height:16px;padding-top:14px}.t-calendar .print b{font-size:46px;line-height:42px}
+.t-calendar .disc{display:none}.t-calendar .call{height:44px;justify-content:center;text-align:center}.t-calendar .flip{display:block;min-height:40px;padding:0;font-size:13px;box-shadow:var(--up-s)}
+.t-calendar .call[hidden]{display:flex;visibility:hidden}
+.t-calendar .desk{transition:opacity .15s}.t-calendar.editing .desk{opacity:0}.t-calendar :is(.month,.day){grid-area:1/2}.t-calendar .names{font-size:13px;letter-spacing:-.03em}
+.t-calendar .month{padding:6px}.t-calendar .month .top{padding-left:6px;gap:0}.t-calendar .month .top b{font-size:13px}.t-calendar .now{padding:0 4px}
+.t-calendar:not(.dayview) .day{opacity:0;transform:translateX(24px);pointer-events:none}.t-calendar.dayview .month{opacity:0;transform:translateX(-24px);pointer-events:none}
+.t-calendar .sheet{left:20px;padding:10px 12px;right:20px;grid-template:"title title" 38px "date all" 38px "from to" 38px "marks acts" 38px "err err" 16px/1fr 1fr;gap:9px 10px}
+.t-calendar .all{justify-content:flex-end}.t-calendar .marks{gap:6px}.t-calendar .marks input{width:30px;height:30px}.t-calendar .marks input::before{inset:7px}.t-calendar .acts{gap:8px}.t-calendar .acts .btn{padding:0 13px}.t-calendar .field{padding:0 12px}
+}

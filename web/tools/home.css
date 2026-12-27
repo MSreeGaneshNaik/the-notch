@@ -1,0 +1,23 @@
+.t-home{display:grid;grid-template:100px 44px 54px/1fr 236px;gap:14px 18px}
+.t-home .card{position:relative;border-radius:22px}
+.t-home .play{display:grid;grid-template:1fr 44px/76px 1fr auto;gap:0 16px;padding:12px 16px 12px 12px;align-items:center}
+.t-home .cover{grid-row:1/3;position:relative;width:76px;height:76px;border-radius:18px;overflow:hidden;box-shadow:var(--up-s);transition:transform .25s var(--smooth)}
+.t-home .cover:active{transform:scale(.95)}.t-home .round:disabled{opacity:.4;pointer-events:none}
+.t-home .idle .what{grid-column:2/4}.t-home .idle .bars,.t-home .keys[hidden]{display:none}.t-home .wake{grid-column:2/4;justify-self:start;min-height:34px;box-shadow:var(--up-s)}.t-home .wake[hidden]{display:none}
+.t-home .what{display:grid;line-height:1.25}.t-home .what b{font-size:16px;letter-spacing:-.01em}.t-home .what>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-home .what span{font-size:13px}
+.t-home .keys{grid-column:2/4;display:flex;gap:14px;align-self:end}.t-home .keys .round{width:40px;height:40px;box-shadow:var(--up-s)}
+.t-home .pp .ic{grid-area:1/1;transition:opacity .15s,transform .35s var(--spring)}.t-home .pp .ic+.ic,.t-home.playing .pp .ic{opacity:0;transform:scale(.5) rotate(-60deg)}.t-home.playing .pp .ic+.ic,.t-home .pp .ic:first-child{opacity:1;transform:none}.t-home.playing .pp .ic:first-child{opacity:0;transform:scale(.5) rotate(60deg)}
+.t-home .bars{display:flex;align-items:center;gap:3px;height:20px}.t-home .bars i{width:3px;height:20px;border-radius:2px;background:var(--hot);transform:scaleY(.2);transition:transform .3s}
+.t-home.on.playing .bars i{animation:hm-bar .9s infinite alternate ease-in-out}.t-home.on.playing .bars i:nth-child(2){animation-duration:.6s}.t-home.on.playing .bars i:nth-child(3){animation-duration:.78s}.t-home.on.playing .bars i:nth-child(4){animation-duration:.52s}
+@keyframes hm-bar{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.t-home .levels{grid-row:2/4;display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:12px 18px 0}
+.t-home .levels p{margin:0;display:flex;align-items:center;gap:8px;font-weight:600;line-height:20px}.t-home .levels p .ic{width:18px;height:18px}.t-home .levels .num{margin-left:auto;color:var(--hot-text)}
+.t-home .none{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:10px;font-size:13px}.t-home .off .jelly,.t-home :not(.off)>.none{display:none}
+.t-home .jelly{margin-top:-1px}.t-home .jelly g{display:none}
+.t-home .clock{grid-area:1/2/3/3;overflow:hidden}
+.t-home canvas{display:block}.t-home .clock canvas{width:236px;aspect-ratio:420/236;cursor:grab}.t-home .clock canvas:active{cursor:grabbing}
+.t-home .clock div{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:12px}.t-home .clock .btn{min-height:34px;padding:0 17px;box-shadow:var(--up-s)}
+.t-home .files{display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 18px}
+.t-home .open{flex:1;display:grid;text-align:left;line-height:1.3}.t-home .open span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t-home .plus{width:38px;height:38px;box-shadow:var(--up-s)}
+/* phones have room for the two cards people touch most */
+@media(max-width:600px){.t-home{grid-template:100px 1fr/1fr}.t-home :is(.clock,.files){display:none}.t-home .levels{grid-row:2;gap:16px;padding:12px 14px 0}}

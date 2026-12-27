@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.jericho.thenotch</string>
+	<key>CFBundleName</key>
+	<string>The Notch</string>
+	<key>CFBundleDisplayName</key>
+	<string>The Notch</string>
+	<key>CFBundleExecutable</key>
+	<string>TheNotch</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NotchCommit</key>
+	<string>unknown</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>The Notch controls Spotify and finds the videos playing in your browser when you ask it to.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>The Notch shows your Bluetooth devices and connects them when you tap one.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>The Notch shows the weather where you are. macOS also needs this to show Wi-Fi names.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>The Notch shows the weather where you are. macOS also needs this to show Wi-Fi names.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>The Notch shows your events and adds the ones you write.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>The Notch shows your reminders and lets you add and tick them off.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>The Notch keeps files you drop on it from your Desktop within reach.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>The Notch keeps files you drop on it from your Documents folder within reach.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>The Notch keeps files you drop on it from your Downloads folder within reach.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>The Notch keeps files you drop on it from a removable disk within reach.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>The Notch keeps files you drop on it from a network disk within reach.</string>
+</dict>
+</plist>

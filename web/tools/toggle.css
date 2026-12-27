@@ -1,0 +1,5 @@
+.mode{display:block;width:63px;height:27px;border-radius:14px;transition:transform .12s var(--smooth)}
+.mode:active{transform:scale(.95)}
+.mode::after{content:"";position:absolute;inset:-9px 0}
+#panel header{gap:12px}#panel header .mode{position:relative;z-index:4}#status{margin-left:auto}
+@media(max-width:600px){#status{display:none}#panel header .mode{margin-left:auto}}
