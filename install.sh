@@ -252,7 +252,7 @@ liquid() {
       ((full - x > 2)) || h=$((h * (full - x) / 3))
       ((h > 0)) || h=1
       if [ "$c" != "$last" ]; then top="$top${GLOW[c]}"; low="$low${GLOW[c]}"; last=$c; fi
-      top="$top${UP[h]}"; low="$low█"
+      top="$top${UP[h]}"; low="${low}█"
     elif ((x == full && part > 0)); then
       top="$top "; low="$low${SIDE[part]}"
     else
@@ -354,7 +354,7 @@ frame() {
         t=${LOW[i + c]}
         [ "$t" = "$last" ] || row="$row${BG[t]}"
         last=$t
-        if ((c == left)); then row="$row▝"; elif ((c == right - 1)); then row="$row▘"; else row="$row▀"; fi
+        if ((c == left)); then row="${row}▝"; elif ((c == right - 1)); then row="${row}▘"; else row="${row}▀"; fi
       done
       row="$row${RIGHT[i + right]}"
     else
@@ -384,11 +384,14 @@ spring() {
 }
 
 restore() {
+  local code=$?
+  [ "$code" != 0 ] || [ -n "$ENDED" ] || code=1      # bash 3.2 calls a crash of this script a success
   trap '' INT TERM EXIT
   [ -z "${WORKER:-}" ] || { kill -TERM -- "-$WORKER" || true; wait "$WORKER" || true; } 2>/dev/null
   [ -z "${TTY_WAS:-}" ] || stty "$TTY_WAS" </dev/tty 2>/dev/null || true
   [ -z "${TTY_WAS:-}" ] || printf '%s' "$N${E}[?2026l${E}[?25h"
   rm -rf "$TMP"
+  exit "$code"
 }
 tidy() {   # take back the rows no step filled
   local empty=$((LIST - ${#LISTED[@]}))
@@ -480,8 +483,8 @@ show() {
 room() {   # the rows to draw in, and the bottom of the laptop
   local s="" i
   for ((i = 0; i < LINES_ALL; i++)); do echo; done
-  for ((i = 0; i < W + 2; i++)); do s="$s▀"; done
-  DECK="${FG[2]}▝$s▘$N"
+  for ((i = 0; i < W + 2; i++)); do s="${s}▀"; done
+  DECK="${FG[2]}▝${s}▘$N"
 }
 
 finished() {   # a quiet line for the list, number $1: title, detail, seconds
@@ -495,7 +498,7 @@ finished() {   # a quiet line for the list, number $1: title, detail, seconds
 # Run from main, so bash has read the whole script before any of it runs:
 # a download cut off half way does nothing instead of running half an installer.
 main() {
-  T=0; WORKER=""; TTY_WAS=""
+  T=0; WORKER=""; TTY_WAS=""; ENDED=""
   if [ "${1:-}" = --uninstall ]; then uninstall; return; fi
   local rows cols
   if [ -n "${NOTCH_DEMO:-}" ]; then set -- demo "$NOTCH_DEMO"; else set -- work; fi
@@ -508,6 +511,7 @@ main() {
     printf 'The Notch, by Jericho\n'
     "$@"
   fi
+  ENDED=1
 }
 
 main "$@"

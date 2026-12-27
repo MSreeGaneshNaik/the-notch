@@ -44,6 +44,11 @@ trap 'echo "✗ line $LINENO"; cat "$t/out"' ERR
 is() { grep -q "$2" "$t/out" || { cat "$t/out"; echo "✗ $1"; exit 1; }; echo "✓ $1"; }
 stamp() { defaults read "$APP/Contents/Info" NotchCommit; }
 
+# macOS's bash 3.2 takes the first byte of a block character for a letter of the name in front of it: "$s▀" is a crash there.
+if LC_ALL=C grep -nE '\$[A-Za-z_][A-Za-z0-9_]*[^ -~]' "$root/install.sh" "$root/build.sh" | grep -v "$(printf '\t')"; then echo '✗ write ${name} before a character that is not ASCII'; exit 1; fi
+echo "✓ names are safe for bash 3.2"
+sed 's/^  palette; layout$/  palette; layout; echo "$NOPE"/' "$t/install.sh" >"$t/crash.sh"
+TERM=xterm-256color NO_COLOR= script -qec "stty cols 80 rows 24; exec $B $t/crash.sh" /dev/null >"$t/out" && exit 1; is "a crash is not a success" "NOPE"
 ARM=0 run && exit 1; is "Intel is told kindly" "Intel chip"
 OS=13.6 run && exit 1; is "old macOS is told" "needs macOS 14"
 [ ! -e "$APP" ]
