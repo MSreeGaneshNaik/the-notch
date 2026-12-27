@@ -43,8 +43,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             if open != isOpen { isOpen = open; onPanel(open) }
             return nil
         }
-        handle("save") { a in
-            guard let key = a["key"] as? String else { return nil }
+        // The self-test runs on every update with nothing loaded: saving then would wipe what the person has.
+        handle("save") { [unowned self] a in
+            guard !dryRun, let key = a["key"] as? String else { return nil }
             var all = UserDefaults.standard.dictionary(forKey: "page") ?? [:]
             all[key] = a["value"] as? String
             UserDefaults.standard.set(all, forKey: "page")

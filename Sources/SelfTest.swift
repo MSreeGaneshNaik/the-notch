@@ -6,6 +6,7 @@ import WebKit
 enum SelfTest {
     static func run(_ features: [Feature], _ bridge: Bridge) async {
         var problems = features.flatMap { f in f.check().map { "\(type(of: f)): \($0)" } }
+        let saved = UserDefaults.standard.dictionary(forKey: "page") as NSDictionary?
         try? await Task.sleep(for: .seconds(2))
         let script = """
         const out=[...Native.errors];
@@ -18,6 +19,7 @@ enum SelfTest {
             if (got["tools"] as? Int ?? 0) < 14 { problems.append("only \(got["tools"] ?? 0) tools loaded") }
             for name in got["calls"] as? [String] ?? [] where !bridge.commands.contains(name) { problems.append("the page calls \(name), which nothing handles") }
         } catch { problems.append("page: \(error)") }
+        if UserDefaults.standard.dictionary(forKey: "page") as NSDictionary? != saved { problems.append("the self-test changed what the person has saved") }
         for p in problems { print("✗ \(p)") }
         print(problems.isEmpty ? "✓ \(features.count) features and every tool passed" : "\(problems.count) problems")
         fflush(stdout)
