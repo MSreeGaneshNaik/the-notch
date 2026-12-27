@@ -47,7 +47,7 @@ card() {
 compare() {   # kind, version here, newest version
   case "$1" in
     installed) SPAN="$3";       emit versions "New to this Mac" "Installing version $3" "$3" ;;
-    updated)   SPAN="$2 to $3"; emit versions "Update found" "You have $2, the newest is $3" "$2 › $3" ;;
+    updated)   SPAN="$2 to $3"; emit versions "Update found" "You have $2, newest is $3" "$2 › $3" ;;
     *)         SPAN="$3, the newest" ;;
   esac
 }
@@ -454,7 +454,7 @@ show() {
     [ "$SCENE" = fail ] || P=$((P + (target - P + (target > P ? 5 : 0)) / 6))
 
     case "$SCENE" in
-      work) if ((swell > 0)); then tw=$((38 + swell * 2)); th=17; fi; ((W >= 56)) || tw=40 ;;
+      work) if ((swell > 0)); then tw=$((42 + swell * 2)); th=17; fi; ((W >= 56)) || tw=40 ;;
       full) ((P < 63000 && f < 40)) || { SCENE=card; SF=0; tw=$((W - 12)); ((tw <= 62)) || tw=62; ((W >= 56)) || tw=$((W - 2)); th=22; dw=$((dw + 200)); } ;;
       fail) tw=38; th=15; no=(0 2 -2 2 -2 1 -1 0); SHAKE=${no[SF < 7 ? SF : 7]}; [ "$SF" -lt 26 ] || break ;;
       card) [ "$SF" -lt 46 ] || break ;;
