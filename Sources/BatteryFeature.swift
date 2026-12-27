@@ -70,9 +70,10 @@ final class BatteryFeature: Feature {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         guard service != 0 else { return [:] }
         defer { IOObjectRelease(service) }
-        func number(_ key: String) -> Int? {
-            (IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber)?.intValue
-        }
+        func property(_ key: String) -> Any? { IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() }
+        // macOS 27 keeps the capacities inside BatteryData; earlier versions have them at the top.
+        let data = property("BatteryData") as? [String: Any]
+        func number(_ key: String) -> Int? { ((property(key) ?? data?[key]) as? NSNumber)?.intValue }
         var out: [String: Any] = [:]
         if let cycles = number("CycleCount") { out["cycles"] = cycles }
         // "MaxCapacity" is always 100 on Apple silicon; these two are in mAh, like DesignCapacity.
