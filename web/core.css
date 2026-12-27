@@ -27,6 +27,7 @@ button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulati
 [data-shape=island] .ear,[data-state=closed]:not(.near) .ear{opacity:0}
 #notch:not(.placed)>*{opacity:0}
 #hit{inset:0;width:100%;z-index:1;outline-offset:-4px}
+[data-state=open] #hit{outline:none}/* the panel covers it, and its top edge would show as a red line */
 #live{inset:0 0 auto;height:var(--nh);transition:opacity .2s}
 .side{position:absolute;left:50%;top:0;width:56px;height:var(--nh);display:grid;place-items:center;place-content:center;will-change:transform}
 .side.r{margin-left:-56px}

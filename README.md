@@ -18,7 +18,7 @@
 
 ## Install
 
-Paste this into Terminal:
+One line does it all. It checks the version on your Mac against the newest one, then installs it, updates it, or tells you that you are up to date. Paste it into Terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MSreeGaneshNaik/the-notch/main/install.sh | bash
@@ -35,7 +35,13 @@ You need a Mac with Apple silicon, macOS 14 or later, and Apple's Command Line T
 
 ### Update
 
-Run the same line again. If you already have the newest version it says so and stops. Otherwise it rebuilds and replaces the app, and your settings stay as they are. To rebuild anyway, put `NOTCH_FORCE=1` in front of `bash`.
+Run the same line again. If you already have the newest version it says so and stops. Otherwise it shows the version you have and the one you are getting, rebuilds and replaces the app, and your settings stay as they are.
+
+<p align="center">
+  <img src="docs/update.gif" width="760" alt="The same installer finding an update. The notch reads Update found, you have 1.0.0, the newest is 1.0.1, and keeps both versions in view while it downloads, builds and tests.">
+</p>
+
+To rebuild anyway, put `NOTCH_FORCE=1` in front of `bash`.
 
 The app also looks for a new version once a day and tells you in Settings and in its menu bar menu. It never updates on its own.
 
