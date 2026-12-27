@@ -27,7 +27,7 @@ def block(d, ch, x, y, fg):      # drawn exactly, the way Terminal does it, so r
     x2, y2, hx, hy = x + CW - 1, y + CH - 1, x + CW // 2, y + CH // 2
     if "▁" <= ch <= "█": return d.rectangle((x, y + CH - (ord(ch) - 0x2580) * CH // 8, x2, y2), fg)
     if "▉" <= ch <= "▏": return d.rectangle((x, y, x + (0x2590 - ord(ch)) * CW // 8 - 1, y2), fg)
-    quads = {"▀": "ab", "▖": "c", "▗": "d", "▘": "a", "▝": "b", "▛": "abc", "▜": "abd"}[ch]
+    quads = {"▀": "ab", "▖": "c", "▗": "d", "▘": "a", "▝": "b", "▛": "abc", "▜": "abd", "▐": "bd"}[ch]
     for q in quads:
         d.rectangle({"a": (x, y, hx - 1, hy - 1), "b": (hx, y, x2, hy - 1), "c": (x, hy, hx - 1, y2), "d": (hx, hy, x2, y2)}[q], fg)
 

@@ -1,8 +1,8 @@
 #!/bin/bash
 # The Notch: https://github.com/MSreeGaneshNaik/the-notch
 #   curl -fsSL https://raw.githubusercontent.com/MSreeGaneshNaik/the-notch/main/install.sh | bash
-# Downloads the source, builds it on this Mac with Apple's Swift compiler, tests it, puts The Notch.app in
-# /Applications and opens it. Run it again to update: it only rebuilds when there is something new.
+# One line for everything. It compares the version on this Mac with the newest one, then installs, updates, or says
+# you are up to date. The app is built from source with Apple's Swift compiler and tested before it is put in place.
 #   NOTCH_FORCE=1    rebuild anyway          NOTCH_BRANCH=name   another branch
 #   --uninstall      remove it all           NOTCH_DEMO=1        play the show, touch nothing (update, current, fail)
 set -euo pipefail
@@ -13,16 +13,18 @@ ID="com.jericho.thenotch"
 APP="/Applications/The Notch.app"
 
 # ---------------------------------------------------------------- what the work says, and to whom
-# The work runs behind the show and reports in lines: step|title|why  done|detail|seconds  fail|message  finish|kind.
+# The work runs behind the show and reports in lines: step|title|why  done|detail|seconds  fail|message  finish|kind,
+# versions|headline|sentence|badge  tell|a newer "why" for the step under way.
 # Without a show (a log file, NO_COLOR, a tiny window) the same lines are printed as plain text.
 emit() {
-  if [ -n "${NOTCH_EVENTS:-}" ]; then printf '%s|%s|%s\n' "$1" "$2" "${3:-}" >>"$NOTCH_EVENTS"; return; fi
+  if [ -n "${NOTCH_EVENTS:-}" ]; then printf '%s|%s|%s|%s\n' "$1" "$2" "${3:-}" "${4:-}" >>"$NOTCH_EVENTS"; return; fi
   case "$1" in
     step) printf '\n%s\n  %s\n' "$2" "$3" ;;
     done) printf '  Done: %s (%ss)\n' "$2" "$3" ;;
     fail) printf '\nStopped: %s\n' "$2" >&2 ;;
-    finish) card "$2"; printf '\n%s\n\n' "$CARD_TITLE"
-            for i in 0 1 2 3; do printf '  %-10s%s\n' "${CARD_KEY[$i]}" "${CARD_TEXT[$i]}"; done
+    versions) printf '\n%s\n  %s\n' "$2" "$3" ;;
+    finish) card "$2" "$3"; printf '\n%s\n\n' "$CARD_TITLE"
+            for i in 0 1 2 3 4; do printf '  %-10s%s\n' "${CARD_KEY[$i]}" "${CARD_TEXT[$i]}"; done
             printf '\n  %s\n\n' "$CARD_NOTE" ;;
   esac
 }
@@ -31,8 +33,8 @@ ok()   { emit "done" "$1" "$((SECONDS - T))"; }
 die()  { emit fail "$1"; exit 1; }
 
 card() {
-  CARD_KEY=(Open Settings Update Remove)
-  CARD_TEXT=("Click the notch" "On its Home tab" "Paste the same line again" "Add -s -- --uninstall to it")
+  CARD_KEY=(Version Open Settings Update Remove)
+  CARD_TEXT=("$2" "Click the notch" "On its Home tab" "Paste the same line again" "Add -s -- --uninstall to it")
   case "$1" in
     installed) CARD_TITLE="The Notch is ready";      CARD_NOTE="macOS asks before a tool uses anything" ;;
     updated)   CARD_TITLE="The Notch is updated";    CARD_NOTE="macOS may ask for permissions again" ;;
@@ -41,6 +43,15 @@ card() {
 }
 
 # ---------------------------------------------------------------- the work
+# What the check found, in the notch before the work starts and beside the progress until it ends.
+compare() {   # kind, version here, newest version
+  case "$1" in
+    installed) SPAN="$3";       emit versions "New to this Mac" "Installing version $3" "$3" ;;
+    updated)   SPAN="$2 to $3"; emit versions "Update found" "You have $2, the newest is $3" "$2 › $3" ;;
+    *)         SPAN="$3, the newest" ;;
+  esac
+}
+
 work() {
   step "Checking this Mac" "It needs macOS 14 and Apple silicon"
   [ "$(uname -s)" = Darwin ] || die "The Notch is a Mac app. Run this on a Mac."
@@ -51,21 +62,27 @@ work() {
   [ "${version%%.*}" -ge 14 ] || die "The Notch needs macOS 14 Sonoma or later, and this Mac has $version. Update macOS, then run the same line."
   ok "macOS $version, $(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo Apple silicon)"
 
-  step "Finding the latest version" "Only rebuilds when something is new"
+  step "Checking the version" "This Mac's against the newest one"
   # Offline or rate limited leaves this empty, and then it simply installs again.
   latest="$(curl -fsSL -m 20 -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$REPO/commits/$BRANCH" 2>/dev/null || true)"
   [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || latest=""
   installed="$(defaults read "$APP/Contents/Info" NotchCommit 2>/dev/null || true)"
   kind=installed
   [ ! -d "$APP" ] || kind=updated
+  have="$(defaults read "$APP/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo older)"
   if [ -n "$latest" ] && [ "$installed" = "$latest" ] && [ "${NOTCH_FORCE:-0}" != 1 ]; then
-    ok "You have it: ${latest:0:7}"
+    ok "You have the newest, $have"
+    compare current "$have" "$have"
     pgrep -x TheNotch >/dev/null || open "$APP"
-    emit finish current; return
+    emit finish current "$SPAN"; return
   fi
-  if [ -z "$latest" ]; then ok "GitHub is quiet, installing the newest"
-  elif [ "$kind" = updated ]; then ok "${installed:0:7} to ${latest:0:7}"
-  else ok "${latest:0:7}"; fi
+  new="$(curl -fsSL -m 20 "https://raw.githubusercontent.com/$REPO/${latest:-$BRANCH}/Resources/Info.plist" 2>/dev/null \
+    | grep -A1 CFBundleShortVersionString | sed -n 's/.*<string>\([0-9.]*\)<.*/\1/p' || true)"
+  : "${new:=newest}"
+  # Two builds of one version are told apart by their commits.
+  if [ "$kind" = updated ] && [ "$have" = "$new" ] && [ "$installed" != "$latest" ]; then have="${installed:0:7}"; new="${latest:-newest}"; new="${new:0:7}"; fi
+  if [ "$kind" = updated ]; then ok "$have here, $new is out"; else ok "$new"; fi
+  compare "$kind" "$have" "$new"
 
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"
   if ! xcrun --find swiftc >/dev/null 2>&1; then
@@ -77,23 +94,35 @@ work() {
 
   step "Downloading the source" "Into a folder that is deleted after"
   # Exactly the commit checked above, so the stamp in the app matches what was built.
-  curl -fsSL "https://codeload.github.com/$REPO/tar.gz/${latest:-refs/heads/$BRANCH}" | tar -xzf - -C "$TMP" \
+  # GitHub does not say how big it is, so the notch counts what has arrived.
+  curl -fsSL "https://codeload.github.com/$REPO/tar.gz/${latest:-refs/heads/$BRANCH}" -o "$TMP/source" &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    [ -z "${NOTCH_EVENTS:-}" ] || emit tell "$(megabytes) has arrived"
+    sleep 0.2
+  done
+  { wait "$pid" && tar -xzf "$TMP/source" -C "$TMP"; } \
     || die "Could not download from GitHub. Check your connection and run the same line again."
-  ok "$REPO"
+  ok "$(megabytes) from GitHub"
 
   cd "$TMP"/the-notch-*
   NOTCH_COMMIT="${latest:-unknown}" /bin/bash ./build.sh --install || exit 1
-  emit finish "$kind"
+  emit finish "$kind" "$SPAN"
+}
+megabytes() {
+  local n; n="$(wc -c <"$TMP/source" 2>/dev/null || echo 0)"
+  printf '%d.%d MB' $((n / 1000000)) $((n / 100000 % 10))
 }
 
 # NOTCH_DEMO: the same lines with pauses instead of work.
 demo() {
   step "Checking this Mac" "It needs macOS 14 and Apple silicon"; sleep 0.4; ok "macOS 15.5, Apple M3"
-  step "Finding the latest version" "Only rebuilds when something is new"; sleep 0.6
-  if [ "$1" = current ]; then ok "You have it: 4c1e9ab"; emit finish current; return; fi
-  if [ "$1" = update ]; then ok "4c1e9ab to 9d20f7e"; else ok "9d20f7e"; fi
+  step "Checking the version" "This Mac's against the newest one"; sleep 0.6
+  if [ "$1" = current ]; then ok "You have the newest, 1.0.1"; compare current 1.0.1 1.0.1; emit finish current "$SPAN"; return; fi
+  if [ "$1" = update ]; then ok "1.0.0 here, 1.0.1 is out"; compare updated 1.0.0 1.0.1; else ok "1.0.1"; compare installed "" 1.0.1; fi
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"; sleep 0.4; ok "Swift version 6.1"
-  step "Downloading the source" "Into a folder that is deleted after"; sleep 1; ok "$REPO"
+  step "Downloading the source" "Into a folder that is deleted after"
+  local i; for i in 0.2 0.5 0.7 1.0 1.2 1.5 1.7; do sleep 0.25; emit tell "$i MB has arrived"; done; ok "1.7 MB from GitHub"
   step "Compiling The Notch" "The slow part, about a minute"; sleep 4
   if [ "$1" = fail ]; then
     echo "Sources/NotchWindow.swift:69:9: error: cannot find 'Pages' in scope"
@@ -105,7 +134,7 @@ demo() {
   step "Putting the app together" "Its page, its icon, its signature"; sleep 0.8; ok "Version 9d20f7e"
   step "Running the self-test" "A build that fails is not installed"; sleep 1.2; ok "Every tool passed"
   step "Installing and opening" "Your settings stay as they are"; sleep 0.6; ok "Look at the top of your screen"
-  if [ "$1" = update ]; then emit finish updated; else emit finish installed; fi
+  if [ "$1" = update ]; then emit finish updated "$SPAN"; else emit finish installed "$SPAN"; fi
 }
 
 uninstall() {
@@ -234,13 +263,23 @@ liquid() {
   say $((r + 1)) $((w + 2)) "${FG[1]}▝${BG[1]}$low${BG[0]}${FG[1]}▘"
 }
 
+# While something downloads it falls into the bar, drop by drop.
+rain() {
+  local w=$((nw - 12)) x s="" d=(" " " " ▀ ▄ ▁ " ")
+  ((w >= 8)) || return 0
+  for ((x = 0; x < w; x++)); do
+    if ((x % 4 == 1)); then s="$s${GLOW[x * 7 / w]}${d[(F + x * 7) / 2 % 6]}"; else s="$s "; fi
+  done
+  say "$1" "$w" "$s"
+}
+
 content() {
   local r i k n
   for ((r = 0; r < H; r++)); do TW[r]=0; TX[r]=""; done
   if [ "$SCENE" = card ]; then
     say 1 ${#CARD_TITLE} "$BOLD${FG[8]}$CARD_TITLE"
     r=3
-    for i in 0 1 2 3; do
+    for i in 0 1 2 3 4; do
       # Each line lights up in turn.
       if ((SF > 6 + i * 3)); then
         k="${CARD_TEXT[$i]}"
@@ -248,7 +287,7 @@ content() {
         say $((r + i)) 38 "$k"
       fi
     done
-    ((SF <= 22)) || say 8 ${#CARD_NOTE} "${FG[5]}$CARD_NOTE"
+    ((SF <= 25)) || say 9 ${#CARD_NOTE} "${FG[5]}$CARD_NOTE"
     return
   fi
   if ((nw < 24)); then return; fi
@@ -260,12 +299,22 @@ content() {
       q=$((4 + S[(F * (3 + i) + i * 11) % 32] * 3 / 100)); [ "$SCENE" != fail ] || q=1
       e="$e${UP[q]} "
     done
-    printf -v k "%$((n - 6))s" "$k"
+    # The versions sit between them once they are known. An arrow is one wide, whatever the locale says.
+    q="${BADGE//›/>}"; q=${#q}
+    if ((q > 0 && n >= q + 20)); then
+      i=$(((n - q) / 2 - 1))
+      printf -v k "%$((i - 6))s%s%$((n - i - q - 2))s" "" "${FG[1]}▐${BG[1]}$BOLD${FG[8]}$BADGE$N${BG[0]}${FG[1]}▌${FG[6]}" "$k"
+    else
+      printf -v k "%$((n - 6))s" "$k"
+    fi
     say 1 "$n" "${FG[4]}$e${FG[6]}$k"
   fi
   if ((nh >= 15)); then
     say 3 ${#NAME} "$BOLD${FG[8]}$NAME"
-    say 4 ${#WHY} "${FG[5]}$WHY"
+    k="$WHY"; i=$((SECONDS - SINCE))
+    if [ "$SCENE" = work ] && ((i >= 5)); then k="$WHY, ${i}s"; fi
+    say 4 ${#k} "${FG[5]}$k"
+    [ -z "$RAIN" ] || rain 5
     liquid 6
   fi
 }
@@ -352,10 +401,10 @@ interrupted() {
 }
 
 show() {
-  local kind a b title="" hold=0 weight target base=0 f=0 dw=0 dh=0 tw=16 th=5 swell=0 won="" problem="" no i
+  local kind a b v title="" hold=0 weight target base=0 f=0 dw=0 dh=0 tw=16 th=5 swell=0 won="" problem="" no i
   palette; layout
   SLOW=500; [ -z "${NOTCH_DEMO:-}" ] || SLOW=30
-  P=0; F=0; SF=0; PHASE=0; SHAKE=0; TONE=0; SCENE=work; NAME=""; WHY=""; LISTED=()
+  P=0; F=0; SF=0; PHASE=0; SHAKE=0; TONE=0; SCENE=work; NAME=""; WHY=""; BADGE=""; RAIN=""; SINCE=$SECONDS; LISTED=()
   NW=$((14 * 64)); NH=$((4 * 64)); target=0; weight=0
   TTY_WAS="$(stty -g </dev/tty)"
   stty -echo </dev/tty
@@ -381,16 +430,18 @@ show() {
     ((F % 4)) || PHASE=$(((PHASE + 1) % 16))
 
     if ((hold <= 0 && F > 10)) && [ "$SCENE" = work ]; then     # let every step be seen
-      if IFS='|' read -r kind a b <&3; then
+      if IFS='|' read -r kind a b v <&3; then
         case "$kind" in
-          step) NAME="$a"; WHY="$b"; title="$a"; f=0; hold=8; swell=$((swell + 1)); dh=$((dh + 40))
+          step) NAME="$a"; WHY="$b"; title="$a"; SINCE=$SECONDS; RAIN=""; case "$a" in Downloading*) RAIN=1 ;; esac; f=0; hold=8; swell=$((swell + 1)); dh=$((dh + 40))
                 case "$swell" in 1) weight=30 ;; 2) weight=50 ;; 3) weight=20 ;; 4) weight=100 ;; 5) weight=560 ;; 6) weight=80 ;; 7) weight=110 ;; *) weight=50 ;; esac ;;
-          done) base=$((base + weight)); weight=0; i=${#LISTED[@]}; TITLES[i]="$title"; DETAILS[i]="$a"; TIMES[i]="$b"; finished "$i" "$title" "$a" "$b" ;;
-          fail) problem="$a"; SCENE=fail; NAME="Stopped"; WHY="Nothing on your Mac was changed"; SF=0; TONE=1
+          versions) NAME="$a"; WHY="$b"; BADGE="$v"; SINCE=$SECONDS; hold=34; dh=$((dh + 90)); dw=$((dw + 260)) ;;
+          tell) WHY="$a" ;;
+          done) RAIN=""; base=$((base + weight)); weight=0; i=${#LISTED[@]}; TITLES[i]="$title"; DETAILS[i]="$a"; TIMES[i]="$b"; finished "$i" "$title" "$a" "$b" ;;
+          fail) problem="$a"; SCENE=fail; NAME="Stopped"; RAIN=""; WHY="Nothing on your Mac was changed"; SF=0; TONE=1
                 [ "$swell" -lt 8 ] || WHY="It got as far as installing" ;;
-          finish) card "$a"; won=1; base=1000; weight=0; hold=16; SCENE=full; f=0 ;;
+          finish) card "$a" "$b"; won=1; base=1000; weight=0; hold=16; SCENE=full; f=0 ;;
         esac
-      elif ! kill -0 "$WORKER" 2>/dev/null && ! IFS='|' read -r kind a b <&3; then
+      elif ! kill -0 "$WORKER" 2>/dev/null && ! IFS='|' read -r kind a b v <&3; then
         problem="The installer stopped without saying why."; SCENE=fail; NAME="Stopped"; WHY="The details are below"; SF=0; TONE=1
       fi
     fi
@@ -401,7 +452,7 @@ show() {
 
     case "$SCENE" in
       work) if ((swell > 0)); then tw=$((38 + swell * 2)); th=17; fi; ((W >= 56)) || tw=40 ;;
-      full) ((P < 63000 && f < 40)) || { SCENE=card; SF=0; tw=$((W - 12)); ((tw <= 62)) || tw=62; ((W >= 56)) || tw=$((W - 2)); th=20; dw=$((dw + 200)); } ;;
+      full) ((P < 63000 && f < 40)) || { SCENE=card; SF=0; tw=$((W - 12)); ((tw <= 62)) || tw=62; ((W >= 56)) || tw=$((W - 2)); th=22; dw=$((dw + 200)); } ;;
       fail) tw=38; th=15; no=(0 2 -2 2 -2 1 -1 0); SHAKE=${no[SF < 7 ? SF : 7]}; [ "$SF" -lt 26 ] || break ;;
       card) [ "$SF" -lt 46 ] || break ;;
     esac

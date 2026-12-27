@@ -15,13 +15,19 @@ stub() { { echo '#!/bin/bash'; cat; } >"$t/bin/$1"; chmod +x "$t/bin/$1"; }
 stub uname <<<'echo Darwin'
 stub sysctl <<<'case "$2" in hw*) echo $ARM ;; *) echo "Apple M3" ;; esac'
 stub sw_vers <<<'echo $OS'
-stub defaults <<<'[ "$1" = read ] && grep -A1 "$3" "$2.plist" | grep -o "[0-9a-f]\{40\}"'
+stub defaults <<<'[ "$1" = read ] && grep -A1 "$3" "$2.plist" | sed -n "s/.*<string>\(.*\)<.*/\1/p" | grep .'
 stub plutil <<<'sed -i "/$2/{n;s/<string>.*</<string>$4</}" "$5"'
 stub iconutil <<<'touch "$5"'
 for c in sips codesign tccutil pkill; do stub $c <<<'exit 0'; done
 stub pgrep <<<'exit 1'
 stub open <<<'echo "$1" >>"$OPENED"'
-stub curl <<<'case "$*" in *api.github*) echo $SHA ;; *) tar -czf - -C "$FAKE" the-notch-x ;; esac'
+stub curl <<'STUB'
+case "$*" in
+  *api.github*) echo $SHA ;; *Info.plist) cat "$FAKE/the-notch-x/Resources/Info.plist" ;;
+  *) [ "${NET:-1}" = 1 ] || exit 6; tar -czf "${@: -1}" -C "$FAKE" the-notch-x ;;
+esac
+STUB
+release() { sed -i "/CFBundleShortVersionString/{n;s/<string>.*</<string>$1</}" "$t/the-notch-x/Resources/Info.plist"; }
 stub xcrun <<'STUB'
 case "$1" in
   --find) exit 0 ;; --sdk) echo /sdk ;;
@@ -41,14 +47,17 @@ stamp() { defaults read "$APP/Contents/Info" NotchCommit; }
 ARM=0 run && exit 1; is "Intel is told kindly" "Intel chip"
 OS=13.6 run && exit 1; is "old macOS is told" "needs macOS 14"
 [ ! -e "$APP" ]
-run; is "installs" "The Notch is ready"
+release 1.0.0; run; is "installs" "The Notch is ready"; is "names the version" "Installing version 1.0.0"
 [[ "$(stamp)" = "$SHA" && -x "$APP/Contents/MacOS/TheNotch" && -f "$APP/Contents/Resources/web/index.html" && -f "$APP/Contents/Resources/AppIcon.icns" ]]
 [ "$(cat "$OPENED")" = "$APP" ]
-run; is "same version is left alone" "up to date"
+run; is "same version is left alone" "up to date"; is "and says which" "1.0.0, the newest"
 NOTCH_FORCE=1 run; is "NOTCH_FORCE rebuilds" "The Notch is updated"
 SHA=2222222222222222222222222222222222222222 TEST=1 run && exit 1; is "a failed self-test installs nothing" "not installed"
 [ "$(stamp)" = $SHA ]
-SHA=3333333333333333333333333333333333333333; run; is "updates" "The Notch is updated"
+SHA=3333333333333333333333333333333333333333
+NET=0 run && exit 1; is "no connection changes nothing" "Could not download"
+run; is "updates" "The Notch is updated"; is "same version, other build" "You have 1111111, the newest is 3333333"
+SHA=4444444444444444444444444444444444444444; release 1.2.0; run; is "compares versions" "You have 1.0.0, the newest is 1.2.0"; is "sums it up" "1.0.0 to 1.2.0"
 [[ "$(stamp)" = "$SHA" && "$(ls "$t/Applications")" = "The Notch.app" ]]
 NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty cols 80 rows 24; exec $B $t/install.sh" /dev/null >"$t/out"; is "the show runs the real work" "The Notch is updated"
 mkdir -p "$HOME/Library/Application Support/The Notch"
