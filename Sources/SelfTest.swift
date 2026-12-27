@@ -1,0 +1,46 @@
+import AppKit
+import WebKit
+
+/// `TheNotch --selftest` checks every feature's logic and the page itself; `--shots <folder>` photographs every tool.
+@MainActor
+enum SelfTest {
+    static func run(_ features: [Feature], _ bridge: Bridge) async {
+        var problems = features.flatMap { f in f.check().map { "\(type(of: f)): \($0)" } }
+        try? await Task.sleep(for: .seconds(2))
+        let script = """
+        const out=[...Native.errors];
+        for(const t of Notch.tools){Notch.open(t.id);await new Promise(r=>setTimeout(r,350));if(!t.el||!t.el.children.length)out.push(t.id+' is empty')}
+        Notch.close();return {errors:out,tools:Notch.tools.length,calls:Native.used};
+        """
+        do {
+            let got = try await bridge.web?.callAsyncJavaScript(script, arguments: [:], contentWorld: .page) as? [String: Any] ?? [:]
+            problems += got["errors"] as? [String] ?? ["the page did not answer"]
+            if (got["tools"] as? Int ?? 0) < 14 { problems.append("only \(got["tools"] ?? 0) tools loaded") }
+            for name in got["calls"] as? [String] ?? [] where !bridge.commands.contains(name) { problems.append("the page calls \(name), which nothing handles") }
+        } catch { problems.append("page: \(error)") }
+        for p in problems { print("✗ \(p)") }
+        print(problems.isEmpty ? "✓ \(features.count) features and every tool passed" : "\(problems.count) problems")
+        fflush(stdout)
+        exit(problems.isEmpty ? 0 : 1)
+    }
+
+    static func shots(_ folder: URL, _ window: NotchWindow) async {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? await Task.sleep(for: .seconds(2))
+        func js(_ s: String) async -> Any? { try? await window.web.callAsyncJavaScript(s, arguments: [:], contentWorld: .page) }
+        func snap(_ name: String) async {
+            guard let image = try? await window.web.takeSnapshot(configuration: nil), let tiff = image.tiffRepresentation,
+                  let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return print("no picture of \(name)") }
+            try? png.write(to: folder.appendingPathComponent(name + ".png"))
+        }
+        await snap("closed")
+        let ids = await js("return Notch.tools.map(t=>t.id)") as? [String] ?? []
+        for id in ids {
+            _ = await js("Notch.open('\(id)');await new Promise(r=>setTimeout(r,1100))")
+            await snap(id)
+        }
+        print("\(ids.count) tools photographed")
+        fflush(stdout)
+        exit(0)
+    }
+}

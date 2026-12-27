@@ -1,0 +1,112 @@
+#!/bin/bash
+# Builds The Notch.app with the Swift compiler from Apple's Command Line Tools.
+#   ./build.sh              build, self-test and open it from ./build
+#   ./build.sh --install    build, self-test, put it in /Applications and open it
+#   ./build.sh --check      build and self-test only (what CI runs)
+#   ./build.sh --uninstall  remove the app and everything it saved (asks first)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+ID="com.jericho.thenotch"
+APP="build/The Notch.app"
+DEST="/Applications/The Notch.app"
+RES="$APP/Contents/Resources"
+MODE="${1:-}"
+case "$MODE" in
+  ""|--install|--check) ;;
+  --uninstall) exec /bin/bash ./install.sh --uninstall ;;
+  *) echo "Usage: ./build.sh [--install | --check | --uninstall]" >&2; exit 2 ;;
+esac
+
+# install.sh sets NOTCH_EVENTS to a file it reads while it draws the notch; otherwise these are plain lines.
+#   step|title|why   done|detail|seconds   fail|message
+emit() {
+  if [ -n "${NOTCH_EVENTS:-}" ]; then printf '%s|%s|%s\n' "$1" "$2" "${3:-}" >>"$NOTCH_EVENTS"; return; fi
+  case "$1" in
+    step) printf '\n%s\n  %s\n' "$2" "$3" ;;
+    done) printf '  Done: %s (%ss)\n' "$2" "$3" ;;
+    fail) printf '\nStopped: %s\n' "$2" >&2 ;;
+  esac
+}
+step() { T=$SECONDS; emit step "$1" "$2"; }
+ok()   { emit "done" "$1" "$((SECONDS - T))"; }
+die()  { emit fail "$1"; exit 1; }
+
+[ "$(uname -s)" = Darwin ] || die "The Notch is a Mac app, so it can only be built on a Mac."
+xcrun --find swiftc >/dev/null 2>&1 || die "Apple's Swift compiler is missing. Run: xcode-select --install"
+
+step "Compiling The Notch" "The slow part, about a minute"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$RES"
+xcrun swiftc -O -parse-as-library -swift-version 5 -suppress-warnings \
+  -sdk "$(xcrun --sdk macosx --show-sdk-path)" -target arm64-apple-macos14.0 \
+  Sources/*.swift -o "$APP/Contents/MacOS/TheNotch" \
+  || die "The app did not compile. If Software Update offers newer Command Line Tools, install them and try again."
+ok "Built for Apple silicon"
+
+step "Putting the app together" "Its page, its icon, its signature"
+cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp -R web "$RES/web"
+for f in Resources/*; do
+  case "$f" in */Info.plist|*/AppIcon.png) ;; *) cp -R "$f" "$RES/" ;; esac
+done
+# The commit this came from, so install.sh and the app can tell when there is something newer.
+COMMIT="${NOTCH_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
+plutil -replace NotchCommit -string "$COMMIT" "$APP/Contents/Info.plist"
+if [ -f Resources/AppIcon.png ]; then
+  SET="build/AppIcon.iconset"
+  rm -rf "$SET"; mkdir -p "$SET"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s Resources/AppIcon.png --out "$SET/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s * 2)) $((s * 2)) Resources/AppIcon.png --out "$SET/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$SET" -o "$RES/AppIcon.icns"
+fi
+note=""
+if [ -f Vendor/mediaremote/build.sh ]; then
+  /bin/bash Vendor/mediaremote/build.sh "$PWD/$RES/mediaremote" \
+    || { rm -rf "$RES/mediaremote"; note=", without the YouTube tab"; }
+fi
+# Vendor's build signs its own pieces, so signing the app here finishes the job from the inside out.
+# macOS remembers a permission together with the app's designated requirement. An ad-hoc signature's default one is
+# the hash of this exact build, so every update would be a stranger. Naming the identifier keeps it the same.
+# shortcut: any local app claiming this identifier would match too, sign with a Developer ID when there is one.
+codesign --force --sign - --identifier "$ID" -r="designated => identifier \"$ID\"" "$APP" || die "macOS would not sign the app."
+codesign --verify --deep --strict "$APP" || die "The app's signature did not check out."
+ok "Version ${COMMIT:0:7}$note"
+
+step "Running the self-test" "A build that fails is not installed"
+"$APP/Contents/MacOS/TheNotch" --selftest >build/selftest.log 2>&1 </dev/null &
+pid=$!; n=0
+while kill -0 "$pid" 2>/dev/null; do    # macOS has no timeout command
+  n=$((n + 1))
+  if [ "$n" -gt 180 ]; then
+    kill -9 "$pid"; cat build/selftest.log >&2
+    die "The self-test did not finish in 90 seconds. It opens a window, so run this from the Mac's own desktop, not over ssh."
+  fi
+  sleep 0.5
+done
+wait "$pid" || { cat build/selftest.log >&2; die "The self-test failed, so this build was not installed."; }
+ok "Every tool passed"
+if [ "$MODE" = --check ]; then exit 0; fi
+
+if [ "$MODE" = --install ]; then
+  step "Installing and opening" "Your settings stay as they are"
+  # Beside the old one first: a failed copy (a full disk) leaves the old one working.
+  rm -rf "$DEST.new" "$DEST.old"
+  cp -R "$APP" "$DEST.new" || { rm -rf "$DEST.new"; die "Could not copy into /Applications. What you had is untouched. An administrator account may be needed."; }
+  # Nothing may interrupt the swap, not even the old app going away when it was the one that started this update.
+  trap '' INT TERM HUP PIPE
+  if [ -d "$DEST" ]; then mv "$DEST" "$DEST.old" || { rm -rf "$DEST.new"; die "Could not replace the app in /Applications. What you had is untouched."; }; fi
+  mv "$DEST.new" "$DEST" || { if [ -d "$DEST.old" ]; then mv "$DEST.old" "$DEST"; fi; die "Could not replace the app in /Applications."; }
+  rm -rf "$DEST.old" || true
+else
+  step "Opening it from ./build" "A trial run, nothing is installed"
+  DEST="$PWD/$APP"
+fi
+pkill -x TheNotch || true
+n=0
+while pgrep -x TheNotch >/dev/null && [ "$n" -lt 30 ]; do n=$((n + 1)); sleep 0.1; done
+pkill -9 -x TheNotch || true
+open "$DEST" || die "The app is built but macOS would not open it. Open The Notch from Applications."
+ok "Look at the top of your screen" || true

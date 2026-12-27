@@ -1,0 +1,169 @@
+/* the sky is a lit scene, so it keeps its own colours in both themes; everything around it uses the shared material */
+.t-weather{font-size:13px;line-height:16px}
+.t-weather .defs{position:absolute}
+/* city and unit switches float on the sky */
+.t-weather .bar{position:absolute;z-index:3;top:20px;left:34px;right:34px;height:34px;display:flex;gap:8px;pointer-events:none}
+.t-weather .bar>*{pointer-events:auto;border-radius:17px;background:#0b1830a6;box-shadow:inset 1px 2px 4px #0006,inset 0 -1px #ffffff1f;color:#e6ecf4;font-weight:600}
+.t-weather .tabs{display:flex;isolation:isolate;padding:3px}
+.t-weather .tabs button{position:relative;padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:14px;flex:none;max-width:120px;transition:color .2s,transform .2s var(--smooth)}
+.t-weather .tabs button::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:14px;background:var(--coral);opacity:0;transform:scale(.7);transition:opacity .2s,transform .45s var(--spring)}
+.t-weather .tabs [aria-pressed=true]{color:var(--on-hot)}
+.t-weather .tabs [aria-pressed=true]::before{opacity:1;transform:none}
+.t-weather .bar button:active{transform:scale(.95)}
+.t-weather .bar :focus-visible{outline-color:#fff;outline-offset:1px}
+.t-weather .unit{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;flex:none;width:76px;margin-left:auto;transition:transform .2s var(--smooth)}
+.t-weather .unit i{position:absolute;inset:3px 38px 3px 3px;border-radius:14px;background:var(--coral);transition:transform .45s var(--spring)}
+.t-weather .unit span{position:relative;transition:color .2s}
+.t-weather:not(.f) .unit i+span,.t-weather.f .unit span:last-child{color:var(--on-hot)}
+.t-weather.f .unit i{transform:translateX(100%)}
+.t-weather .roll{display:inline-grid;overflow:hidden}
+.t-weather .roll>span{grid-area:1/1;transition:transform .45s var(--smooth),opacity .25s,visibility 0s}
+.t-weather:not(.f) .roll>:last-child,.t-weather.f .roll>:first-child{visibility:hidden;opacity:0;transform:translateY(100%);transition:transform .45s var(--smooth),opacity .25s,visibility 0s .45s}
+.t-weather.f .roll>:first-child{transform:translateY(-100%)}
+
+.t-weather .city{position:absolute;inset:10px 24px 20px;display:grid;grid-template:160px 52px/1fr;gap:14px;visibility:hidden;transition:visibility 0s .42s}
+.t-weather .city.on{visibility:inherit;transition:none}
+.t-weather .hero{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;box-shadow:var(--up);color:#fff;opacity:0;transition:opacity .1s .32s}
+.t-weather .on .hero{opacity:1;transition:opacity .1s .27s}
+/* cloud bank between two cities */
+.t-weather .front{position:absolute;z-index:2;top:10px;left:24px;right:24px;height:160px;border-radius:22px;overflow:hidden;pointer-events:none}
+.t-weather .front svg{position:absolute;left:0;top:0;width:160%;height:100%;transform:translateX(110%);will-change:transform;fill:#aebdca}
+.t-weather .front svg+svg{fill:#cfd9e2}.t-weather .front svg+svg+svg{fill:#eaeff4}
+.t-weather .front.dark svg{fill:#27344f}.t-weather .front.dark svg+svg{fill:#35445f}.t-weather .front.dark svg+svg+svg{fill:#465673}
+
+.t-weather .tabs:has(:nth-child(5)) button{max-width:96px}
+/* adding and removing a city happens in the bar; what it finds drops out below */
+.t-weather .find{display:none;position:relative;width:300px}
+.t-weather .find .ic{position:absolute;left:11px;top:9px;width:16px;height:16px;pointer-events:none}
+.t-weather .find input{width:100%;height:34px;padding:0 14px 0 34px;border:0;border-radius:17px;background:none;user-select:text;-webkit-user-select:text}
+.t-weather .find input::placeholder{color:#c3cedd;opacity:1}
+.t-weather:is(.edit,.none) .find{display:block}.t-weather:is(.edit,.none) .tabs,.t-weather.none :is(.add,.unit){display:none}
+.t-weather .add{flex:none;width:34px;display:grid;place-items:center}
+.t-weather .add .ic{width:18px;height:18px;transition:transform .35s var(--spring)}.t-weather.edit .add .ic{transform:rotate(45deg)}
+.t-weather .pop{position:absolute;z-index:3;top:60px;left:34px;width:300px;padding:5px;border-radius:19px;background:#0b1830f2;box-shadow:0 8px 22px #0006,inset 0 -1px #ffffff1f;color:#e6ecf4}
+.t-weather .pop[hidden]{display:none}
+.t-weather .pop button{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 10px;border-radius:14px;white-space:nowrap;text-align:left}
+.t-weather .pop b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.t-weather .pop span{flex:1;color:#b4c1d2;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.t-weather .pop .ic{flex:none;width:15px;height:15px}.t-weather .pop button:hover{background:#ffffff1a}
+.t-weather .pop :focus-visible{outline-color:#fff;outline-offset:-2px}.t-weather .pop p{margin:0;padding:8px 10px}
+/* nothing to draw yet */
+.t-weather .city>.note{grid-row:1/3;display:grid;justify-items:center;align-content:center;gap:4px;padding-top:34px;text-align:center;text-shadow:0 1px 5px #0b1830b3}
+.t-weather .note b{position:relative;font-size:19px;line-height:24px;font-weight:600}.t-weather .note p{position:relative;margin:0}
+.t-weather .note .puffs{opacity:.4}.t-weather .pop:not([hidden])~.empty .note>:not(.scene){visibility:hidden}
+.t-weather .pill{position:relative;height:36px;margin-top:10px;padding:0 18px;border-radius:18px;background:var(--coral);color:var(--on-hot);font-weight:600;transition:transform .2s var(--smooth)}
+.t-weather .pill:active{transform:scale(.96)}.t-weather .pill:focus-visible{outline-color:#fff}
+/* the credit the licence asks for, and how old the forecast is when offline */
+.t-weather .foot{position:absolute;z-index:1;left:34px;right:34px;bottom:0;height:28px;display:flex;gap:10px;font-size:11px;line-height:18px;color:var(--dim)}
+.t-weather .foot>*{align-self:end;white-space:nowrap}.t-weather .foot button{height:28px;padding-top:10px}.t-weather .foot button:hover{text-decoration:underline}
+.t-weather .foot span{margin-left:auto}.t-weather .foot :focus-visible{outline-offset:-2px}
+
+/* sky, back to front */
+.t-weather .scene,.t-weather .scene>*{position:absolute;inset:0;pointer-events:none}
+.t-weather .scene *{animation-play-state:paused}
+.t-weather.on.open .city.on .scene *{animation-play-state:running}
+.t-weather .sky.day{background:linear-gradient(#1b62a6,#3b86c4 45%,#a9cfe6)}
+.t-weather .dusk{background:linear-gradient(#3c3a72,#94507e 38%,#ee7a50 66%,#ffc27a)}
+.t-weather .gloom{background:linear-gradient(#3c4b5a,#5e7182 50%,#93a3ae)}
+.t-weather .sky.dark{background:linear-gradient(#0a1229,#172550 50%,#3d5186)}
+.t-weather .stars{position:absolute;inset:0;width:100%;height:100%;fill:#fff;animation:wx-twinkle 3.4s ease-in-out infinite alternate}
+.t-weather .stars+.stars{animation-delay:-3.400s}
+.t-weather .shoot{position:absolute;left:62%;top:14px;width:70px;height:2px;border-radius:1px;background:linear-gradient(90deg,#fff0,#fff);opacity:0;animation:wx-shoot 11s 2s infinite}
+.t-weather .scene .arc{left:36%;right:10%}
+.t-weather .body{position:absolute;inset:0 0 auto;height:0;will-change:transform}
+.t-weather .body b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;transform:translateY(90px);transition:transform .2s .4s}
+.t-weather .on .body b{transform:none;transition:transform .7s .32s var(--smooth)}
+.t-weather .halo{position:absolute;inset:-62px;border-radius:50%;background:radial-gradient(#ffe9a8cc,#ffd98a59 34%,#ffd08a1f 55%,#ffd08a00 70%);animation:wx-breathe 5s ease-in-out infinite alternate}
+.t-weather .disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fffbe6,#ffdf7e 45%,#ffb63f)}
+.t-weather .moony .halo{background:radial-gradient(#cfdcff80,#b9caff2b 40%,#b9caff00 68%)}
+.t-weather .moony svg{position:absolute;inset:3px;fill:#f6f3e6;transform:rotate(-24deg)}
+.t-weather .moony svg>circle{fill:#33446f}.t-weather .moony g{fill:#d3d0c5}
+.t-weather .puff{position:absolute;left:0;fill:url(#wx-puff);will-change:transform;animation:wx-drift 90s linear infinite}
+.t-weather .shade{fill:#8fa6bd;opacity:.4}
+.t-weather .p1{top:58px;width:84px;opacity:.65;animation-duration:120s;animation-delay:-52s}
+.t-weather .p2{top:44px;width:62px;opacity:.55;animation-duration:140s;animation-delay:-118s}
+.t-weather .p3{top:38px;width:128px;animation-delay:-60s}
+.t-weather .p4{top:62px;width:104px;animation-duration:76s;animation-delay:-26s}
+.t-weather .deck .puff{top:-46px;width:420px;fill:url(#wx-deck);animation:wx-sway 16s ease-in-out infinite alternate}
+.t-weather .p5{left:-90px}.t-weather .deck .p6{left:200px;top:-62px;animation-delay:-9s}.t-weather .p7{left:400px}
+.t-weather .scene .rain{inset:-40px -30px;transform:rotate(9deg)}
+/* tiles repeat every 120px, so moving one tile loops without a seam */
+.t-weather .rain i{position:absolute;inset:-120px 0 0;opacity:.75;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='120' stroke='%23d5eaff' stroke-width='1.600' stroke-linecap='round'%3E%3Cpath d='M9 12v13M31 66v12M52 24v14M74 88v13M88 44v11'/%3E%3C/svg%3E");will-change:transform;animation:wx-fall .62s linear infinite}
+.t-weather .rain i+i{left:-37px;opacity:.38;background-size:64px 80px;animation:wx-far .8s linear infinite}
+/* flakes fall straight and slow, fog slides, lightning lights the whole sky twice */
+.t-weather .scene .snow{inset:-40px -30px}
+.t-weather .snow i{position:absolute;inset:-120px 0 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='120' fill='%23fff'%3E%3Ccircle cx='9' cy='16' r='2'/%3E%3Ccircle cx='31' cy='70' r='1.600'/%3E%3Ccircle cx='52' cy='30' r='2.300'/%3E%3Ccircle cx='74' cy='96' r='2'/%3E%3Ccircle cx='88' cy='50' r='1.500'/%3E%3C/svg%3E");will-change:transform;animation:wx-fall 6s linear infinite}
+.t-weather .snow i+i{left:-37px;opacity:.6;background-size:64px 80px;animation:wx-far 7s linear infinite}
+.t-weather .fog i{position:absolute;inset:34px -60px 0;background:linear-gradient(#dfe6ec00,#dfe6ecb3 35%,#dfe6ec33 55%,#dfe6ec99 80%,#dfe6ec4d);animation:wx-sway 14s ease-in-out infinite alternate}
+.t-weather .fog i+i{inset:0 -60px 60px;background:radial-gradient(closest-side,#eef2f599,#eef2f500);animation-duration:9s;animation-delay:-4s}
+.t-weather .bolt i{position:absolute;inset:0;background:linear-gradient(#e8efffd9,#e8efff33);opacity:0;animation:wx-bolt 9s 1s linear infinite}
+.t-weather .far{position:absolute;inset:0;width:100%;height:100%;fill:#0d2748;opacity:.34}
+
+/* the reading */
+.t-weather .read{position:absolute;z-index:1;left:20px;top:50px;pointer-events:none;opacity:0;transform:translateY(18px);transition:opacity .1s .32s,transform .1s .42s}
+.t-weather .on .read{opacity:1;transform:none;transition:opacity .25s .36s,transform .6s .34s var(--smooth)}
+/* a passing cloud must never wash out the white text */
+.t-weather .read::before{content:"";position:absolute;z-index:-1;inset:-34px -60px;background:radial-gradient(closest-side,#0b2347b3,#0b234773 55%,#0b234700)}
+.t-weather .read{text-shadow:0 1px 5px #0b1830b3}
+.t-weather .big{font-size:60px;line-height:58px;font-weight:300;letter-spacing:-2px;margin-left:-3px}
+.t-weather .what{display:grid}
+.t-weather .what b{font-size:15px;line-height:20px;font-weight:600}
+
+/* hours: the hill's ridge is the temperature curve */
+.t-weather .hours{position:absolute;left:196px;right:10px;top:0;bottom:0;display:grid;grid-template-columns:repeat(8,1fr);cursor:grab;touch-action:pan-y}
+.t-weather .hours.drag{cursor:grabbing}
+.t-weather .hill{position:absolute;inset:0;width:100%;height:160px;overflow:visible;transform:scaleY(.2);transform-origin:50% 100%;transition:transform .2s .4s}
+.t-weather .on .hill{transform:none;transition:transform .7s .3s var(--smooth)}
+.t-weather .land{fill:#1b4567}.t-weather .land.dark{fill:#111e3b}
+.t-weather .crest{fill:none;stroke:var(--hot-soft);stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.t-weather .hr{position:relative;grid-row:1;align-self:end;display:grid;justify-items:center;padding-bottom:6px;font-size:12px;line-height:15px;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity .1s .32s,transform .1s .42s}
+.t-weather .on .hr{opacity:1;transform:none;transition:opacity .25s calc(.36s + var(--i)*25ms),transform .5s calc(.34s + var(--i)*25ms) var(--smooth)}
+.t-weather .hr .roll{font-size:13px;font-weight:600}
+.t-weather .hr>span:last-child{color:#c9d5e4}
+.t-weather .mark{position:absolute;left:0;top:0;bottom:0;width:12.5%;will-change:transform;opacity:0;transition:opacity .1s .32s}
+.t-weather .on .mark{opacity:1;transition:opacity .25s .6s}
+.t-weather .col{position:absolute;inset:auto 2px 4px;height:49px;border-radius:14px;background:#ffffff24}
+.t-weather .ride{position:absolute;left:50%;top:0;will-change:transform}
+.t-weather .hours .knob{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--hot-soft),var(--hot) 70%);box-shadow:0 0 0 3px #fff,0 3px 8px #0008;transition:transform .35s var(--spring)}
+.t-weather .hours:hover .knob{transform:scale(1.12)}.t-weather .hours.drag .knob{transform:scale(1.32)}
+.t-weather .hours input{position:absolute;inset:auto 0 0;width:100%;height:50px;margin:0;opacity:0;pointer-events:none}
+.t-weather .hours:not(.ptr):has(:focus-visible) .col{outline:2px solid #fff;outline-offset:-2px}
+
+/* condition icons */
+.t-weather .cond{width:19px;height:19px;display:block;overflow:visible;stroke-linecap:round}
+.t-weather .su{fill:#ffcf57;stroke:#ffcf57;stroke-width:2}.t-weather .mo{fill:#ffe9ad}
+.t-weather .cl{fill:#eaf0f6}.t-weather .cl.far{position:static;opacity:.55}
+.t-weather .wet{fill:none;stroke:#8fd0ff;stroke-width:2}.t-weather .flake{fill:none;stroke:#fff;stroke-width:3}.t-weather .mist{fill:none;stroke:#c3cedd;stroke-width:2}.t-weather .zap{fill:#ffcf57}
+
+/* five days on one shared scale */
+.t-weather .days{border-radius:22px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:0 6px;opacity:0;transition:opacity .15s}
+.t-weather .on .days{opacity:1;transition:opacity .25s .15s}
+.t-weather .days>div{display:grid;grid-template:20px 16px/auto 1fr auto;align-content:center;align-items:center;gap:0 6px;padding:0 11px}
+.t-weather .days>div+div{border-left:1px solid var(--line)}
+.t-weather .day{grid-column:1/3;font-weight:600}
+.t-weather .days .cond{justify-self:end;transform:scale(.4);transition:transform .2s}
+.t-weather .on .days .cond{transform:none;transition:transform .6s calc(.2s + var(--i)*45ms) var(--spring)}
+.t-weather .days .su{fill:#e59a1c;stroke:#e59a1c}.t-weather .days .cl{fill:var(--dim)}.t-weather .days .wet{stroke:#3f8fce}.t-weather .days :is(.flake,.mist){stroke:var(--dim)}.t-weather .days .zap{fill:#e59a1c}
+.t-weather .days .roll{display:grid}.t-weather .hi{font-weight:600}
+.t-weather .range{position:relative;height:8px;border-radius:4px;background:var(--well);box-shadow:var(--in-s)}
+.t-weather .range i{position:absolute;top:1px;bottom:1px;border-radius:3px;background:var(--coral);transform:scaleX(0);transform-origin:0 50%;transition:transform .2s}
+.t-weather .on .range i{transform:none;transition:transform .7s calc(.2s + var(--i)*45ms) var(--smooth)}
+
+@keyframes wx-twinkle{from{opacity:.3}to{opacity:1}}
+@keyframes wx-shoot{0%,100%{opacity:0;transform:rotate(24deg) translateX(-60px)}1%{opacity:.9}6%,99%{opacity:0;transform:rotate(24deg) translateX(110px)}}
+@keyframes wx-breathe{to{transform:scale(1.12)}}
+@keyframes wx-drift{from{transform:translateX(-140px)}to{transform:translateX(650px)}}
+@keyframes wx-sway{from{transform:translateX(-22px)}to{transform:translateX(22px)}}
+@keyframes wx-fall{to{transform:translateY(120px)}}
+@keyframes wx-bolt{0%,3%,5%,9%,100%{opacity:0}1%{opacity:.8}6%{opacity:.5}}
+@keyframes wx-far{to{transform:translateY(80px)}}
+
+@media(max-width:600px){
+.t-weather .bar{left:28px;right:28px;top:18px}.t-weather .tabs button{padding:0 9px}.t-weather .unit{width:64px}.t-weather .unit i{right:32px}
+.t-weather .city{inset-inline:20px}.t-weather .front{left:20px;right:20px}
+.t-weather .scene .arc{left:74%;right:9%}
+.t-weather .read{left:54px;top:39px;z-index:0;display:flex;align-items:center;gap:10px}.t-weather .big{font-size:40px;line-height:38px}.t-weather .hours .knob{width:14px;height:14px;left:-7px;top:-7px}
+.t-weather .what b{line-height:17px}
+.t-weather .hours{left:4px;right:4px}.t-weather .col{inset-inline:1px}
+.t-weather .days>div{grid-template:16px 8px 16px/1fr 1fr;gap:1px 0;padding:0 7px}
+.t-weather .days .cond{display:none}.t-weather .lo{grid-area:3/1}.t-weather .hi{grid-area:3/2;justify-self:end}.t-weather .range{grid-area:2/1/3/3;height:6px}
+}

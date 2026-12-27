@@ -1,0 +1,53 @@
+// Settings: which sections show in the notch, and the app itself. A view over Home, opened by the gear that sits in Home's header only. Loads last, so every section is known.
+{
+const {svg,tools}=Notch,home=tools[0],fixed=['home','timer','battery','switches'],optional=tools.filter(t=>!fixed.includes(t.id));
+const stored=Native.load('hidden',[]);let off=Array.isArray(stored)?stored.filter(id=>optional.some(t=>t.id===id)):[],shown=false,view,draw=()=>{};
+const gear=document.createElement('button');gear.className='gear';gear.setAttribute('aria-label','Settings');gear.setAttribute('aria-haspopup','true');
+gear.innerHTML=svg('M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM10.300 3.500h3.400l.6 2.500 1.700 1 2.500-.7 1.700 3-1.900 1.800v1.900l1.900 1.800-1.700 3-2.500-.7-1.700 1-.6 2.400h-3.400l-.6-2.400-1.700-1-2.500.7-1.700-3 1.900-1.800v-1.900L3.800 9.300l1.700-3 2.500.7 1.700-1z');
+document.querySelector('#panel header .mode').before(gear);
+const sw='<i class="sw"><i></i><i></i></i>';
+// [permission, name, command that asks for it, settings page once answered]
+const perms=[['accessibility','Accessibility'],['automation','Spotify','spotify.allow'],['location','Location','wifi.allow'],['calendar','Calendar','calendar.allow'],
+ ['reminders','Reminders','reminders.allow'],['bluetooth','Bluetooth','bluetooth.allow','bluetoothPrivacy'],['notifications','Notifications','clock.allow']];
+const build=()=>{view=document.createElement('div');view.className='st';view.setAttribute('role','group');view.setAttribute('aria-label','Settings');
+ view.innerHTML=`<div class="in"><p><button class="round back" aria-label="Back to Home">${svg('M14.500 5.500L8 12l6.500 6.500')}</button><span class="turn" role="group" aria-label="Settings page"><i></i><button>Sections</button><button>App</button></span></p>
+  <div class="pg keep" role="group" aria-label="Always on"><small class="dim">Always on</small></div>
+  <div class="pg app"><button role="switch" class="login"><span>Open at login</span>${sw}</button><button role="switch" class="hwkeys"><span>Volume and brightness keys show in the notch<small class="dim"></small></span>${sw}</button>
+   <div class="ver"><span><b></b><small class="dim" role="status"></small></span><button class="btn"></button></div><button class="btn quit">Quit The Notch</button></div></div>
+  <div class="up"><div class="pg pick"><p><b>Show in the notch</b><span class="dim num" role="status"></span></p><div class="rows"></div></div>
+  <div class="pg perm"><p><b>Permissions</b><span class="dim" role="status"></span></p><div class="rows"></div></div></div>`;
+ const $=s=>view.querySelector(s),rows=$('.pick .rows'),count=$('.pick .num'),say=()=>count.textContent=`${optional.length-off.length} of ${optional.length} on`;
+ /* sections */
+ for(const id of fixed){const t=tools.find(t=>t.id===id),r=document.createElement('div');r.innerHTML=svg(t.icon)+`<span>${t.name}</span>`+svg('M6.500 11h11v9h-11zM8.500 11V8a3.500 3.500 0 0 1 7 0v3');r.lastChild.classList.add('lock');$('.keep').append(r)}
+ for(const t of optional){const b=document.createElement('button');b.setAttribute('role','switch');b.innerHTML=svg(t.icon)+`<span>${t.name}</span>`+sw;b.setAttribute('aria-checked',!off.includes(t.id));
+  b.onclick=()=>{off=off.includes(t.id)?off.filter(x=>x!==t.id):[...off,t.id];b.setAttribute('aria-checked',!off.includes(t.id));Notch.hide(off);say();Native.save('hidden',off)};rows.append(b)}
+ say();
+ /* the app */
+ const login=$('.login'),keys=$('.hwkeys'),news=$('.ver small'),up=$('.ver .btn'),trouble=$('.perm p span');let msg='',busy=false;
+ const lines=perms.map(([id,name,ask,pane=id])=>{const r=document.createElement('div'),b=document.createElement('button');r.innerHTML=`<span><b>${name}</b><small class="dim"></small></span>`;b.className='btn';r.append(b);$('.perm .rows').append(r);
+  b.onclick=()=>{trouble.textContent='';const now=Native.last('app')?.permissions[id];(now==='ask'&&ask?Native.call(ask):Native.call('app.settings',{pane})).catch(e=>trouble.textContent=e.message)};
+  return now=>{r.querySelector('small').textContent=now==='ok'?'Allowed':now==='denied'?'Turned off':id==='automation'?'Open Spotify first':'Not allowed yet';b.textContent=now==='ok'?'Change':'Allow';b.setAttribute('aria-label',`${b.textContent} ${name}`);b.classList.toggle('main',now==='denied')}});
+ draw=()=>{const a=Native.last('app'),k=Native.last('keys');login.disabled=!a;login.setAttribute('aria-checked',!!a?.login);keys.disabled=!k;keys.setAttribute('aria-checked',!!k?.on);
+  keys.querySelector('small').textContent=k?.trusted?'Accessibility is allowed':k?.on?'Waiting for Accessibility':'Needs Accessibility';
+  $('.ver b').textContent=a?`Version ${a.version}`:'The Notch';up.disabled=busy||!a;up.textContent=a?.update?'Update':'Check';up.setAttribute('aria-label',a?.update?'Update The Notch':'Check for updates');up.classList.toggle('main',!!a?.update);
+  news.textContent=msg||(a?.update?'Update ready':a?a.commit.slice(0,7):'');lines.forEach((f,i)=>f(a?.permissions[perms[i][0]]))};
+ const flip=(b,name)=>b.onclick=()=>{const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);msg='';Native.call(name,{on}).catch(e=>{msg=e.message;draw()})};
+ flip(login,'app.login');flip(keys,'keys.set');
+ up.onclick=async()=>{const update=Native.last('app')?.update;busy=true;msg=update?'Opening Terminal':'Checking';draw();
+  try{await Native.call(update?'app.update':'app.checkUpdate');msg=update||Native.last('app')?.update?'':'Up to date'}catch(e){msg=e.message}busy=false;draw()};
+ $('.quit').onclick=()=>Native.call('app.quit').catch(()=>{});
+ draw();
+ const turns=view.querySelectorAll('.turn button'),turn=n=>{view.classList.toggle('two',n===1);turns.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));view.querySelectorAll('.pg').forEach((p,i)=>p.inert=i%2!==n)};
+ turns.forEach((b,i)=>b.onclick=()=>turn(i));turn(0);
+ $('.back').onclick=()=>hide(true);home.el.append(view);view.offsetWidth};
+Native.on('app',()=>draw());Native.on('keys',()=>draw());
+const show=()=>{if(!view)build();shown=true;home.el.classList.add('set');for(const c of home.el.children)c.inert=c!==view;Notch.title('Settings');gear.classList.add('gone');gear.inert=true;view.querySelector('.back').focus({preventScroll:true})};
+const hide=back=>{if(!shown)return;shown=false;home.el.classList.remove('set');for(const c of home.el.children)c.inert=c===view;const here=Notch.get('tab')==='home';if(here)Notch.title(home.name);gear.classList.toggle('gone',!here);gear.inert=!here;if(back)gear.focus({preventScroll:true})};
+gear.onclick=show;home.tab.addEventListener('click',()=>hide(true));
+Notch.on('tab',id=>{if(id!=='home')hide();gear.classList.toggle('gone',id!=='home'||shown);gear.inert=id!=='home'||shown});
+Notch.on('open',o=>{if(!o)hide()});
+// the menu bar's Settings: core opens Home for a tool it does not know, then the view covers it
+Native.on('open',o=>{if(o.tool==='settings')setTimeout(()=>Notch.isOpen()&&show())});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&shown){e.stopImmediatePropagation();hide(true)}},true);
+Notch.hide(off);
+}

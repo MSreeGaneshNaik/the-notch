@@ -1,0 +1,31 @@
+/* clip, not hidden: focus must not be able to scroll the slider's off-screen parts into view */
+.t-calc.tool{overflow:clip;display:grid;grid-template-columns:1fr 330px;gap:22px}
+.t-calc .screen{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 18px 10px;border-radius:26px;background:var(--well);box-shadow:var(--in);overflow:hidden}
+.t-calc .q{height:34px;width:100%;padding:0;border:0;outline:0;background:none;font-size:18px;text-align:right;color:var(--dim);user-select:text;-webkit-user-select:text}
+.t-calc .screen:has(.q:focus-visible){outline:2px solid var(--hot-text);outline-offset:2px}
+.t-calc .q::placeholder{color:var(--dim)}.t-calc .q::selection{background:#f15f5f40}
+.t-calc .out{position:relative;height:62px}
+.t-calc output{position:absolute;inset:0;transform-origin:100% 50%;transition:opacity .2s,transform .35s var(--smooth)}
+.t-calc output.stale{opacity:.35;transform:scale(.8)}
+.t-calc b{position:absolute;right:0;top:4px;font-size:52px;line-height:56px;font-weight:300;letter-spacing:-.03em;white-space:nowrap;transform-origin:100% 50%;opacity:0;transform:translateY(12px) scale(var(--s,1));transition:opacity .1s,transform .3s var(--smooth)}
+.t-calc b.on{opacity:1;transform:scale(var(--s,1));transition:opacity .22s,transform .35s var(--smooth)}
+.t-calc p{position:absolute;left:52px;right:18px;top:14px;margin:0;font-size:13px;line-height:18px;text-align:right;color:var(--hot-text);opacity:0;transform:translateY(4px);transition:opacity .2s,transform .3s var(--smooth)}
+.t-calc p.on{opacity:1;transform:none}.t-calc .screen:has(p.on) .hist{opacity:0}
+.t-calc .copy{position:absolute;left:-8px;bottom:0;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;color:var(--dim);transition:transform .2s var(--smooth),opacity .2s}
+.t-calc .copy:active{transform:scale(.88)}.t-calc .copy:disabled{opacity:0}
+.t-calc .copy .ic{grid-area:1/1;width:18px;height:18px;transition:opacity .18s,transform .3s var(--smooth)}
+.t-calc .copy .ic+.ic,.t-calc .done .ic{opacity:0;transform:scale(.6)}
+.t-calc .done .ic+.ic{opacity:1;transform:none}
+.t-calc .hist{position:relative;flex:1;transition:opacity .2s}
+.t-calc .hist button{position:absolute;inset:auto 0 0;height:28px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;opacity:0;transform:translateY(26px);transition:transform .4s var(--smooth),opacity .25s}
+.t-calc .hist span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.t-calc .hist span+span{flex:none;max-width:60%;font-weight:600;font-variant-numeric:tabular-nums}
+.t-calc .hist button:hover span{color:var(--ink)}
+.t-calc .keys{display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(5,1fr);gap:11px}
+.t-calc .keys button{position:relative;border-radius:17px;background:var(--bg);box-shadow:var(--up-s);font-size:20px;font-weight:500;display:grid;place-items:center;transition:transform .3s var(--spring)}
+.t-calc .keys button::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--in-s);background:var(--well);z-index:-1;opacity:0;transition:opacity .15s}
+.t-calc .keys button{isolation:isolate}
+.t-calc .keys button:is(:active,.hit){transform:scale(.92);transition-duration:.07s}.t-calc .keys button:is(:active,.hit)::before{opacity:1}
+.t-calc .keys .op{color:var(--hot-text);font-weight:600}.t-calc .keys button:nth-child(5){font-size:16px}
+.t-calc .keys .eq{background:var(--coral);color:var(--on-hot);font-size:24px;font-weight:600}.t-calc .keys .eq::before{display:none}
+@media(max-width:600px){.t-calc.tool{grid-template:70px minmax(0,1fr)/100%;gap:10px}.t-calc .hist{display:none}.t-calc .screen{padding:2px 16px 4px;border-radius:22px}.t-calc .q{height:22px;font-size:14px}.t-calc .out{height:42px}.t-calc b{top:0;font-size:36px;line-height:40px}.t-calc p{top:8px}.t-calc .keys{gap:7px}.t-calc .keys button{border-radius:14px;font-size:17px}}

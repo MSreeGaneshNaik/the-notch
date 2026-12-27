@@ -1,0 +1,87 @@
+.t-timer{display:grid;grid-template-columns:1fr 252px;gap:26px}
+/* the dial sits in a raised bezel; everything behind the canvas only shows once the time is up */
+.t-timer .face{position:relative;isolation:isolate;border-radius:22px;padding:5px;display:grid;align-content:center;justify-items:center}
+.t-timer .face::before,.t-timer .face::after{content:"";position:absolute;inset:5px;z-index:-1;border-radius:17px;background:var(--well);box-shadow:var(--in)}
+.t-timer .face::after{z-index:0;background:none;box-shadow:0 0 0 2px var(--hot),0 0 22px var(--hot-soft);opacity:0;pointer-events:none;transition:opacity .5s}
+.t-timer.done .face::after{opacity:.75}
+.t-timer .sky{display:grid;width:100%;margin-bottom:-4px;border-radius:17px 17px 0 0;overflow:hidden}.t-timer .sky>*{grid-area:1/1;width:100%;aspect-ratio:420/236}
+.t-timer canvas{position:relative;cursor:grab}.t-timer canvas:active{cursor:grabbing}
+.t-timer .face input{position:absolute;inset:0;opacity:0;pointer-events:none}
+.t-timer .face:has(:focus-visible){outline:2px solid var(--hot-text);outline-offset:3px}
+.t-timer .face p{margin:0;position:relative;font-size:13px;line-height:18px}
+.t-timer .led{position:absolute;left:-14px;top:6px;width:6px;height:6px;border-radius:50%;background:var(--hot);transform:scale(0);transition:transform .4s var(--spring)}
+.t-timer.running .led{transform:none}.t-timer.running.on .led{animation:tm-led 1s infinite alternate ease-in-out}@keyframes tm-led{to{opacity:.3}}
+/* time is up: a big sun comes up behind the digits */
+.t-timer .rise{opacity:0;transition:opacity .3s}.t-timer.done .rise{opacity:1}
+.t-timer .ball{transform:translateY(150px);transition:transform .5s var(--smooth)}.t-timer.done .ball{transform:none;transition:transform 1.1s var(--spring)}
+.t-timer .rays{stroke:var(--hot);stroke-width:5;stroke-linecap:round}
+.t-timer .halo{fill:var(--hot-soft);opacity:.2}.t-timer .h2{opacity:.13}
+[data-state=open] .t-timer.done.on .ball{animation:tm-rise .9s var(--smooth)}
+[data-state=open] .t-timer.done.on .rays{animation:tm-turn 24s linear infinite}
+[data-state=open] .t-timer.done.on .halo{animation:tm-halo 2.4s .1s var(--smooth) infinite backwards}[data-state=open] .t-timer.done.on .h2{animation-delay:.3s}
+@keyframes tm-rise{from{transform:translateY(150px) scale(.8)}}@keyframes tm-turn{to{transform:rotate(360deg)}}@keyframes tm-halo{from{transform:scale(.6);opacity:.5}}
+.t-timer .col{display:grid;grid-template-rows:44px 1fr 44px;gap:12px}
+.t-timer .seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:22px;background:var(--well);box-shadow:var(--in-s)}
+.t-timer .seg i{position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:18px;background:var(--coral);transition:transform .5s var(--spring)}
+.t-timer .seg button{position:relative;border-radius:18px;font-size:13px;font-weight:600;color:var(--dim);transition:color .2s,transform .2s var(--smooth)}
+.t-timer .seg button:active{transform:scale(.94)}.t-timer .seg [aria-pressed=true]{color:var(--on-hot)}
+.t-timer .body{position:relative}
+.t-timer .body>*{position:absolute;inset:0;opacity:0;transform:translateX(20px);visibility:hidden;transition:opacity .15s,transform .4s var(--smooth),visibility 0s .2s}
+.t-timer .body>.left{transform:translateX(-20px)}
+.t-timer .body>.on{opacity:1;transform:none;visibility:visible;transition:opacity .22s,transform .4s var(--smooth),visibility 0s}
+/* presets: each shows its share of the hour. Choosing one sweeps the arc in, led by a small sun */
+.t-timer .quick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.t-timer .quick .btn{display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;border-radius:22px;font-size:13px;font-weight:400;text-align:left;white-space:nowrap;box-shadow:var(--up-s)}
+.t-timer .quick b{font-size:18px}.t-timer .quick span{transition:color .2s}
+.t-timer .quick svg{flex:none;width:40px;height:40px;fill:none;stroke-width:4;stroke-linecap:round;overflow:visible}
+.t-timer .ring{stroke:var(--lo);opacity:.55}
+.t-timer .part{stroke:var(--dim);opacity:.6;stroke-dasharray:var(--m) 60;transform:rotate(-90deg);transform-origin:20px 20px}
+.t-timer .lit{stroke:var(--hot);opacity:0;stroke-dashoffset:var(--m);transition:opacity .2s,stroke-dashoffset 0s .2s}
+.t-timer .quick g{fill:var(--hot);stroke:var(--bg);stroke-width:1.500;transform-origin:20px 20px;opacity:0;transition:opacity .2s,transform 0s .2s}
+.t-timer .quick [aria-pressed=true]{color:var(--hot-text)}.t-timer .quick [aria-pressed=true]::before{opacity:1}
+.t-timer .quick [aria-pressed=true] .lit{opacity:1;stroke-dashoffset:0;transition:opacity .1s,stroke-dashoffset .7s var(--smooth)}
+.t-timer .quick [aria-pressed=true] g{opacity:1;transform:rotate(calc(var(--m)*6deg));transition:opacity .1s,transform .7s var(--smooth)}
+.t-timer :is(.alarms,.laps){overflow-y:auto;scrollbar-width:none;border-radius:22px;padding:0 12px 0 16px}
+/* alarm switch: the knob is a sun, or a moon for night hours, that climbs over a hill */
+.t-timer .alarms>div{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;height:38px}
+.t-timer .alarms :is(button,input){height:30px;min-width:0;border-radius:15px;text-align:left}
+.t-timer .alarms :is(.num,input){transition:opacity .25s,color .2s}.t-timer .alarms .num{font-size:16px;font-weight:600}
+.t-timer .alarms input{width:calc(100% - 6px);margin:0;padding:0 6px;border:0;background:none;font-size:13px;text-overflow:ellipsis}.t-timer .alarms input:focus{color:inherit;outline:2px solid var(--hot-text);outline-offset:-2px}
+.t-timer .alarms :has([aria-checked=false]) .num{opacity:.7}.t-timer .alarms .pick .num{color:var(--hot-text)}
+.t-timer .alarms [role=switch]{height:28px;border-radius:14px}
+.t-timer .alarms i{display:block;position:relative;width:52px;height:28px;border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:var(--in-s);transition:transform .2s var(--smooth)}
+.t-timer .alarms button:active i{transform:scale(.94)}
+.t-timer .alarms i::before{content:"";position:absolute;inset:0;background:var(--coral);opacity:0;transition:opacity .35s}.t-timer .alarms .night::before{background:linear-gradient(135deg,#7682a6,#454f70)}
+.t-timer .alarms svg{position:absolute;inset:0;width:100%;height:100%}
+.t-timer .alarms [aria-checked=true] i::before{opacity:1}
+.t-timer .go-x{transform:translateX(14px);transition:transform .5s var(--smooth)}.t-timer .go-y{transform:translateY(18px);transition:transform .6s var(--spring)}
+.t-timer .disc{fill:var(--dim);transition:fill .25s}
+.t-timer .beam{stroke:#fff3df;stroke-width:1.800;stroke-linecap:round;transform:scale(.5) rotate(-90deg);opacity:0;transition:transform .6s var(--spring),opacity .2s}
+.t-timer .bite{fill:#525d80;transform:translate(9px,-9px);opacity:0;transition:transform .6s var(--smooth),opacity .2s}
+.t-timer .far{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;opacity:0;transform:translateX(8px);transition:opacity .2s,transform .6s var(--smooth)}
+.t-timer .hill{fill:var(--lo);transition:transform .5s var(--smooth)}
+.t-timer [aria-checked=true] .go-x{transform:translateX(37px)}.t-timer [aria-checked=true] .go-y{transform:translateY(13px)}
+.t-timer [aria-checked=true] .disc{fill:#fff3df}.t-timer [aria-checked=true] :is(.beam,.bite){transform:none;opacity:1;transition-delay:.12s}
+.t-timer [aria-checked=true] .far{transform:none;opacity:.75}.t-timer [aria-checked=true] .hill{transform:translateY(9px)}
+.t-timer .alarms:empty::after{content:"No alarms yet. Drag the sun to a time, then press Set.";display:grid;place-items:center;height:100%;padding:0 20px;text-align:center;color:var(--dim);font-size:13px;line-height:18px}
+/* laps */
+.t-timer .laps p{margin:0;height:34px;display:grid;grid-template-columns:46px 1fr 50px 58px;gap:6px;align-items:center;font-size:13px}
+.t-timer .laps p>i{height:4px;border-radius:2px;background:var(--lo);overflow:hidden}.t-timer .laps p>i i{display:block;height:4px;border-radius:2px;background:var(--dim);transform-origin:0 0;transition:transform .5s var(--smooth)}
+.t-timer .laps em{font-style:normal;color:var(--dim)}.t-timer .laps b{text-align:right}.t-timer .laps b::after{content:attr(data-t);font-weight:400;color:var(--dim)}
+.t-timer .laps .fastest :is(em,b){color:var(--hot-text)}.t-timer .laps .fastest i i{background:var(--hot)}
+.t-timer .laps:empty::after{content:"Laps show up here";display:grid;place-items:center;height:100%;color:var(--dim);font-size:13px}
+/* play splits into two bars, plus turns into a cross */
+.t-timer .acts{display:flex;gap:12px}.t-timer .acts .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;white-space:nowrap}.t-timer .acts .btn[hidden]{display:none}
+.t-timer .acts .go{flex:1;padding:0 6px}.t-timer .acts .ic{flex:none;width:18px;height:18px;stroke-width:2.200}
+.t-timer .acts path{opacity:0;transform-origin:12px 12px;transition:opacity .16s,transform .45s var(--spring)}
+.t-timer .tri{fill:currentColor;transform:scaleX(.3)}.t-timer .b1{stroke-width:4.500;transform:translateX(3px) scaleY(.4)}.t-timer .b2{stroke-width:4.500;transform:translateX(-3px) scaleY(.4)}.t-timer .add{transform:scale(.4) rotate(-90deg)}
+.t-timer .back{transform:rotate(90deg) scale(.5)}.t-timer .flag{transform:translateY(8px) scaleY(.4)}
+.t-timer [data-icon=play] .tri,.t-timer [data-icon=pause] :is(.b1,.b2),.t-timer [data-icon=plus] .add,.t-timer [data-icon=back] .back,.t-timer [data-icon=flag] .flag{opacity:1;transform:none}
+.t-timer [data-icon=cross] .add{opacity:1;transform:rotate(45deg)}
+.t-timer .alt:disabled{opacity:.5;cursor:default}
+@media(max-width:600px){.t-timer{grid-template-columns:1fr 172px;gap:14px}.t-timer .face{align-content:space-evenly}.t-timer .face p{padding:0 8px;text-align:center}.t-timer .led{left:50%;margin-left:-3px;top:-12px}
+.t-timer .seg button{font-size:0}.t-timer .seg button::after{font-size:13px;content:"Alarm"}.t-timer .seg button:nth-of-type(2)::after{content:"Timer"}.t-timer .seg button:nth-of-type(3)::after{content:"Lap"}
+.t-timer .quick{gap:10px}.t-timer .quick .btn{gap:6px;padding:0 4px 0 6px}.t-timer .quick svg{width:32px;height:32px}.t-timer .quick span,.t-timer .quick b{display:block;line-height:1.15}
+.t-timer :is(.alarms,.laps){padding:0 6px 0 10px}.t-timer .alarms>div{grid-template-columns:43px 1fr 44px}.t-timer .alarms .num{font-size:14px}.t-timer .alarms i{width:44px;height:24px}
+.t-timer .laps p{grid-template-columns:38px 1fr 54px;gap:4px}.t-timer .laps p>i{display:none}
+.t-timer .acts .alt{width:44px;padding:0;gap:0;font-size:0}.t-timer.done .go{font-size:13px}.t-timer.done .go .ic{display:none}}

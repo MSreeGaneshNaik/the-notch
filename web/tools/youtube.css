@@ -1,0 +1,75 @@
+/* clip, not hidden: focus must not be able to scroll the slider's off-screen parts into view */
+.t-youtube.tool{overflow:clip}
+.t-youtube{display:grid;grid-template:"screen meta" 44px "screen ctl" 1fr "screen queue" 62px "seek queue" 22px/344px 1fr;gap:10px 20px}
+/* the picture lights up the panel around it, in its own colours, and more so while it plays */
+.t-youtube .spill{grid-area:screen;position:relative;opacity:.5;transition:opacity .7s var(--smooth)}
+.t-youtube.playing .spill{opacity:1}
+.t-youtube .spill i{position:absolute;inset:6px;border-radius:22px;box-shadow:-9px 6px 26px var(--a),12px 12px 30px var(--b);opacity:0;transition:opacity .6s var(--quick)}
+.t-youtube .spill .on{opacity:.8}
+.t-youtube.on.playing .spill .on{animation:yt-glow 3.2s .6s infinite alternate ease-in-out}
+@keyframes yt-glow{from{opacity:.8}to{opacity:.5}}
+.t-youtube .screen{grid-area:screen;position:relative;border-radius:22px;overflow:hidden;background:#120d0b;cursor:pointer;contain:strict;will-change:transform}
+.t-youtube .shot{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#7f1d1d,#1b0d0d);color:#fca5a5;opacity:0;transform:translateX(9%) scale(1.15);transition:opacity .4s var(--quick),transform .7s var(--smooth)}
+.t-youtube .shot.past{transform:translateX(-9%) scale(1.15)}
+.t-youtube .shot.on{opacity:1;transform:none}
+.t-youtube .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform}
+.t-youtube .shot .ic{width:72px;height:72px;stroke-width:1.2}
+.t-youtube .say{position:absolute;left:20px;right:20px;bottom:18px;margin:0;color:#fff5f5;font-size:14px;line-height:19px;text-align:center;text-wrap:balance}
+.t-youtube .glass{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(125deg,#ffffff3d,#fff0 34%),linear-gradient(0deg,#0b0605b8,#0b060500 42%);box-shadow:inset 1.500px 1.500px 1px #ffffff80,inset -1px -1px 1px #0006,inset 0 0 26px #0005}
+.t-youtube .now{position:absolute;left:16px;right:16px;bottom:11px;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-youtube .hop{position:absolute;top:50%;width:62px;height:34px;margin-top:-17px;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.t-youtube .hop path{opacity:0}.t-youtube .hop.r{right:26px}.t-youtube .hop.l{left:26px;rotate:180deg}
+.t-youtube .big{position:absolute;inset:0;margin:auto;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--knob);box-shadow:0 6px 18px #0007,inset 2px 2px 3px #fff,inset -3px -3px 6px #0002;color:#2b2a2c;transition:opacity .28s,transform .5s var(--spring)}
+.t-youtube.playing .big{opacity:0;transform:scale(1.7);transition:opacity .3s,transform .5s var(--smooth)}
+/* play <> pause: the bars slide together, and the triangle unfolds out of them */
+.t-youtube :is(.big,.main) .ic{width:26px;height:26px}
+.t-youtube .tri{fill:currentColor;transform-origin:8px 12px;transition:transform .4s .06s var(--spring),opacity .12s .06s}
+.t-youtube :is(.b1,.b2){stroke-width:4;transform-origin:12px 12px;opacity:0;transition:transform .25s var(--smooth),opacity .12s .08s}
+.t-youtube .b1{transform:translateX(3px) scaleY(.5)}.t-youtube .b2{transform:translateX(-5px) scaleY(.5)}
+.t-youtube.playing .tri{transform:scaleX(0);opacity:0;transition:transform .16s var(--quick),opacity .12s .06s}
+.t-youtube.playing :is(.b1,.b2){transform:none;opacity:1;transition:transform .5s .08s var(--spring),opacity .1s .08s}
+.t-youtube.playing .b2{transition-delay:.13s}
+.t-youtube .ring{transform-origin:12px 12.300px;transition:transform .65s var(--smooth)}
+.t-youtube text{font-size:7.500px;font-weight:700;text-anchor:middle;fill:currentColor;stroke:none}
+.t-youtube .meta{grid-area:meta;text-align:left;border-radius:10px;transition:opacity .15s}
+.t-youtube .meta:disabled{cursor:default}.t-youtube .meta:not(:disabled):active{opacity:.6}
+.t-youtube .meta :is(b,span){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-youtube .meta b{font-size:18px;line-height:24px;letter-spacing:-.02em}
+.t-youtube .meta span{font-size:13px;line-height:18px;min-height:18px}
+.t-youtube .ctl{grid-area:ctl;position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:34px;background:var(--well);box-shadow:var(--in)}
+.t-youtube .ctl .round{box-shadow:var(--up-s)}
+.t-youtube .ctl .ic{width:26px;height:26px}
+.t-youtube .ctl .main{width:88px;height:48px;border-radius:24px}
+.t-youtube .seek{grid-area:seek;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
+.t-youtube .seek>span{min-width:34px}.t-youtube .seek>span:last-child{text-align:right}
+.t-youtube .seek .slider{flex:1}
+/* nothing playing: one button instead of the controls. No length (a live stream): nothing to seek in */
+.t-youtube .go{display:none}.t-youtube.idle .go{display:block;margin:auto;width:auto}
+.t-youtube.idle :is(.ctl .round,.seek,.big){display:none}.t-youtube.idle .screen{cursor:default}
+.t-youtube.idle .shot .ic{transform:translateY(-22px)}
+.t-youtube .ctl .round:disabled{opacity:.4;cursor:default}.t-youtube.endless .seek .slider{visibility:hidden}
+.t-youtube .queue{grid-area:queue;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px)/3);gap:12px;margin:-8px;padding:8px;overflow:auto hidden;scrollbar-width:none;scroll-padding:8px;scroll-snap-type:x proximity}
+.t-youtube .queue.empty{display:flex;align-items:center;justify-content:center;gap:14px;overflow:visible}
+.t-youtube .queue .btn{flex:none}
+.t-youtube .queue .dim{font-size:13px;line-height:18px}
+.t-youtube .tile{scroll-snap-align:start;position:relative;isolation:isolate;display:grid;grid-template-rows:1fr 18px;gap:4px;padding:6px 6px 5px;border-radius:18px;background:var(--bg);box-shadow:var(--up-s);transition:transform .35s var(--spring)}
+.t-youtube .tile:active{transform:scale(.95)}
+.t-youtube .tile::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--well);box-shadow:var(--in-s);opacity:0;transition:opacity .25s}
+.t-youtube .queue .on::before{opacity:1}
+.t-youtube .queue b{font-size:13px;line-height:18px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .25s}.t-youtube .queue .on b{color:var(--hot-text)}
+.t-youtube .thumb{position:relative;border-radius:12px;overflow:hidden;contain:strict}
+.t-youtube .thumb{display:grid;place-items:center;background:var(--well);color:var(--dim)}
+.t-youtube .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s var(--smooth)}
+.t-youtube .tile:hover img{transform:scale(1.1)}
+.t-youtube .eq{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4px;background:#120d0b80;opacity:0;transition:opacity .3s}
+.t-youtube .on .eq{opacity:1}
+.t-youtube .eq i{width:4px;height:22px;border-radius:2px;background:#fff;transform:scaleY(.35);transition:transform .3s}
+.t-youtube.on.playing .on .eq i{animation:yt-eq .55s infinite alternate ease-in-out}
+.t-youtube.on.playing .on .eq i:nth-child(2){animation-duration:.4s}.t-youtube.on.playing .on .eq i:nth-child(3){animation-duration:.7s}
+@keyframes yt-eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@media(max-width:600px){
+.t-youtube{grid-template:"screen meta" 1fr "screen ctl" 46px "seek seek" 22px "queue queue" 72px/186px 1fr;gap:10px 14px}
+.t-youtube .meta b{font-size:14px;line-height:18px}
+.t-youtube .ctl{padding:0;background:none;box-shadow:none}.t-youtube .ctl .round{width:40px;height:40px}.t-youtube .ctl .main{width:44px;height:44px}
+.t-youtube .big{width:44px;height:44px}.t-youtube .now{left:12px;right:12px;bottom:8px;font-size:13px}
+}

@@ -1,0 +1,3 @@
+.d-dust{position:fixed;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s linear;pointer-events:none}
+.d-dust.d-on{opacity:1}
+@media(prefers-reduced-motion:reduce),(prefers-contrast:more){.d-dust{display:none}}

@@ -1,0 +1,158 @@
+.t-switches .tiles{height:100%;display:grid;grid-template:1fr 1fr/repeat(3,1fr);gap:16px 18px}
+.t-switches .tile,.t-switches .look{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:22px;background:var(--bg);box-shadow:var(--up);font-weight:600;white-space:nowrap;text-align:center}
+.t-switches .tile{transition:transform .25s var(--smooth),color .2s}
+.t-switches .tile:active{transform:scale(.96)}
+.t-switches .flood{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden}
+.t-switches .flood i{position:absolute;left:50%;top:34%;width:240px;height:240px;margin:-120px;border-radius:50%;background:var(--coral);transform:scale(0);transition:transform .38s cubic-bezier(.5,0,.8,.4)}
+.t-switches .tile[aria-pressed=true] .flood i{transform:scale(1.15);transition:transform .6s var(--smooth)}
+.t-switches .tile[aria-pressed=true]{color:var(--on-hot)}
+.t-switches .disc{position:relative}
+.t-switches .txt{display:grid}
+.t-switches .ic{width:38px;height:38px;overflow:visible}
+.t-switches .sub{display:grid;font-size:13px;font-weight:400;opacity:.8}
+.t-switches .sub span{grid-area:1/1;transition:opacity .2s,transform .35s var(--smooth)}
+.t-switches .tile[aria-pressed=true] .sub span:last-child{opacity:0;transform:translateY(6px)}
+.t-switches .tile[aria-pressed=false] .sub span:first-child{opacity:0;transform:translateY(-6px)}
+/* glyph parts: each has an off pose, and springs to its on pose with its own delay */
+.t-switches .disc :is(path,circle,g){transform-origin:12px 12px;transition:transform .5s var(--spring),opacity .18s}
+.t-switches .disc g[transform]{transform-origin:0 0;transition:none}
+.t-switches .cut{stroke:var(--bg);stroke-width:3;stroke-linecap:butt}
+.t-switches :is(.cut,.slash){transform-origin:1px 12px!important;transition:transform .35s var(--smooth),opacity .15s!important}
+.t-switches .tile[aria-pressed=true] :is(.cut,.slash){transform:scaleX(0);opacity:0}
+.t-switches :is(.dot,.orb,.core,.fill){fill:currentColor;stroke:none}
+/* Wi-Fi: rings leap out of the dot one after another, then keep sending */
+.t-switches .arc{transform-origin:12px 19px!important}
+.t-switches .tile[aria-pressed=false] .arc{transform:scale(.72);opacity:.45}
+.t-switches .tile[aria-pressed=true] .a2{transition-delay:.07s}.t-switches .tile[aria-pressed=true] .a3{transition-delay:.14s}
+.tool.on .live[aria-pressed=true] .arc{animation:sw-send 2.2s .7s infinite}.tool.on .live[aria-pressed=true] .a2{animation-delay:.85s}.tool.on .live[aria-pressed=true] .a3{animation-delay:1s}
+@keyframes sw-send{0%,45%,100%{opacity:1}18%{opacity:.25}}
+/* Bluetooth: the rune draws itself while two devices snap in from the sides */
+.t-switches .rune{stroke-dasharray:1 1}
+.t-switches .tile[aria-pressed=false] .rune{transform:scale(.88);opacity:.6}
+.live[aria-pressed=true] .rune{animation:sw-draw .7s var(--smooth)}@keyframes sw-draw{from{stroke-dashoffset:1}}
+.t-switches .tile[aria-pressed=false] .o1{transform:translateX(-9px) scale(0);opacity:0}.t-switches .tile[aria-pressed=false] .o2{transform:translateX(9px) scale(0);opacity:0}
+.t-switches .tile[aria-pressed=true] .orb{transition-delay:.2s}
+.tool.on .live[aria-pressed=true] .orb{animation:sw-link 1.8s .8s infinite var(--smooth)}
+@keyframes sw-link{0%,100%{transform:none}30%{transform:scale(1.55)}}
+/* Focus: a camera iris turns and closes down to one bright point */
+.t-switches .blade{transition:transform .65s var(--smooth)!important}
+.t-switches .iris{transition:transform .8s var(--smooth)!important}
+.t-switches .tile[aria-pressed=false] .iris{transform:rotate(-70deg)}.t-switches .tile[aria-pressed=false] .blade{transform:translateY(-2.600px) scaleX(.72)}
+.t-switches .tile[aria-pressed=true] .blade{transform:translateY(1.300px)}
+.t-switches .tile[aria-pressed=false] .core{transform:scale(0)}.t-switches .tile[aria-pressed=true] .core{transition-delay:.25s}
+/* Keep awake: coffee pours in, sloshes, and steams */
+.t-switches .fill{opacity:.45;transition:transform .8s var(--smooth)!important}
+.t-switches .tile[aria-pressed=false] .fill{transform:translateY(9px)}
+.t-switches .tile[aria-pressed=false] .steam{transform:translateY(5px) scaleY(.3);opacity:0}
+.t-switches .tile[aria-pressed=true] .s2{transition-delay:.1s}.t-switches .tile[aria-pressed=true] .s3{transition-delay:.2s}
+.tool.on .live[aria-pressed=true] .fill{animation:sw-slosh 2.4s .1s infinite linear}
+.tool.on .live[aria-pressed=true] .steam{animation:sw-steam 2.2s .6s infinite ease-in-out}.tool.on .live[aria-pressed=true] .s2{animation-delay:.9s}.tool.on .live[aria-pressed=true] .s3{animation-delay:1.2s}
+@keyframes sw-slosh{to{transform:translateX(13px)}}
+@keyframes sw-steam{0%{transform:translateY(3px);opacity:0}40%{opacity:1}100%{transform:translateY(-4px);opacity:0}}
+/* Mic: the head pops up and the level bars start to dance */
+.t-switches .lv{stroke-width:1.300;transform-origin:12px 9.200px!important}
+.t-switches .tile[aria-pressed=false] .lv{transform:scaleY(0);opacity:0}.t-switches .tile[aria-pressed=false] .head{transform:translateY(1px) scale(.92)}
+.tool.on .live[aria-pressed=true] .lv{animation:sw-talk .9s .35s infinite alternate ease-in-out}.tool.on .live[aria-pressed=true] .l2{animation-duration:.62s}.tool.on .live[aria-pressed=true] .l3{animation-duration:.77s}
+@keyframes sw-talk{0%{transform:scaleY(.25)}50%{transform:scaleY(1)}100%{transform:scaleY(.5)}}
+/* the spark on every switch-on */
+.t-switches .burst{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px;overflow:visible;pointer-events:none;fill:none;stroke:#fff;stroke-width:1.600;stroke-linecap:round;opacity:0;z-index:-1}
+.t-switches .burst :is(circle,path){transform-origin:0 0!important}
+.live[aria-pressed=true] .burst{animation:sw-fade .7s linear}
+.live[aria-pressed=true] .burst circle{animation:sw-ring .7s var(--smooth)}
+.live[aria-pressed=true] .burst path{animation:sw-spark .7s var(--smooth)}
+@keyframes sw-fade{0%,45%{opacity:.85}100%{opacity:0}}@keyframes sw-ring{from{transform:scale(.4)}}@keyframes sw-spark{from{transform:translateY(16px) scaleY(.2)}}
+@media(prefers-reduced-motion:reduce){.t-switches *{animation:none!important}}
+.t-switches .look .mode{position:relative;width:121px;height:52px;border-radius:26px}
+@media(max-width:600px){.t-switches .tiles{gap:14px 12px}.t-switches .tile,.t-switches .look{font-size:13px}.t-switches .look .mode{width:84px;height:36px}}
+
+/* the Wi-Fi and Bluetooth tiles have a second target of its own beside the on/off press */
+.t-switches .cell{position:relative;display:grid}
+.t-switches .opener{position:absolute;right:9px;top:9px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--hot-text);box-shadow:1px 3px 8px #7f1d1d66;transition:transform .3s var(--spring)}
+.t-switches .opener .ic{width:18px;height:18px;stroke-width:2.400}.t-switches .opener:hover{transform:scale(1.1)}.t-switches .opener:active{transform:scale(.9)}
+/* Bluetooth view: grows out of its tile. visibility:inherit keeps it hidden while another tab shows */
+.t-switches .tiles{transition:opacity .2s .1s,transform .4s var(--smooth)}
+.t-switches.view .tiles{visibility:hidden;opacity:0;transform:scale(1.12);transform-origin:50% 25%;transition:opacity .14s,transform .4s var(--smooth),visibility 0s .14s}
+.bt{position:absolute;inset:0;display:grid;grid-template:100%/1fr 232px;transform-origin:50% 27%;visibility:hidden;opacity:0;transform:scale(.3,.44);transition:opacity .16s,transform .32s var(--smooth),visibility 0s .2s}
+.bt.open{visibility:inherit;opacity:1;transform:none;transition:opacity .2s .05s,transform .55s var(--smooth)}
+.t-switches .bt .ic{width:21px;height:21px}
+.bt .say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bt .list{grid-area:1/1;position:relative;display:flex;flex-direction:column;gap:14px;padding:10px 16px 20px 24px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;transition:opacity .3s}
+.bt.off :is(.list,.rows){opacity:.42}
+.bt .card{position:relative;flex:none;height:66px;border-radius:22px;display:flex;align-items:center;gap:10px;padding:0 10px 0 12px}
+.bt .card.now{z-index:1}
+.bt .name{flex:1;display:grid;line-height:1.3}.bt .name>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt .name .dim{font-size:12.500px}
+.bt .card .jelly{flex:none;width:130px;margin-top:-20px}.bt .jelly g{display:none}.bt .jelly input{overflow:clip}/* its 200px thumb would lengthen the scroll */
+.bt .card .num{flex:none;width:39px;text-align:right;font-weight:600}
+.bt .cut-off{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--dim);transition:transform .3s var(--spring),color .15s}
+.t-switches .bt .cut-off .ic{width:16px;height:16px}.bt .cut-off:hover{color:var(--hot-text);transform:rotate(90deg)}.bt .cut-off:active{transform:rotate(90deg) scale(.8)}
+/* the red drop is the sound: script flies it from the old icon to the new one */
+.bt .src{position:relative;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--well);box-shadow:var(--in-s)}
+.bt .drop{position:absolute;inset:0;border-radius:50%;background:var(--coral);box-shadow:var(--up-s);opacity:0}
+.bt .now .drop{opacity:1}.bt .src .ic{position:relative;transition:transform .5s var(--spring),color .2s .1s}.bt .now .src .ic{color:var(--on-hot);transition:transform .5s var(--spring),color .15s .24s}
+.bt .src:hover .ic{transform:scale(1.12)}.bt .src:active .ic{transform:scale(.86)}
+.bt .wave{position:absolute;inset:0;border-radius:50%;border:2px solid var(--hot);opacity:0;pointer-events:none}
+.bt .eq{display:inline-flex;gap:2px;height:9px;margin-left:5px;opacity:0}.bt .eq i{width:2px;height:9px;border-radius:1px;background:var(--hot-text);transform-origin:50% 100%;transform:scaleY(.25)}
+.bt .live .eq{opacity:1}.tool.on.view .live .eq i{animation:bt-eq .7s infinite alternate ease-in-out}.tool.on.view .live .eq i:nth-child(2){animation-duration:.48s}.tool.on.view .live .eq i:nth-child(3){animation-duration:.6s}
+@keyframes bt-eq{to{transform:none}}
+/* right: the sunken card */
+.bt .well{grid-area:1/2;margin:10px 24px 20px 0;border-radius:22px;padding:10px 12px 12px;display:flex;flex-direction:column}
+.bt .head{display:flex;align-items:center;gap:9px}.bt .head b{flex:1}
+.bt .back{width:32px;height:32px;box-shadow:var(--up-s)}.t-switches .bt .back .ic{width:18px;height:18px;stroke-width:2.200;transition:transform .3s var(--spring)}.bt .back:hover .ic{transform:translateX(-2px)}
+.bt .power{position:relative;width:50px;height:30px;border-radius:15px;background:var(--well);box-shadow:var(--in-s);overflow:hidden}
+.bt .power::before{content:"";position:absolute;inset:0;background:var(--coral);opacity:0;transition:opacity .2s}
+.bt .power i{position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--knob);box-shadow:0 2px 5px #0005;transition:transform .5s var(--spring)}
+.bt .power:active i{transform:scale(1.15,.9)}.bt .power[aria-checked=true]::before{opacity:1}.bt .power[aria-checked=true] i{transform:translateX(20px)}.bt .power[aria-checked=true]:active i{transform:translateX(18px) scale(1.15,.9)}
+.bt .near{position:relative;flex:1;margin:6px -12px 0;padding:0 12px 8px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+.bt .near p{margin:0;font-size:13px;line-height:20px}
+.bt .rows{position:relative;transition:opacity .3s;display:grid;gap:8px;padding-top:4px}
+.bt .row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600}.bt .row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt .join{flex:none;min-height:34px;width:84px;padding:0;font-size:13.500px;box-shadow:var(--up-s);display:grid;place-items:center}
+.bt .join>*{grid-area:1/1;transition:opacity .18s,transform .4s var(--spring)}
+.t-switches .bt .join .ic{width:26px;height:26px;color:var(--hot-text);opacity:0;transform:scale(.4)}
+.bt .busy .join span{opacity:0;transform:scale(.7)}.t-switches .bt .busy .join .ic{opacity:1;transform:none}
+.bt .join .ic *{transform-origin:12px 12px;transition:transform .3s var(--smooth),opacity .15s}.bt .join circle{fill:currentColor;stroke:none}
+.bt .tick{stroke-width:2.400;stroke-dasharray:1 1;stroke-dashoffset:1;opacity:0}
+.tool.on .busy .r1{animation:bt-seek 1s infinite var(--smooth)}.tool.on .busy .r2{animation:bt-seek 1s .16s infinite var(--smooth)}.tool.on .busy circle{animation:bt-dot 1s infinite var(--smooth)}
+@keyframes bt-seek{0%{transform:scale(.3);opacity:0}45%{opacity:1}100%{transform:scale(1.1);opacity:0}}@keyframes bt-dot{0%,100%{transform:none}20%{transform:scale(1.5)}}
+.bt .done :is(.r1,.r2,circle){opacity:0;animation:none!important;transform:scale(0)}
+.bt .done .tick{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .4s var(--smooth)}
+.bt .hush{width:100%;min-height:40px;display:flex;align-items:center;justify-content:center;gap:9px;flex:none}.bt .hush:disabled{opacity:.45;cursor:default}
+.bt .hush path{transform-origin:14px 12px;transition:transform .4s var(--spring),opacity .15s}
+.bt .hush .x{transform:scale(0) rotate(-90deg);transform-origin:18.500px 12px;opacity:0}.bt .hush.on .x{transform:none;opacity:1}.bt .hush.on .w{transform:scale(.2);opacity:0}.bt .hush.on .w2{transition-delay:0s}.bt .hush .w2{transition-delay:.08s}
+/* Wi-Fi uses the same view; its whole card is the button, and the arcs out of reach stay faint */
+.net{transform-origin:15% 27%}.net .card{cursor:pointer}.bt.net .card .num{width:auto;white-space:nowrap}.net .card .src .ic :not(.on){opacity:.28}.net .src circle{fill:currentColor;stroke:none}
+.net .card:hover .src .ic{transform:scale(1.12)}
+.net .cut-off{position:relative}.net .sure :is(.state,.dim,.cut-off){color:var(--hot-text)}.net .sure .cut-off{transform:rotate(90deg) scale(1.15)}
+/* a device without a volume of its own shows its battery where the slider would be */
+.bt .juice{display:none;flex:none;width:86px;height:12px;border-radius:6px;padding:3px;background:var(--well);box-shadow:var(--in-s)}.bt .power-only .juice{display:block}
+.bt .juice>i{display:block;height:100%;border-radius:3px;overflow:hidden}.bt .juice i i{display:block;height:100%;border-radius:3px;background:var(--coral)}
+.bt .card:not(.vol) .jelly{display:none}.bt .src:disabled{cursor:default;transform:none}.bt .src:disabled .ic{transform:none}
+.bt .card[inert]{opacity:.6}
+/* nothing to list: why, and the one button that helps */
+.bt .note{grid-area:1/1;align-self:center;justify-self:center;max-width:290px;padding:0 0 10px 10px;display:none;justify-items:center;gap:14px;text-align:center;color:var(--dim)}.bt .note.on{display:grid}.bt .note p{margin:0;text-wrap:balance}
+/* the password step takes the place of the other networks */
+.bt .near[hidden],.bt .pass[hidden],.bt [hidden]{display:none}
+.bt .pass{flex:1;display:flex;flex-direction:column;margin-top:8px;font-size:13px}.bt .pass p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt .field{display:flex;align-items:center;height:38px;margin-top:6px;border-radius:19px;padding:0 5px 0 14px}.bt .field:has(input:focus-visible){outline:2px solid var(--hot-text);outline-offset:1px}
+.bt .field input{flex:1;border:0;background:none;outline:none;font-size:14px;user-select:text;-webkit-user-select:text}
+.bt .eye{flex:none;width:28px;height:28px;display:grid;place-items:center;color:var(--dim)}.t-switches .bt .eye .ic{width:18px;height:18px}
+.bt .eye .cut{stroke:var(--well)}.bt .eye[aria-pressed=false] :is(.cut,.slash){transform:scaleX(0);opacity:0}
+.bt .pass .err{flex:1;margin:6px 2px 0;color:var(--hot-text);line-height:1.3;white-space:normal;overflow:auto;scrollbar-width:none}
+.bt .do{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bt .do .btn{width:auto;min-height:36px;padding:0;box-shadow:var(--up-s)}.bt .busy .do{pointer-events:none}
+/* Focus before its shortcuts exist: the tile turns into how to make them */
+.t-switches .how{position:absolute;inset:0;border-radius:22px;padding:9px 10px 9px 13px;display:flex;flex-direction:column;justify-content:space-between;opacity:0;visibility:hidden;transform:scale(.9);transition:opacity .15s,transform .35s var(--smooth),visibility 0s .15s}
+.t-switches .open>.how{opacity:1;visibility:inherit;transform:none;transition:opacity .2s,transform .35s var(--smooth)}.t-switches .cell.open>.tile{opacity:0}
+.how p{margin:0 24px 0 0;font-size:12px;line-height:1.3}.how .btn{min-height:28px;font-size:12.500px;align-self:flex-start;padding:0 14px}
+.how .cut-off{position:absolute;right:4px;top:4px;width:28px;height:28px;display:grid;place-items:center;color:var(--dim)}.t-switches .how .ic{width:15px;height:15px}
+/* what macOS refused, in its own words */
+.t-switches .oops{position:absolute;z-index:5;left:50%;bottom:14px;max-width:92%;padding:7px 16px;border-radius:18px;background:var(--coral);color:var(--on-hot);font-size:13px;font-weight:600;box-shadow:0 4px 14px #0005;pointer-events:none;opacity:0;transform:translate(-50%,10px);transition:opacity .2s,transform .4s var(--spring)}
+.t-switches .oops.on{opacity:1;transform:translate(-50%,0)}
+/* phones: a fixed bar on top, three slim cards, the nearby devices below them in one scroll */
+@media(max-width:600px){.t-switches .opener{right:5px;top:5px;width:28px;height:28px}
+.bt{grid-template:54px auto auto/1fr auto;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}.bt .well{display:contents}
+.bt .head,.bt .bar{position:sticky;top:0;z-index:3;background:var(--bg)}.bt .head{grid-area:1/1;padding:4px 12px 2px 20px}
+.bt .bar{grid-area:1/2;padding:4px 20px 2px 0;display:flex;align-items:center}.bt .hush{width:36px;min-height:36px;padding:0;box-shadow:var(--up-s)}.bt .hush span{display:none}
+.bt .list{grid-area:2/1/3/3;overflow:visible;gap:10px;padding:0 20px 20px}
+.bt .card{height:54px;gap:6px;padding:0 5px 0 7px;border-radius:20px}.bt .src{width:40px;height:40px}.bt .name{font-size:13px}.bt .card .jelly{width:100px;margin-top:-15px}.bt .card .num{width:34px;font-size:13px}
+.bt .near{grid-area:3/1/4/3;overflow:visible;margin:0 20px 20px;padding:10px 14px 14px;border-radius:20px;background:var(--well);box-shadow:var(--in)}
+.bt.net .head{grid-area:1/1/2/3;padding-right:20px}}

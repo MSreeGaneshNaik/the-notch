@@ -1,0 +1,81 @@
+.t-stats{display:grid;grid-template:78px 66px 62px/214px 1fr 150px;grid-template-areas:"cpu plot plot" "cpu mem mem" "cpu top net";gap:10px 20px;font-size:13px}
+.t-stats :is(p,ul){margin:0;padding:0;list-style:none}
+/* gauge: raised bezel, sunken face, raised hub; the needle turns between them and lights the face */
+.t-stats .gauge{--d:180px;grid-area:cpu;place-self:start center;cursor:pointer;position:relative;width:var(--d);height:var(--d);border-radius:50%}
+.t-stats .gauge>*{position:absolute;inset:0;border-radius:50%}
+.t-stats .gauge svg{position:absolute;inset:0;width:100%;height:100%;stroke-linecap:round;stroke-width:3}
+.t-stats .gauge .face{inset:5.5%}
+.t-stats .ticks g{stroke:var(--dim);opacity:.35}
+.t-stats .ticks .lit{stroke:var(--hot);opacity:1}
+.t-stats .lit path{opacity:0;transition:opacity .5s}
+.t-stats .lit .on{opacity:1;transition-duration:.1s}
+.t-stats .hand{will-change:transform;transform:rotate(-135deg)}
+.t-stats .hand i{position:absolute;inset:5.5%;border-radius:50%;background:radial-gradient(circle at 50% 14%,#f15f5f80,#f15f5f00 26%),conic-gradient(from -80deg,#f15f5f00,#f15f5f66 80deg,#f15f5f00 80deg);-webkit-mask:radial-gradient(closest-side,#0000 60.500%,#000 61.500%);mask:radial-gradient(closest-side,#0000 60.500%,#000 61.500%)}
+.t-stats .hand path{fill:var(--hot);stroke:var(--hot);stroke-width:2;stroke-linejoin:round}
+.t-stats .gauge .hub{inset:23%;display:grid;align-content:center;justify-items:center;line-height:1.2}
+/* which reading the dial shows; pressing the dial itself moves to the next one */
+.t-stats .pick{grid-area:cpu;place-self:end center;position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:180px;height:34px;border-radius:17px;background:var(--well);box-shadow:var(--in-s)}
+.t-stats .pick>i{position:absolute;inset:0 auto 0 0;width:calc(100%/3);border-radius:17px;background:var(--coral);transition:transform .4s var(--spring)}
+.t-stats .pick label{position:relative;display:grid;place-items:center;border-radius:17px;font-weight:600}
+.t-stats .pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.t-stats .pick span{color:var(--dim);transition:color .2s}.t-stats .pick :checked+span{color:var(--on-hot)}
+.t-stats .pick label:has(:focus-visible){outline:2px solid var(--hot-text);outline-offset:2px}
+.t-stats .big{font-size:34px;line-height:1;font-weight:300;letter-spacing:-.03em}
+/* chart: the canvas slides, the past sinks into the well, the newest point glows */
+.t-stats .plot{grid-area:plot;position:relative;border-radius:22px;overflow:hidden}
+.t-stats .win{position:absolute;inset:6px 22px 6px 6px;overflow:hidden;-webkit-mask:linear-gradient(90deg,#0000 15%,#000 62%);mask:linear-gradient(90deg,#0000 15%,#000 62%)}
+.t-stats canvas{display:block;height:100%;will-change:transform}
+.t-stats .plot .dim{position:absolute;left:16px;top:10px}
+.t-stats .tip{position:absolute;right:22px;top:6px;width:0;height:0;will-change:transform}
+.t-stats .tip::before,.t-stats .tip::after{content:"";position:absolute;border-radius:50%}
+.t-stats .tip::before{inset:-20px;background:radial-gradient(#f15f5f99,#f15f5f00 68%)}
+.t-stats .tip::after{inset:-5px;background:radial-gradient(circle at 35% 30%,#fff,var(--hot-soft) 35%,var(--hot))}
+.tool.on .tip::before{animation:st-beat 2s infinite var(--smooth)}@keyframes st-beat{0%,100%{transform:scale(.8)}35%{transform:scale(1.15)}}
+/* memory: 32 cells, each a 32nd of what this Mac has, in a glass tube */
+.t-stats .mem{grid-area:mem;display:grid;align-content:space-between}
+.t-stats .mem p{display:flex;justify-content:space-between;line-height:18px}
+.t-stats .tube{position:relative;height:22px;padding:4px;border-radius:11px}
+.t-stats .tube div{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;height:100%;border-radius:7px;overflow:hidden}
+.t-stats .tube div i{position:relative}
+.t-stats .tube div i::before,.t-stats .tube div i::after{content:"";position:absolute;inset:0;border-radius:2px;background:var(--coral);transform:scaleY(0);opacity:0;transition:transform .5s var(--spring),opacity .2s}
+.t-stats .tube div i::after{background:var(--dim)}
+.t-stats .tube .a::before,.t-stats .tube .s::after{transform:none;opacity:1}
+.t-stats .tube::after{content:"";position:absolute;inset:4px 8px auto;height:5px;border-radius:3px;background:linear-gradient(#ffffff80,#fff0)}
+[data-mode=dark] .t-stats .tube::after{opacity:.35}
+.t-stats .key span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--hot)}
+.t-stats .key .sys::before{background:var(--dim)}
+.t-stats .key .free::before{background:var(--well);box-shadow:var(--in-s)}
+/* busiest apps */
+.t-stats ul{grid-area:top;display:grid;grid-template-rows:repeat(3,1fr)}
+.t-stats li{display:grid;grid-template-columns:90px 1fr 34px;align-items:center;gap:10px;white-space:nowrap}
+.t-stats li span{overflow:hidden;text-overflow:ellipsis}
+.t-stats li b{text-align:right}
+/* on the GPU dial a small line above the names says they are ranked by CPU */
+.t-stats .why{order:-1;display:block;font-size:11px;line-height:14px}.t-stats .why[hidden]{display:none}
+.t-stats ul:has(.why:not([hidden])){grid-template-rows:14px repeat(3,16px);line-height:16px}
+/* nothing measured yet, or never on this Mac */
+.t-stats .tip{transition:opacity .3s}.t-stats.wait .tip{opacity:0}
+.t-stats .bar{position:relative;height:8px;border-radius:4px;overflow:hidden;background:var(--well);box-shadow:var(--in-s)}
+.t-stats .bar i{position:absolute;inset:2px;border-radius:2px;background:var(--dim);transition:transform .45s var(--smooth)}
+.t-stats li:first-child .bar i{background:var(--coral)}
+/* network: arrows stream past a porthole, faster when more data moves */
+.t-stats .net{grid-area:net;display:grid;align-content:space-between}
+.t-stats .net p{display:flex;align-items:center;gap:8px}
+.t-stats .net b{margin-left:auto;white-space:nowrap}
+.t-stats .port{position:relative;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--well)}
+.t-stats .port::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:var(--in-s)}
+.t-stats .port svg{position:absolute;left:5px;top:0;width:18px;height:28px;overflow:visible;fill:none;stroke:var(--hot);stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round;will-change:transform}
+.t-stats .Up svg{stroke:var(--dim)}
+@media(max-width:600px){
+.t-stats{grid-template:52px 48px 54px 54px/108px 1fr;grid-template-areas:"cpu plot" "cpu net" "mem mem" "top top";gap:6px 16px}
+.t-stats .gauge{--d:106px}
+/* no room for the names here: three dots in the dial's open end, and the dial is the button */
+.t-stats .pick{width:30px;height:6px;margin-bottom:10px;background:none;box-shadow:none;pointer-events:none}
+.t-stats .pick span{width:6px;height:6px;border-radius:3px;background:var(--dim);opacity:.4;font-size:0}.t-stats .pick>i{display:none}
+.t-stats .pick :checked+span{background:var(--hot);opacity:1}
+.t-stats .big{font-size:22px}
+.t-stats .gauge .hub{line-height:1.1}
+.t-stats .tube{height:16px;padding:3px}
+.t-stats .port{width:22px;height:22px}.t-stats .port svg{left:2px}
+.t-stats .plot .dim{top:6px;left:12px}
+}

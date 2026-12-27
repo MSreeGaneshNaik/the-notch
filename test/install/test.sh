@@ -1,0 +1,62 @@
+#!/bin/bash
+# Runs the real install.sh and build.sh on Linux with stand-ins for the Mac's commands and for
+# /Applications, all inside a temporary folder. Another bash to try: BASH_BIN=/path/to/bash-3.2 test/install/test.sh
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+[ "$(uname -s)" != Darwin ] || { echo "On a Mac, use ./build.sh --check."; exit 2; }
+B="${BASH_BIN:-/bin/bash}"
+t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
+mkdir -p "$t/bin" "$t/home" "$t/Applications"
+export HOME="$t/home" PATH="$t/bin:$PATH" FAKE="$t" NO_COLOR=1 OPENED="$t/opened"
+export SHA=1111111111111111111111111111111111111111 ARM=1 OS=15.5 TEST=0
+APP="$t/Applications/The Notch.app"
+
+stub() { { echo '#!/bin/bash'; cat; } >"$t/bin/$1"; chmod +x "$t/bin/$1"; }
+stub uname <<<'echo Darwin'
+stub sysctl <<<'case "$2" in hw*) echo $ARM ;; *) echo "Apple M3" ;; esac'
+stub sw_vers <<<'echo $OS'
+stub defaults <<<'[ "$1" = read ] && grep -A1 "$3" "$2.plist" | grep -o "[0-9a-f]\{40\}"'
+stub plutil <<<'sed -i "/$2/{n;s/<string>.*</<string>$4</}" "$5"'
+stub iconutil <<<'touch "$5"'
+for c in sips codesign tccutil pkill; do stub $c <<<'exit 0'; done
+stub pgrep <<<'exit 1'
+stub open <<<'echo "$1" >>"$OPENED"'
+stub curl <<<'case "$*" in *api.github*) echo $SHA ;; *) tar -czf - -C "$FAKE" the-notch-x ;; esac'
+stub xcrun <<'STUB'
+case "$1" in
+  --find) exit 0 ;; --sdk) echo /sdk ;;
+  *) while [ $# -gt 1 ]; do [ "$1" = -o ] && { printf '#!/bin/bash\necho tested; exit %s\n' "$TEST" >"$2"; chmod +x "$2"; }; shift; done; echo "Apple Swift version 6.1" ;;
+esac
+STUB
+mkdir "$t/the-notch-x"; cp -R "$root"/{web,Sources,Resources} "$t/the-notch-x/"
+sed "s|\"/Applications/|\"$t/Applications/|" "$root/install.sh" >"$t/install.sh"
+sed "s|\"/Applications/|\"$t/Applications/|" "$root/build.sh" >"$t/the-notch-x/build.sh"
+if grep '"/Applications/' "$t/install.sh" "$t/the-notch-x/build.sh"; then exit 1; fi
+
+run() { "$B" "$t/install.sh" "$@" >"$t/out" 2>&1 </dev/null; }
+trap 'echo "✗ line $LINENO"; cat "$t/out"' ERR
+is() { grep -q "$2" "$t/out" || { cat "$t/out"; echo "✗ $1"; exit 1; }; echo "✓ $1"; }
+stamp() { defaults read "$APP/Contents/Info" NotchCommit; }
+
+ARM=0 run && exit 1; is "Intel is told kindly" "Intel chip"
+OS=13.6 run && exit 1; is "old macOS is told" "needs macOS 14"
+[ ! -e "$APP" ]
+run; is "installs" "The Notch is ready"
+[[ "$(stamp)" = "$SHA" && -x "$APP/Contents/MacOS/TheNotch" && -f "$APP/Contents/Resources/web/index.html" && -f "$APP/Contents/Resources/AppIcon.icns" ]]
+[ "$(cat "$OPENED")" = "$APP" ]
+run; is "same version is left alone" "up to date"
+NOTCH_FORCE=1 run; is "NOTCH_FORCE rebuilds" "The Notch is updated"
+SHA=2222222222222222222222222222222222222222 TEST=1 run && exit 1; is "a failed self-test installs nothing" "not installed"
+[ "$(stamp)" = $SHA ]
+SHA=3333333333333333333333333333333333333333; run; is "updates" "The Notch is updated"
+[[ "$(stamp)" = "$SHA" && "$(ls "$t/Applications")" = "The Notch.app" ]]
+NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty cols 80 rows 24; exec $B $t/install.sh" /dev/null >"$t/out"; is "the show runs the real work" "The Notch is updated"
+mkdir -p "$HOME/Library/Application Support/The Notch"
+run --uninstall && exit 1; is "uninstall needs an answer" "Nothing was removed"
+[ -d "$APP" ]
+printf 'n\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; is "no keeps it" "Kept"
+[ -d "$APP" ]
+printf 'y\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; is "yes removes it" "Removed"
+[[ ! -e "$APP" && ! -e "$HOME/Library/Application Support/The Notch" ]]
+"$B" "$t/install.sh" --uninstall >"$t/out"; is "nothing left to remove" "already gone"
+echo "All install checks passed"
