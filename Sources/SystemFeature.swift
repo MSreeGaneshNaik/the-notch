@@ -20,7 +20,8 @@ final class SystemFeature: Feature {
     private let bridge: Bridge
     private var look: NSKeyValueObservation?
     private var awake: IOPMAssertionID?
-    private var lid = false             // a closed lid is ignored too, because of us
+    private var lid = false             // we made macOS ignore the lid, so it is ours to undo
+    private var matching = false, matchAgain = false
     private var lidWatch: Task<Void, Never>?, guardian: Process?
     private static let lidOn = [Admin.pmset, "-a", "disablesleep", "1"], lidOff = [Admin.pmset, "-a", "disablesleep", "0"]
     private static let lidLeft = "lidAwake", lidRefused = "lidRefused"
@@ -42,14 +43,15 @@ final class SystemFeature: Feature {
             guard !bridge.dryRun else { return nil }
             do { try await Admin.ask() } catch Admin.Failure.cancelled { return nil }
             UserDefaults.standard.removeObject(forKey: Self.lidRefused)
-            await holdLid()
+            await matchLid()
             return nil
         }
         bridge.handle("system.disallow") { [unowned self] a in
             guard !bridge.dryRun else { return nil }
-            await dropLid()
+            UserDefaults.standard.set(true, forKey: Self.lidRefused)   // before the rest: this also makes the lid count again
+            await matchLid()
+            guard !lid else { throw BridgeError("macOS did not switch the lid back. Try again.") }
             try await Admin.remove()
-            UserDefaults.standard.set(true, forKey: Self.lidRefused)   // or the next press would ask again
             return nil
         }
         bridge.handle("system.focus") { [unowned self] a in
@@ -68,7 +70,7 @@ final class SystemFeature: Feature {
         emit()
         findShortcuts()
         // Left on by a copy of this app that crashed.
-        if !bridge.dryRun, UserDefaults.standard.bool(forKey: Self.lidLeft) { Task { await dropLid() } }
+        if !bridge.dryRun, UserDefaults.standard.bool(forKey: Self.lidLeft) { lid = true; Task { await matchLid() } }
     }
 
     func panel(open: Bool) {
@@ -76,12 +78,12 @@ final class SystemFeature: Feature {
     }
 
     func stop() {
-        if lid { Admin.runNow(Self.lidOff); UserDefaults.standard.removeObject(forKey: Self.lidLeft); guardian?.terminate() }
+        if lid || matching { Admin.runNow(Self.lidOff); UserDefaults.standard.removeObject(forKey: Self.lidLeft); guardian?.terminate() }
         if let id = awake { IOPMAssertionRelease(id) }
     }
 
     private func emit() {
-        bridge.emit("system", ["dark": dark, "awake": awake != nil, "lid": lid || (awake != nil && Admin.ignoresLid), "focus": focus, "focusStatus": focusReady ? "ok" : "setup"])
+        bridge.emit("system", ["dark": dark, "awake": awake != nil, "lid": awake != nil && Admin.ignoresLid, "focus": focus, "focusStatus": focusReady ? "ok" : "setup"])
     }
 
     private func darken(_ on: Bool) async throws {
@@ -99,19 +101,20 @@ final class SystemFeature: Feature {
                                               "Keep awake is on in The Notch" as CFString, &id) == kIOReturnSuccess
             else { throw BridgeError("macOS did not keep the screen awake.") }
             awake = id
-            // Every minute, because the charge changes: a closed Mac must not run itself flat.
+            // Every minute, because the charge changes: a closed Mac must not run itself flat, so then all of it goes off.
             lidWatch = Task { [weak self] in
-                await self?.askForLid()
                 while !Task.isCancelled {
-                    await self?.holdLid()
                     try? await Task.sleep(for: .seconds(60))
+                    guard !Task.isCancelled, let self else { return }
+                    if lid, Self.batteryLow { try? stayAwake(false) } else { await matchLid() }
                 }
             }
+            Task { await askForLid(); await matchLid() }
         } else if !on, let id = awake {
             IOPMAssertionRelease(id)
             awake = nil
             lidWatch?.cancel()
-            Task { await dropLid() }
+            Task { await matchLid() }
         }
         emit()
     }
@@ -123,31 +126,49 @@ final class SystemFeature: Feature {
         do { try await Admin.ask() } catch Admin.Failure.cancelled { UserDefaults.standard.set(true, forKey: Self.lidRefused) } catch {}
     }
 
-    private func holdLid() async {
-        guard awake != nil, Admin.allowed else { return }
-        if IOPSGetBatteryWarningLevel() != kIOPSLowBatteryWarningNone { return await dropLid() }
-        guard !lid, !Admin.ignoresLid else { return }   // on already: another app's doing, so not ours to undo
-        UserDefaults.standard.set(true, forKey: Self.lidLeft)
-        lid = true
-        do { try await Admin.run(Self.lidOn) } catch { return await dropLid() }
-        // If this app dies, a small shell puts the lid back to normal.
+    private static var batteryLow: Bool { IOPSGetBatteryWarningLevel() != kIOPSLowBatteryWarningNone }
+
+    /// Makes the lid follow the switch. One change at a time, and always the latest wish last, or a quick on and off could leave a Mac that never sleeps.
+    private func matchLid() async {
+        if matching {
+            matchAgain = true
+            while matching { try? await Task.sleep(for: .milliseconds(50)) }
+            return
+        }
+        matching = true
+        repeat {
+            matchAgain = false
+            let on = awake != nil && !Self.batteryLow && !UserDefaults.standard.bool(forKey: Self.lidRefused)
+            if on, !lid, Admin.allowed, !Admin.ignoresLid {   // ignored already: another app's doing, so not ours to undo
+                UserDefaults.standard.set(true, forKey: Self.lidLeft)
+                do { try await Admin.run(Self.lidOn); lid = true } catch {}
+                if lid { guardLid(); await settle(true) } else { UserDefaults.standard.removeObject(forKey: Self.lidLeft) }
+            } else if !on, lid {
+                if Admin.allowed, (try? await Admin.run(Self.lidOff)) != nil { lid = false }
+                if !lid {
+                    await settle(false)
+                    guardian?.terminate()
+                    guardian = nil
+                    UserDefaults.standard.removeObject(forKey: Self.lidLeft)
+                }
+            }
+        } while matchAgain
+        matching = false
+        emit()
+    }
+
+    /// macOS may take a moment to report the change.
+    private func settle(_ ignored: Bool) async {
+        for _ in 0..<20 where Admin.ignoresLid != ignored { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
+    /// If this app dies, a small shell makes the lid count again.
+    private func guardLid() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", "while /bin/kill -0 \(getpid()) 2>/dev/null; do /bin/sleep 3; done; /usr/bin/sudo -n \(Self.lidOff.joined(separator: " "))"]
         try? p.run()
         guardian = p
-        if awake == nil { await dropLid() }             // switched off meanwhile
-        emit()
-    }
-
-    private func dropLid() async {
-        guard lid || UserDefaults.standard.bool(forKey: Self.lidLeft) else { return }
-        guard Admin.allowed, (try? await Admin.run(Self.lidOff)) != nil else { return emit() }
-        guardian?.terminate()
-        guardian = nil
-        lid = false
-        UserDefaults.standard.removeObject(forKey: Self.lidLeft)
-        emit()
     }
 
     private func setFocus(_ on: Bool) async throws {
@@ -173,8 +194,8 @@ final class SystemFeature: Feature {
     }
 
     func check() -> [String] {
-        let rule = Admin.install(501)
-        if !rule.contains("'#501 ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, ") || rule.filter({ $0 == "'" }).count != 4 { return ["the administrator rule is wrong"] }
+        let rule = Admin.install(getuid())
+        if !rule.contains("'#\(getuid()) ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, ") || rule.filter({ $0 == "'" }).count != 4 { return ["the administrator rule is wrong"] }
         return Self.hasBoth("Other\nNotch Focus Off\nNotch Focus On\n") && !Self.hasBoth("Notch Focus On\nNotch Focus Offline\n") ? [] : ["does not find the Focus shortcuts"]
     }
 }

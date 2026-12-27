@@ -8,8 +8,8 @@ import IOKit
 enum Admin {
     enum Failure: Error { case cancelled }
 
-    static let pmset = "/usr/bin/pmset"
-    private nonisolated static let rule = "/private/etc/sudoers.d/the-notch"
+    nonisolated static let pmset = "/usr/bin/pmset"
+    private nonisolated static let rule = "/private/etc/sudoers.d/the-notch-\(getuid())"   // one for each person on this Mac
     private nonisolated static let forget = ["/bin/rm", "-f", rule]
     private static var asking = false
 

@@ -27,6 +27,7 @@ final class MediaFeature: Feature {
     private var art: String?
     private var tabs: [Tab] = []
     private var tabStatus = "ask"
+    private var moreBrowsers = false    // open, but macOS has not asked about them
     private var looking = false
 
     init(_ bridge: Bridge) {
@@ -195,7 +196,7 @@ final class MediaFeature: Feature {
     // MARK: YouTube tabs
 
     private func publishTabs() {
-        bridge.emit("tabs", ["status": tabStatus, "tabs": tabs.map { tab in [
+        bridge.emit("tabs", ["status": tabStatus, "more": moreBrowsers, "tabs": tabs.map { tab in [
             "id": tab.id, "title": tab.title, "channel": "", "url": tab.url, "videoId": tab.video ?? NSNull(),
             "thumb": tab.video.map { "https://i.ytimg.com/vi/\($0)/mqdefault.jpg" } ?? NSNull(),
             "app": Self.browsers.first { $0.id == tab.browser }?.name ?? "",
@@ -203,37 +204,40 @@ final class MediaFeature: Feature {
     }
 
     /// Reads the tabs of the running browsers the person has allowed. With `ask`, macOS may ask about one more: the one that is playing,
-    /// or the next one while no tabs were found. Never a row of questions for one press.
+    /// or else the next. Never a row of questions for one press.
     private func look(ask: Bool) async {
-        guard !looking, !bridge.dryRun else { return }
+        guard !bridge.dryRun, ask || !looking else { return }
+        while looking { try? await Task.sleep(for: .milliseconds(100)) }   // a press waits for the look under way
         looking = true
         defer { looking = false }
-        var found: [Tab] = [], allowed = false, unasked = false, denied = false
-        var question: Browser?
+        var found: [Tab] = [], allowed = false, denied = false, unasked: [Browser] = []
         for browser in Self.browsers where !NSRunningApplication.runningApplications(withBundleIdentifier: browser.id).isEmpty {
             switch await Self.permission(browser.id) {
-            case noErr: allowed = true; found += await read(browser, patience: 5) ?? []
+            case noErr: allowed = true; found += await read(browser, patience: 5)
             case -1743: denied = true                   // errAEEventNotPermitted
-            case -1744:                                 // errAEEventWouldRequireUserConsent
-                unasked = true
-                if question == nil || browser.id == self.browser?.id { question = browser }
+            case -1744: unasked.append(browser)         // errAEEventWouldRequireUserConsent
             default: break
             }
         }
-        if ask, found.isEmpty, let question {
-            if let tabs = await read(question, patience: 90) { allowed = true; found = tabs } else { denied = true }
+        if ask, let next = unasked.first(where: { $0.id == browser?.id }) ?? unasked.first {
+            let tabs = await read(next, patience: 90)
+            switch await Self.permission(next.id) {
+            case noErr: allowed = true; found += tabs; unasked.removeAll { $0.id == next.id }
+            case -1743: denied = true; unasked.removeAll { $0.id == next.id }
+            default: break                              // no answer yet
+            }
         }
+        moreBrowsers = allowed && !unasked.isEmpty
         var seen = Set<String>()
         tabs = found.filter { seen.insert($0.id).inserted }
-        tabStatus = allowed ? "ok" : unasked ? "ask" : denied ? "denied" : "none"
+        tabStatus = allowed ? "ok" : !unasked.isEmpty ? "ask" : denied ? "denied" : "none"
         publishTabs()
         publish()
     }
 
-    /// Nil when macOS or the person said no.
-    private func read(_ browser: Browser, patience: Int) async -> [Tab]? {
-        do { return Self.read(try await Script.run(Self.listScript(browser.id, patience: patience)), browser.id) }
-        catch Script.Failure.notAllowed { return nil } catch { return [] }
+    private func read(_ browser: Browser, patience: Int) async -> [Tab] {
+        guard let windows = try? await Script.run(Self.listScript(browser.id, patience: patience)) else { return [] }
+        return Self.read(windows, browser.id)
     }
 
     private func focus(_ tab: Tab) async throws {

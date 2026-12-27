@@ -89,6 +89,7 @@ mount(el,ctx){
    b.innerHTML=`<span class="thumb">${svg(TV)}<span class="eq"><i></i><i></i><i></i></span></span>`;n.textContent=x.title;b.append(n);
    if(src){const i=new Image;i.alt='';i.draggable=false;i.onerror=()=>i.remove();i.src=src;b.firstChild.children[0].after(i)}
    b.onclick=()=>Native.call('media.tab',{id:x.id}).catch(()=>{});queue.append(b)}
+  if(t.more&&t.tabs?.length)note('','Another browser',look);
   queue.scrollLeft=at;mark()};
  tabs({status:'ask'});Native.on('tabs',tabs);
 

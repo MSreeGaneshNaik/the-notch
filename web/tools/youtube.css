@@ -73,3 +73,5 @@
 .t-youtube .ctl{padding:0;background:none;box-shadow:none}.t-youtube .ctl .round{width:40px;height:40px}.t-youtube .ctl .main{width:44px;height:44px}
 .t-youtube .big{width:44px;height:44px}.t-youtube .now{left:12px;right:12px;bottom:8px;font-size:13px}
 }
+
+.t-youtube .queue:not(.empty)>.btn{align-self:center;padding:0 8px;font-size:12px}
