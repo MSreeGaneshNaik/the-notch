@@ -7,8 +7,11 @@ gear.innerHTML=svg('M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM10.300 3.500h3.400l.6 2.5
 document.querySelector('#panel header .mode').before(gear);
 const sw='<i class="sw"><i></i><i></i></i>';
 // [permission, name, command that asks for it, settings page once answered]
-const perms=[['accessibility','Accessibility'],['automation','Spotify','spotify.allow'],['location','Location','wifi.allow'],['calendar','Calendar','calendar.allow'],
- ['reminders','Reminders','reminders.allow'],['bluetooth','Bluetooth','bluetooth.allow','bluetoothPrivacy'],['notifications','Notifications','clock.allow']];
+const perms=[['automation','Spotify','spotify.allow'],['location','Location','wifi.allow'],['calendar','Calendar','calendar.allow'],
+ ['reminders','Reminders','reminders.allow'],['bluetooth','Bluetooth','bluetooth.allow','bluetoothPrivacy'],['notifications','Notifications','clock.allow'],['admin','Closed lid','system.allow']];// the last also covers the power modes; Accessibility has its own switch
+// What macOS has not asked yet. It can only ask about Spotify while Spotify is open.
+const unasked=()=>{const now=Native.last('app')?.permissions||{};return perms.filter(([id,,ask])=>ask&&now[id]==='ask'&&(id!=='automation'||Native.last('spotify')?.status==='ask'))};
+let page=()=>{};
 const build=()=>{view=document.createElement('div');view.className='st';view.setAttribute('role','group');view.setAttribute('aria-label','Settings');
  view.innerHTML=`<div class="in"><p><button class="round back" aria-label="Back to Home">${svg('M14.500 5.500L8 12l6.500 6.500')}</button><span class="turn" role="group" aria-label="Settings page"><i></i><button>Sections</button><button>App</button></span></p>
   <div class="pg keep" role="group" aria-label="Always on"><small class="dim">Always on</small></div>
@@ -25,9 +28,13 @@ const build=()=>{view=document.createElement('div');view.className='st';view.set
  /* the app */
  const login=$('.login'),keys=$('.hwkeys'),news=$('.ver small'),up=$('.ver .btn'),trouble=$('.perm p span');let msg='',busy=false;
  const lines=perms.map(([id,name,ask,pane=id])=>{const r=document.createElement('div'),b=document.createElement('button');r.innerHTML=`<span><b>${name}</b><small class="dim"></small></span>`;b.className='btn';r.append(b);$('.perm .rows').append(r);
-  b.onclick=()=>{trouble.textContent='';const now=Native.last('app')?.permissions[id];(now==='ask'&&ask?Native.call(ask):Native.call('app.settings',{pane})).catch(e=>trouble.textContent=e.message)};
-  return now=>{r.querySelector('small').textContent=now==='ok'?'Allowed':now==='denied'?'Turned off':id==='automation'?'Open Spotify first':'Not allowed yet';b.textContent=now==='ok'?'Change':'Allow';b.setAttribute('aria-label',`${b.textContent} ${name}`);b.classList.toggle('main',now==='denied')}});
- draw=()=>{const a=Native.last('app'),k=Native.last('keys');login.disabled=!a;login.setAttribute('aria-checked',!!a?.login);keys.disabled=!k;keys.setAttribute('aria-checked',!!k?.on);
+  b.onclick=()=>{trouble.textContent='';const now=Native.last('app')?.permissions[id];(now==='ask'&&ask?Native.call(ask):id==='admin'?Native.call('system.disallow'):Native.call('app.settings',{pane})).catch(e=>trouble.textContent=e.message)};
+  return now=>{r.querySelector('small').textContent=now==='ok'?'Allowed':now==='denied'?'Turned off':id==='admin'?'Password, once':id==='automation'?'Open Spotify first':'Not allowed yet';b.textContent=now==='ok'?id==='admin'?'Remove':'Change':'Allow';b.setAttribute('aria-label',`${b.textContent} ${name}`);b.classList.toggle('main',now==='denied')}});
+ // Apple shows one question per permission and lets no app answer for you, so one press asks them all in a row. The notch closes first: it would cover them.
+ const every=document.createElement('button');every.className='btn main every';every.textContent='Allow all';$('.perm .rows').append(every);
+ every.onclick=async()=>{const todo=unasked();Notch.close();for(const[,,ask]of todo)await Native.call(ask).catch(e=>trouble.textContent=e.message)};
+ draw=()=>{const n=unasked().length;every.disabled=!n;every.setAttribute('aria-label',n?'Allow all':'Everything has been asked');
+  const a=Native.last('app'),k=Native.last('keys');login.disabled=!a;login.setAttribute('aria-checked',!!a?.login);keys.disabled=!k;keys.setAttribute('aria-checked',!!k?.on);
   keys.querySelector('small').textContent=k?.trusted?'Accessibility is allowed':k?.on?'Waiting for Accessibility':'Needs Accessibility';
   $('.ver b').textContent=a?`Version ${a.version}`:'The Notch';up.disabled=busy||!a;up.textContent=a?.update?'Update':'Check';up.setAttribute('aria-label',a?.update?'Update The Notch':'Check for updates');up.classList.toggle('main',!!a?.update);
   news.textContent=msg||(a?.update?'Update ready':a?a.commit.slice(0,7):'');lines.forEach((f,i)=>f(a?.permissions[perms[i][0]]))};
@@ -38,14 +45,16 @@ const build=()=>{view=document.createElement('div');view.className='st';view.set
  $('.quit').onclick=()=>Native.call('app.quit').catch(()=>{});
  draw();
  const turns=view.querySelectorAll('.turn button'),turn=n=>{view.classList.toggle('two',n===1);turns.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));view.querySelectorAll('.pg').forEach((p,i)=>p.inert=i%2!==n)};
- turns.forEach((b,i)=>b.onclick=()=>turn(i));turn(0);
+ turns.forEach((b,i)=>b.onclick=()=>turn(i));turn(0);page=turn;
  $('.back').onclick=()=>hide(true);home.el.append(view);view.offsetWidth};
 Native.on('app',()=>draw());Native.on('keys',()=>draw());
 const show=()=>{if(!view)build();shown=true;home.el.classList.add('set');for(const c of home.el.children)c.inert=c!==view;Notch.title('Settings');gear.classList.add('gone');gear.inert=true;view.querySelector('.back').focus({preventScroll:true})};
 const hide=back=>{if(!shown)return;shown=false;home.el.classList.remove('set');for(const c of home.el.children)c.inert=c===view;const here=Notch.get('tab')==='home';if(here)Notch.title(home.name);gear.classList.toggle('gone',!here);gear.inert=!here;if(back)gear.focus({preventScroll:true})};
 gear.onclick=show;home.tab.addEventListener('click',()=>hide(true));
 Notch.on('tab',id=>{if(id!=='home')hide();gear.classList.toggle('gone',id!=='home'||shown);gear.inert=id!=='home'||shown});
-Notch.on('open',o=>{if(!o)hide()});
+Notch.on('open',o=>{if(!o)return hide();
+ // The very first time, the one button for every permission comes before anything can ask on its own.
+ if(Native.load('welcomed')||!Native.last('app'))return;Native.save('welcomed',true);if(unasked().length>1)setTimeout(()=>{if(!Notch.isOpen()||Notch.get('tab')!=='home')return;show();page(1)},350)});
 // the menu bar's Settings: core opens Home for a tool it does not know, then the view covers it
 Native.on('open',o=>{if(o.tool==='settings')setTimeout(()=>Notch.isOpen()&&show())});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&shown){e.stopImmediatePropagation();hide(true)}},true);

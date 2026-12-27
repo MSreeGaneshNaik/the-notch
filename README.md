@@ -83,7 +83,7 @@ While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd
 | **YouTube** | Play, pause and move around in the video playing in your browser, and jump to any open YouTube tab |
 | **Volume** | A rubber slider for the sound. Pick an output and the sound moves there |
 | **Brightness** | The screen and the keyboard light, with settings for day, evening and night |
-| **Switches** | Wi-Fi with its networks, Bluetooth with its devices, Focus, dark mode, keep awake and the microphone |
+| **Switches** | Wi-Fi with its networks, Bluetooth with its devices, Focus, dark mode, keep awake (with the lid closed too) and the microphone |
 | **File shelf** | Drop files on the notch, drag them out somewhere else later, or send them with AirDrop |
 | **Clock** | Alarm, timer and stopwatch. Drag the sun across the sky to set the time |
 | **Battery** | Charge, time left, health and cycles, the batteries of your Bluetooth devices, and the power mode |
@@ -108,7 +108,7 @@ With several displays it lives on the one that has the notch.
 
 ## Permissions
 
-Nothing is asked when the app starts. Each question comes from macOS, once, when you press something that needs it.
+Nothing is asked when the app starts. The first time you open the notch it offers **Allow all**: one press, and macOS asks its questions in a row. macOS does not let an app answer them for you or join them into one. Skip it and each question comes once, when you press something that needs it.
 
 | macOS asks about | When | Why | If you say no |
 |---|---|---|---|
@@ -120,6 +120,7 @@ Nothing is asked when the app starts. Each question comes from macOS, once, when
 | **Reminders** | You choose Apple Reminders in To-dos | To show, add and tick them | The list kept on this Mac still works |
 | **Notifications** | You first set a timer or alarm | To tell you when a timer or alarm ends | It still rings and shows in the notch |
 | **Accessibility** | You turn on the volume and brightness keys in Settings | To show those keys in the notch instead of Apple's pop-up | The keys work as they always did |
+| **The administrator password** | You first turn on Keep awake or change the power mode, or in Allow all | Only an administrator may keep a Mac awake with its lid closed, or change its power mode | Keep awake still works while the lid is open |
 | **Desktop, Documents, Downloads or other disks** | You put a file from there on the shelf | To find and open that file later | That file may not open from the shelf |
 
 You can change any of these later in Settings, under App.
@@ -133,7 +134,8 @@ There are no analytics, no account and no server of ours. [Everything that leave
 - **Focus needs two shortcuts.** macOS does not let apps switch Focus. Make two in the Shortcuts app with the Set Focus action, named `Notch Focus On` and `Notch Focus Off`. The app only knows about a Focus that it turned on itself.
 - **YouTube may stop working one day.** macOS has no official way for an app to see what another app is playing, so this tab uses an unofficial one. Apple may close it in any update. The rest of the app does not depend on it.
 - **YouTube tabs are listed for** Safari, Chrome, Brave, Edge, Arc and Vivaldi.
-- **The power mode asks for the administrator password** every time you change it. That is a rule of macOS. Which modes you see depends on your Mac.
+- **Keep awake works with the lid closed**, and stops ignoring the lid when macOS warns that the battery is low. A closed Mac cannot cool itself well, so do not leave it running in a bag.
+- **The administrator password is asked once.** It adds one rule, `/etc/sudoers.d/the-notch`, that lets your account run the commands for the closed lid and the power mode without a password, and nothing else. Every program you run can use those commands too. Remove the rule in Settings, under App, or by uninstalling. Which power modes you see depends on your Mac.
 - **Some screens and speakers set their own level.** Many external displays cannot be dimmed from the Mac, and some outputs have no volume it can change. The tab says so when that happens.
 - **The app is signed on your Mac**, not with a paid Apple developer certificate. After an update macOS may ask for a permission again.
 - **How smooth it looks depends on your display and macOS version.** On a 120 Hz screen the app asks macOS for the full rate. Where macOS does not allow it, animation runs at about 60 frames a second.
