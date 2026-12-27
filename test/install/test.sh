@@ -61,8 +61,8 @@ SHA=2222222222222222222222222222222222222222 TEST=1 run && exit 1; is "a failed 
 [ "$(stamp)" = $SHA ]
 SHA=3333333333333333333333333333333333333333
 NET=0 run && exit 1; is "no connection changes nothing" "Could not download"
-run; is "updates" "The Notch is updated"; is "same version, other build" "You have 1111111, the newest is 3333333"
-SHA=4444444444444444444444444444444444444444; release 1.2.0; run; is "compares versions" "You have 1.0.0, the newest is 1.2.0"; is "sums it up" "1.0.0 to 1.2.0"
+run; is "updates" "The Notch is updated"; is "same version, other build" "You have 1111111, newest is 3333333"
+SHA=4444444444444444444444444444444444444444; release 1.2.0; run; is "compares versions" "You have 1.0.0, newest is 1.2.0"; is "sums it up" "1.0.0 to 1.2.0"
 [[ "$(stamp)" = "$SHA" && "$(ls "$t/Applications")" = "The Notch.app" ]]
 NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty cols 80 rows 24; exec $B $t/install.sh" /dev/null >"$t/out"; is "the show runs the real work" "The Notch is updated"
 mkdir -p "$HOME/Library/Application Support/The Notch"

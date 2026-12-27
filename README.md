@@ -38,7 +38,7 @@ You need a Mac with Apple silicon, macOS 14 or later, and Apple's Command Line T
 Run the same line again. If you already have the newest version it says so and stops. Otherwise it shows the version you have and the one you are getting, rebuilds and replaces the app, and your settings stay as they are.
 
 <p align="center">
-  <img src="docs/update.gif" width="760" alt="The same installer finding an update. The notch reads Update found, you have 1.0.0, the newest is 1.0.1, and keeps both versions in view while it downloads, builds and tests.">
+  <img src="docs/update.gif" width="760" alt="The same installer finding an update. The notch reads Update found, you have 1.0.0, newest is 1.0.1, and keeps both versions in view while it downloads, builds and tests.">
 </p>
 
 To rebuild anyway, put `NOTCH_FORCE=1` in front of `bash`.
