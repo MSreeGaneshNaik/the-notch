@@ -39,9 +39,9 @@ mount(el,ctx){
  const line=Notch.slider({label:'Seek',thin:true,max:1,step:.001,text:f=>{const n=get('video').len;return`${mss(f*n)} of ${mss(n)}`},
   on:f=>{shown=f;if(!drag)seek(f*get('video').len)}});
  const input=line.querySelector('input');t0.after(line);
- // a drag only moves the knob; letting go seeks
- input.onpointerdown=()=>drag=true;
- const drop=()=>{if(drag){drag=false;seek(input.value*get('video').len)}};addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+ // a drag only moves the knob; letting go seeks, unless another video has begun
+ input.onpointerdown=()=>drag=get('video').id;
+ const drop=()=>{const was=drag;drag=false;if(was&&was===get('video').id){seek(input.value*get('video').len)}};addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
  // arrow keys move five seconds, however long the video
  input.onkeydown=e=>{const d={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(d){e.preventDefault();seek(where()+d)}};
  main.onclick=screen.onclick=toggle;before.onclick=prev;after.onclick=next;

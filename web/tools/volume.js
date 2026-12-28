@@ -8,7 +8,7 @@ Notch.outputIcon=kind=>icons[kind]||icons.speaker;
 
 /* the Mac's sound <-> the store. `real` is what the Mac has or was last told, so only a person's change is sent.
    While any slider is held, and 400 ms after, snapshots wait: an echo never pulls against the finger. */
-const real={};let last=null,fresh=false,down=false,until=0,timer,said='',sayT;
+const real={};let last=null,fresh=false,down=false,lost=false,until=0,timer,said='',sayT;
 const now=()=>last?.outputs.find(o=>o.id===real.output),mutes=o=>o?.canMute??o?.canSetLevel;// some outputs have a mute but no level
 const apply=()=>{fresh=false;const {volume,muted,output,outputs,mic,hasMic}=last;
  // with no microphone nothing is muted, so no warning shows
@@ -19,13 +19,17 @@ const notes=[],say=s=>{clearTimeout(sayT);said=s;notes.forEach(f=>f());if(s)sayT
 Notch.held=()=>down||performance.now()<until;
 const refuse=e=>{until=0;apply();say(e.message);Notch.oops?.(e)};// the press may have come from Switches
 Native.on('audio',a=>{last=a;fresh=true;settle()});
-const range=f=>e=>{if(e.target.matches?.('input[type=range]'))f()};
+const range=f=>e=>{if(!e.button&&e.target.matches?.('input[type=range]'))f()};
 addEventListener('pointerdown',range(()=>{down=true}),true);addEventListener('input',range(hold),true);
-for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(down){down=false;hold()}},true);
+const release=()=>{lost=false;if(down){down=false;hold()}};
+for(const n of['pointerup','pointercancel'])addEventListener(n,release,true);
+addEventListener('blur',release);
 // Levels name their output, so a late one can never land on the output picked after it.
-on('volume',value=>{if(!last||value===real.volume)return;if(!now()?.canSetLevel)return queueMicrotask(apply);
+on('volume',value=>{if(!last||value===real.volume)return;
+ // The output under the finger is gone: the rest of this drag must not reach the one that took over.
+ if(lost||!now()?.canSetLevel){lost=down;return queueMicrotask(apply)}
  real.volume=value;hold();Native.send('audio.deviceVolume',{id:real.output,value},'volume '+real.output)});
-on('muted',m=>{if(!last||m===real.muted)return;if(!mutes(now()))return queueMicrotask(apply);
+on('muted',m=>{if(!last||m===real.muted)return;if(lost||!mutes(now()))return queueMicrotask(apply);
  real.muted=m;hold();Native.call('audio.deviceMute',{id:real.output,on:m}).catch(refuse)});
 on('output',id=>{if(!last||id===real.output)return;const o=last.outputs.find(o=>o.id===id);if(!o)return queueMicrotask(apply);
  Native.call('audio.output',{id}).catch(refuse);Object.assign(real,{output:id,volume:o.level,muted:o.muted});hold();set('volume',o.level);set('muted',o.muted)});

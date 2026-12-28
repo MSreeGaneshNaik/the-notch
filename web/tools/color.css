@@ -21,8 +21,8 @@
 .t-color .bead{position:absolute;right:2px;top:3px;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fffc 0 10%,#fff0 26%),currentColor;box-shadow:2px 3px 5px #0004,inset 1px 1px 2px #fff8,inset -2px -2px 3px #0003}
 .t-color .bead:nth-child(2){right:20px;top:-3px;width:8px;height:8px}
 .t-color .bead:nth-child(3){right:auto;top:auto;left:4px;bottom:3px;width:12px;height:12px}
-.t-color.on .bead{animation:co-bob 5s infinite alternate ease-in-out}.t-color.on .bead:nth-child(2){animation-duration:3.4s}.t-color.on .bead:nth-child(3){animation-duration:4.2s}
-.t-color.on .body{animation:co-breathe 6s infinite alternate ease-in-out}
+[data-state=open] .t-color.on .bead{animation:co-bob 5s infinite alternate ease-in-out}[data-state=open] .t-color.on .bead:nth-child(2){animation-duration:3.4s}[data-state=open] .t-color.on .bead:nth-child(3){animation-duration:4.2s}
+[data-state=open] .t-color.on .body{animation:co-breathe 6s infinite alternate ease-in-out}
 @keyframes co-bob{to{transform:translate(-2px,3px) scale(1.12)}}
 @keyframes co-breathe{from{transform:rotate(-1deg)}to{transform:rotate(1.200deg) scale(1.015,.985)}}
 .t-color .swatch button{position:relative;width:160px;border-radius:12px;text-align:left;white-space:nowrap;transition:transform .2s var(--smooth)}

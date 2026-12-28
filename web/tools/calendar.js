@@ -160,7 +160,8 @@ mount(el,ctx){
 
  /* the next video call; until Calendar is connected, the button that connects it */
  const tick=()=>{clearTimeout(timer);const now=Date.now(),off=status==='ask'||status==='denied';
-  ev=get('events').filter(e=>e.url&&!e.allDay&&stamp(e,'to')>now).sort((a,b)=>stamp(a,'from')-stamp(b,'from'))[0]||null;
+  // of the calls under way or about to begin, the latest to start; an open room all day long must not hide the interview
+  const calls=get('events').filter(e=>e.url&&!e.allDay&&stamp(e,'to')>now).sort((a,b)=>stamp(a,'from')-stamp(b,'from'));ev=calls.findLast(e=>stamp(e,'from')-now<15*MIN)||calls[0]||null;
   call.hidden=!ev&&!off;el.classList.toggle('off',off);
   put($('.free b'),off?'No calendar access':'Nothing planned');put($('.free span'),!off?'Add an event':status==='ask'?'Connect to see your events':'Turn on to see your events');
   const ms=ev?stamp(ev,'from')-now:0;el.classList.toggle('soon',!!ev&&ms<15*MIN);

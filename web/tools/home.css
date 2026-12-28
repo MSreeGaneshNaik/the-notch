@@ -8,7 +8,7 @@
 .t-home .keys{grid-column:2/4;display:flex;gap:14px;align-self:end}.t-home .keys .round{width:40px;height:40px;box-shadow:var(--up-s)}.t-home .keys :nth-child(even) .ic{width:26px;height:26px}
 .t-home .pp .ic{grid-area:1/1;transition:opacity .15s,transform .35s var(--spring)}.t-home .pp .ic+.ic,.t-home.playing .pp .ic{opacity:0;transform:scale(.5) rotate(-60deg)}.t-home.playing .pp .ic+.ic,.t-home .pp .ic:first-child{opacity:1;transform:none}.t-home.playing .pp .ic:first-child{opacity:0;transform:scale(.5) rotate(60deg)}
 .t-home .bars{display:flex;align-items:center;gap:3px;height:20px}.t-home .bars i{width:3px;height:20px;border-radius:2px;background:var(--hot);transform:scaleY(.2);transition:transform .3s}
-.t-home.on.playing .bars i{animation:hm-bar .9s infinite alternate ease-in-out}.t-home.on.playing .bars i:nth-child(2){animation-duration:.6s}.t-home.on.playing .bars i:nth-child(3){animation-duration:.78s}.t-home.on.playing .bars i:nth-child(4){animation-duration:.52s}
+[data-state=open] .t-home.on.playing .bars i{animation:hm-bar .9s infinite alternate ease-in-out}[data-state=open] .t-home.on.playing .bars i:nth-child(2){animation-duration:.6s}[data-state=open] .t-home.on.playing .bars i:nth-child(3){animation-duration:.78s}[data-state=open] .t-home.on.playing .bars i:nth-child(4){animation-duration:.52s}
 @keyframes hm-bar{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
 .t-home .levels{grid-row:2/4;display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:12px 18px 0}
 .t-home .levels p{margin:0;display:flex;align-items:center;gap:8px;font-weight:600;line-height:20px}.t-home .levels p .ic{width:18px;height:18px}.t-home .levels .num{margin-left:auto;color:var(--hot-text)}

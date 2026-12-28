@@ -142,6 +142,7 @@ Notch.tool({id:'weather',name:'Weather',
   Native.on('weather',sync);
   // the clock and the sun keep up with the minute
   setInterval(()=>{if(ctx.visible()&&cur?.now)scene(cur)},5000);
-  Notch.on('open',v=>{el.classList.toggle('open',!!v);if(v){if(cur?.now)scene(cur)}else if(edit||!pop.hidden)editing(false)}); // .on stays set while the notch is closed
+  Notch.on('open',v=>{el.classList.toggle('open',!!v);if(v){if(cur?.now)scene(cur)}else{if(edit||!pop.hidden)editing(false);
+   for(const c of cities)if(c.now){c.p=c.v=0;c.go(0);scene(c)}}}); // .on stays set while the notch is closed
  }});
 }

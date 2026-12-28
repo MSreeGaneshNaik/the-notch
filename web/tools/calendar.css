@@ -50,7 +50,7 @@
 .t-calendar .flood i{position:absolute;left:23px;top:23px;width:240px;height:240px;margin:-120px;border-radius:50%;background:var(--coral);transform:scale(0);transition:transform .4s cubic-bezier(.5,0,.8,.4)}
 .t-calendar.calling .flood i{transform:none;transition:transform .6s var(--smooth)}
 .t-calendar.calling :is(.call,.disc){color:var(--on-hot)}.t-calendar.calling .groove{stroke:#fff5f540}
-.t-calendar.on.soon .disc .ic+.ic{animation:cal-ring 3.2s 1.2s infinite}
+[data-state=open] .t-calendar.on.soon .disc .ic+.ic{animation:cal-ring 3.2s 1.2s infinite}
 @keyframes cal-ring{0%,28%,100%{transform:none}4%,12%,20%{transform:rotate(-16deg)}8%,16%,24%{transform:rotate(14deg)}}
 .t-calendar .flip{display:none}
 /* the month: a well that months glide through */

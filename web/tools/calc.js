@@ -52,7 +52,8 @@ mount(el,ctx){
 <div class="keys"></div>`;
  const $=s=>el.querySelector(s),q=$('.q'),out=$('output'),hint=$('p'),copy=$('.copy'),hist=$('.hist');
  let faces=[...out.children],ans='',num=0,rows=[],copied;
- const paint=s=>{if(faces[0].textContent===s)return;faces.reverse();faces[0].textContent=s;faces[0].style.setProperty('--s',Math.min(1,10/s.length));
+ const paint=s=>{if(faces[0].textContent===s)return;faces.reverse();faces[0].textContent=s;faces[0].style.setProperty('--s',Math.min(1,(out.clientWidth-30)/faces[0].offsetWidth||1)); // 30: the copy button
+ 
   faces.forEach((f,i)=>{f.classList.toggle('on',!i);f.ariaHidden=!!i})};
  const say=s=>{if(s)hint.textContent=s;hint.classList.toggle('on',!!s)};
  const update=()=>{ans='';let msg='';

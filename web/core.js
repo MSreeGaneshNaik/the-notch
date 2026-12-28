@@ -112,15 +112,16 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  addEventListener('pointerdown',e=>{if(open&&!root.contains(e.target))close()});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&e.keyCode!==229)close()});
  // macOS tells when a file is dragged onto the notch (Sources/ShelfFeature.swift), when someone clicks elsewhere, and what the notch measures
- Native.on('drag',d=>{if(d.over&&(!open||cur.id!=='shelf'))openTo('shelf')});
+ let lent=false;// opened by a drag that may only be passing by
+ Native.on('drag',d=>{if(d.over){if(!open)lent=true;if(!open||cur.id!=='shelf')openTo('shelf')}else{if(lent&&!d.dropped)close();lent=false}});
  Native.on('outside',()=>close());Native.on('open',o=>openTo(o.tool));
  Native.on('screen',c=>{const isle=c.shape==='island',v=(k,n)=>root.style.setProperty(k,n);
   nw=Math.ceil(c.width);nh=isle?Math.max(24,Math.floor(c.height)):Math.ceil(c.height);// a menu bar that hides itself measures 0
   v('--nh',(isle?nh-6:nh)+'px');v('--ht',(isle?nh-1:nh)+'px');v('--ls',isle?Math.min(1,(nh-6)/26):1);
   if(data.shape!==c.shape)set('shape',c.shape);else layout();
   if(!open)for(const a of Object.values(s))a[0]=a[2],a[1]=0;draw();root.classList.add('placed')});
- addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
- addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
+ addEventListener('contextmenu',e=>{if(!e.target.closest('textarea,input:not([type=range],[type=radio],[type=checkbox])'))e.preventDefault()});// elsewhere it offers Reload
+ for(const n of['dragstart','dragover'])addEventListener(n,e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
  addEventListener('resize',()=>{vw=innerWidth;if(cur)show(cur.id);layout()});
  on('shape',layout);draw();
  if(tools[0]){show(tools[0].id);

@@ -59,8 +59,8 @@
 
 /* sky, back to front */
 .t-weather .scene,.t-weather .scene>*{position:absolute;inset:0;pointer-events:none}
-.t-weather .scene *{animation-play-state:paused}
-.t-weather.on.open .city.on .scene *{animation-play-state:running}
+/* !important: each `animation` below would start itself again */
+.t-weather:not(.on.open) .scene *,.t-weather .city:not(.on) .scene *{animation-play-state:paused!important}
 .t-weather .sky.day{background:linear-gradient(#1b62a6,#3b86c4 45%,#a9cfe6)}
 .t-weather .dusk{background:linear-gradient(#3c3a72,#94507e 38%,#ee7a50 66%,#ffc27a)}
 .t-weather .gloom{background:linear-gradient(#3c4b5a,#5e7182 50%,#93a3ae)}

@@ -61,7 +61,7 @@ final class NotchWebView: WKWebView {
     override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { onDragMove(); return carrying ? .copy : [] }
     override func draggingExited(_ info: NSDraggingInfo?) { if carrying { onDragOver(false) }; carrying = false }
     override func prepareForDragOperation(_ info: NSDraggingInfo) -> Bool { carrying }
-    override func performDragOperation(_ info: NSDraggingInfo) -> Bool { onDragOver(false); return onDrop(info.draggingPasteboard) }
+    override func performDragOperation(_ info: NSDraggingInfo) -> Bool { onDrop(info.draggingPasteboard) }
     override func concludeDragOperation(_ info: NSDraggingInfo?) {}
 }
 
@@ -113,6 +113,7 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
         handBack.animationBehavior = .none
         web.navigationDelegate = self
         bridge.web = web
+        bridge.onSaved = { [weak self] in self?.giveSaved() }
         bridge.onShape = { [weak self] a in self?.shape(a) }
         bridge.handle("window.restart") { [weak self] _ in self?.load(); return nil }   // the page saw to its settings first: this is a real start again
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -122,7 +123,10 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
         web.registerForDraggedTypes([.fileURL, .URL, .png, .tiff, .string] + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) })
         web.onDragOver = { [weak bridge] over in bridge?.emit("drag", ["over": over], force: true) }
         web.onDragMove = { [weak self] in self?.track(dragging: true) }
-        web.onDrop = { [weak bridge] board in bridge?.onDrop(board) ?? false }
+        web.onDrop = { [weak bridge] board in
+            bridge?.emit("drag", ["over": false, "dropped": true], force: true)
+            return bridge?.onDrop(board) ?? false
+        }
         watchMouse()
     }
 
@@ -140,7 +144,7 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
         webView.reload()
     }
 
-    /// Hands the page what is saved right now. Again before every reload: older data would be saved over the newer.
+    /// Hands the page what is saved right now. Again after every save, for whatever reloads the page: older data would be saved over the newer.
     /// `starting` lets the opening play: only when the app starts, not when a crashed page comes back.
     func giveSaved(_ probe: [String: Any] = [:], starting: Bool = false) {
         let saved = bridge.dryRun ? probe : UserDefaults.standard.dictionary(forKey: "page") ?? [:]

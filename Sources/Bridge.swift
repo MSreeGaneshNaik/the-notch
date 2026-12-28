@@ -19,6 +19,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     var onPanel: (Bool) -> Void = { _ in }
     /// The page tells the window what shape it is, so only that part takes clicks.
     var onShape: ([String: Any]) -> Void = { _ in }
+    /// Something the page keeps has changed.
+    var onSaved: () -> Void = {}
     /// Files dropped on the notch (ShelfFeature sets this).
     var onDrop: (NSPasteboard) -> Bool = { _ in false }
     weak var web: WKWebView?
@@ -49,6 +51,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             var all = UserDefaults.standard.dictionary(forKey: "page") ?? [:]
             all[key] = a["value"] as? String
             UserDefaults.standard.set(all, forKey: "page")
+            onSaved()
             return nil
         }
     }

@@ -190,13 +190,13 @@ final class ShelfFeature: Feature {
         emit()
     }
 
-    /// Forgets what left the shelf before then, and deletes it only if we made it and it is still in our folder.
+    /// Forgets what left the shelf before then, and puts it in the Trash if we made it and it is still in our folder.
     private func purge(before: Date) {
         let old = items.filter { $0.removed.map { $0 <= before } ?? false }
         if old.isEmpty { return }
         for item in old {
             if item.made, let url = Self.look(item)?.url, url.standardizedFileURL.path.hasPrefix(Self.home.standardizedFileURL.path + "/") {
-                try? FileManager.default.removeItem(at: url)
+                try? FileManager.default.trashItem(at: url, resultingItemURL: nil)   // it may have been edited since: this is the only copy
                 rmdir(url.deletingLastPathComponent().path)   // only succeeds when empty
             }
             forget(item.id)

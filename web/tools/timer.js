@@ -21,7 +21,6 @@ const row=(at,name)=>{const n=document.createElement('div');n.className='hd-row'
 Native.on('clock.fired',({kind,name,at})=>{
  if(kind==='timer'){const t=get('timer');if(!t.running||t.end>at+500)return;// an old message, repeated after a reload
   patch('timer',{running:false,left:0,end:0});if(ringing?.kind==='alarm')return}// the alarm goes on
- else if(!Native.settled()&&Date.now()-at>6e4)return;
  quiet();ringing={kind,name};Notch.set('ringing',kind);bell=setTimeout(over,kind==='alarm'?6e4:15e3,quiet);
  if(kind==='alarm'){const d=new Date(at),m=d.getHours()*60+d.getMinutes();pickAt=m;
   if(!Notch.isOpen()){const show=()=>Notch.hud(row(m,name));show();again=setInterval(show,5000)}}
