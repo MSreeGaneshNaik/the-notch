@@ -534,7 +534,7 @@ finished() {   # a quiet line for the list, number $1: title, detail, seconds
 
 # Two at once get in each other's way: the first to finish stops the other's self-test.
 alone() {
-  local lock="${TMPDIR:-/tmp}/the-notch-install-$(id -u)" other
+  local lock other; lock="${TMPDIR:-/tmp}/the-notch-install-$(id -u)"
   if ! mkdir "$lock" 2>/dev/null; then
     [ -s "$lock/pid" ] || sleep 1                     # it may have started this very moment
     other="$(cat "$lock/pid" 2>/dev/null || true)"    # one that was killed leaves its folder behind
