@@ -78,12 +78,15 @@ final class BluetoothFeature: NSObject, Feature, CBCentralManagerDelegate {
         MainActor.assumeIsolated { watch(); settle() }
     }
 
-    @objc private func deviceConnected(_ note: IOBluetoothUserNotification, device: IOBluetoothDevice) { settle() }
+    // IOBluetooth calls these on a queue of its own (seen on macOS 27), where touching the page ends the app. `nonisolated` makes the compiler insist on the hop.
+    @objc nonisolated private func deviceConnected(_ note: IOBluetoothUserNotification, device: IOBluetoothDevice) { Task { @MainActor in settle() } }
 
-    @objc private func deviceDisconnected(_ note: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        note.unregister()
-        if let id = Self.address(device.addressString) { disconnectNotes[id] = nil }
-        settle()
+    @objc nonisolated private func deviceDisconnected(_ note: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        let id = Self.address(device.addressString)
+        Task { @MainActor in
+            if let id { disconnectNotes.removeValue(forKey: id)?.unregister() }
+            settle()
+        }
     }
 
     /// Now and again shortly after: names, links and batteries trickle in once a device connects.
