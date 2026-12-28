@@ -118,8 +118,8 @@ megabytes() {
 demo() {
   step "Checking this Mac" "It needs macOS 14 and Apple silicon"; sleep 0.4; ok "macOS 15.5, Apple M3"
   step "Checking the version" "This Mac's against the newest one"; sleep 0.6
-  if [ "$1" = current ]; then ok "You have the newest, 1.1.1"; compare current 1.1.1 1.1.1; emit finish current "$SPAN"; return; fi
-  if [ "$1" = update ]; then ok "1.1.0 here, 1.1.1 is out"; compare updated 1.1.0 1.1.1; else ok "1.1.1"; compare installed "" 1.1.1; fi
+  if [ "$1" = current ]; then ok "You have the newest, 1.1.2"; compare current 1.1.2 1.1.2; emit finish current "$SPAN"; return; fi
+  if [ "$1" = update ]; then ok "1.1.1 here, 1.1.2 is out"; compare updated 1.1.1 1.1.2; else ok "1.1.2"; compare installed "" 1.1.2; fi
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"; sleep 0.4; ok "Swift version 6.1"
   step "Downloading the source" "Into a folder that is deleted after"
   local i; for i in 0.2 0.5 0.7 1.0 1.2 1.5 1.7; do sleep 0.25; emit tell "$i MB has arrived"; done; ok "1.7 MB from GitHub"
@@ -142,8 +142,8 @@ uninstall() {
   set -- "$APP" "$HOME/Library/Application Support/The Notch" "$HOME/Library/Preferences/$ID.plist" \
     "$HOME/Library/Caches/$ID" "$HOME/Library/WebKit/$ID" "$HOME/Library/HTTPStorages/$ID"
   printf '\nThis removes The Notch, its settings and anything it saved:\n\n'
-  local f found=0
-  for f; do if [ -e "$f" ]; then found=1; printf '  %s\n' "$f"; fi; done
+  local f found=0 rule; rule="/private/etc/sudoers.d/the-notch-$(id -u)"
+  for f in "$@" "$rule"; do if [ -e "$f" ]; then found=1; printf '  %s\n' "$f"; fi; done
   if [ "$found" = 0 ]; then printf '  Nothing found, it is already gone.\n\n'; return; fi
   printf '\nRemove it? [y/N] '
   local answer=""
@@ -151,7 +151,6 @@ uninstall() {
   case "$answer" in y|Y|yes|Yes|YES) ;; *) printf 'Kept. Nothing was removed.\n'; return ;; esac
   pkill -x TheNotch || true
   sleep 0.5
-  local rule; rule="/private/etc/sudoers.d/the-notch-$(id -u)"
   if [ -e "$rule" ]; then    # its own rule lets it switch the lid back and then remove itself
     sudo -n /usr/bin/pmset -a disablesleep 0 && sudo -n /bin/rm -f "$rule" \
       || printf 'One file is left. Remove it with: sudo rm %s\n' "$rule"

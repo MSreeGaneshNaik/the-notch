@@ -20,6 +20,14 @@ enum SelfTest {
             for name in got["calls"] as? [String] ?? [] where !bridge.commands.contains(name) { problems.append("the page calls \(name), which nothing handles") }
         } catch { problems.append("page: \(error)") }
         if UserDefaults.standard.dictionary(forKey: "page") as NSDictionary? != saved { problems.append("the self-test changed what the person has saved") }
+        // A reloaded page must start from what was saved last, not from what it was given at launch.
+        if let web = bridge.web, let window = web.navigationDelegate as? NotchWindow {
+            for value in ["1", "2"] { window.giveSaved(["selftest": value]) }
+            web.reload()
+            try? await Task.sleep(for: .seconds(2))
+            let got = try? await web.callAsyncJavaScript("return Native.load('selftest')", arguments: [:], contentWorld: .page) as? Int
+            if got != 2 { problems.append("a reloaded page gets old data") }
+        } else { problems.append("no window to reload") }
         for p in problems { print("✗ \(p)") }
         print(problems.isEmpty ? "✓ \(features.count) features and every tool passed" : "\(problems.count) problems")
         fflush(stdout)

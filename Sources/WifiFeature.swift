@@ -190,6 +190,7 @@ final class WifiFeature: NSObject, Feature, CWEventDelegate {
             do { try wifi.associate(to: network, password: open ? nil : password); return 0 } catch { return (error as NSError).code }
         }
         if code != 0 { throw BridgeError(Self.reason(code, id, typed: !open)) }
+        needsPassword.remove(id)
     }
 
     /// CWErr codes in plain words.

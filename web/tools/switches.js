@@ -27,10 +27,8 @@ Native.on('wifi',w=>set('networks',w.networks||[]));Native.on('bluetooth',b=>set
 Notch.network=()=>get('networks').find(n=>n.used);
 Notch.connectedCount=()=>get('devices').filter(d=>d.connected).length;
 
-const kinds={headphones:'M4 15v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z',speaker:'M7 3h10v18H7zM12 17a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M12 7.500h.01',
- car:'M5 11l1.700-5h10.600L19 11M3.500 11h17v6h-17zM6 17v2.500M18 17v2.500M7 14h.01M17 14h.01',soundbar:'M2.500 9h19v6.500h-19zM6.500 12.250h.01M10 12.250h7.500',
- earbuds:'M6.500 5a3.500 3.500 0 1 0 0 7H8v6.500a1.500 1.500 0 0 0 3 0V9a4 4 0 0 0-4.500-4zM17.500 5a3.500 3.500 0 1 1 0 7H16v6.500a1.500 1.500 0 0 1-3 0V9a4 4 0 0 1 4.500-4z',
- mouse:'M12 3a5.500 5.500 0 0 1 5.500 5.500v7a5.500 5.500 0 0 1-11 0v-7A5.500 5.500 0 0 1 12 3zM12 7v3',keyboard:'M3 7h18v10H3zM6.500 10.500h.01M10 10.500h.01M14 10.500h.01M17.500 10.500h.01M8 14h8',trackpad:'M4 5h16v14H4zM4 14.500h16M12 14.500V19',
+// sound devices have their icons in volume.js
+const kinds={mouse:'M12 3a5.500 5.500 0 0 1 5.500 5.500v7a5.500 5.500 0 0 1-11 0v-7A5.500 5.500 0 0 1 12 3zM12 7v3',keyboard:'M3 7h18v10H3zM6.500 10.500h.01M10 10.500h.01M14 10.500h.01M17.500 10.500h.01M8 14h8',trackpad:'M4 5h16v14H4zM4 14.500h16M12 14.500V19',
  phone:'M7.500 3h9v18h-9zM11 18h2',gamepad:'M7.500 8h9a5 5 0 0 1 4.800 6.200c-.6 2.600-3.400 3.300-5 1.300L15.300 14H8.700l-1 1.500c-1.600 2-4.400 1.300-5-1.300A5 5 0 0 1 7.500 8zM8 10v2.500M6.750 11.250h2.500M16 11.250h.01',other:'M7 7.500l10 9L12 21.500v-19l5 5L7 16.500'};
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),smooth='cubic-bezier(.22,1,.36,1)',pop='cubic-bezier(.3,1.5,.5,1)';
 const move=(e,frames,duration,o)=>e.animate(frames,{easing:smooth,fill:'backwards',...o,duration:calm.matches?1:duration,delay:calm.matches?0:o?.delay||0});
@@ -83,7 +81,7 @@ const mountBluetooth=(el,tiles,opener,sub)=>{
  const charge=({battery:b={}})=>{const all=[b.main??null,b.left??null,b.right??null].filter(x=>x!==null);return all.length?Math.round(Math.min(...all)):null};
 
  const card=d=>{let c=cards.get(d.id);if(c)return c;
-  c=node('card up',`<button class="src"><i class="wave"></i><i class="wave"></i><i class="drop"></i>${svg(kinds[d.kind]||kinds.other)}</button><div class="name"><b></b><span class="dim"><span></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span></div><span class="juice" role="img"><i><i></i></i></span><span class="num"></span><button class="cut-off">${svg('M6 6l12 12M18 6L6 18')}</button>`);
+  c=node('card up',`<button class="src"><i class="wave"></i><i class="wave"></i><i class="drop"></i>${svg(kinds[d.kind]||Notch.outputIcon(d.kind))}</button><div class="name"><b></b><span class="dim"><span></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span></div><span class="juice" role="img"><i><i></i></i></span><span class="num"></span><button class="cut-off">${svg('M6 6l12 12M18 6L6 18')}</button>`);
   const q=s=>c.querySelector(s);c.setAttribute('role','group');c.setAttribute('aria-label',d.name);put(q('b'),d.name);
   c.src=q('.src');c.drop=q('.drop');c.state=q('.dim span');c.num=q('.num');c.juice=q('.juice');c.off=q('.cut-off');c.src.setAttribute('aria-label','Play on '+d.name);c.off.setAttribute('aria-label','Disconnect '+d.name);
   c.src.onclick=()=>{const o=sink(d);if(o)set('output',o.id)};

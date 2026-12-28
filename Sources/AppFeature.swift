@@ -46,10 +46,6 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
             if !self.bridge.dryRun { NSWorkspace.shared.open(url) }
             return nil
         }
-        bridge.handle("app.haptic") { _ in
-            NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
-            return nil
-        }
         bridge.handle("app.copy") { [unowned self] a in
             guard !self.bridge.dryRun, let text = a.string("text") else { return nil }
             NSPasteboard.general.clearContents()
@@ -104,7 +100,7 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
                 "notifications": notifications,
                 "admin": Admin.allowed ? "ok" : "ask",
             ],
-            "update": newer.map { ["version": String($0.prefix(7))] as Any } ?? NSNull(),
+            "update": newer.map { ["version": $0] as Any } ?? NSNull(),
         ])
     }
 
@@ -177,36 +173,31 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
 
     // MARK: Updates
 
-    /// The newest commit, when it is not the one this copy was built from.
+    /// The newest version, when it is above this one. Not the newest commit: a change to the README is no update.
     private var newer: String? {
-        guard let latest = UserDefaults.standard.string(forKey: "latestCommit"), Self.differs(commit, latest) else { return nil }
+        guard let latest = UserDefaults.standard.string(forKey: "latestVersion"), Self.above(latest, version) else { return nil }
         return latest
     }
-
-    /// Copies built by hand ('unknown', '-dirty') are never offered an update.
-    private static func differs(_ mine: String, _ latest: String) -> Bool {
-        isCommit(mine) && !latest.hasPrefix(mine)
-    }
-    private static func isCommit(_ s: String) -> Bool { (7...40).contains(s.count) && s.allSatisfy { "0123456789abcdef".contains($0) } }
+    private static func above(_ a: String, _ b: String) -> Bool { a.compare(b, options: .numeric) == .orderedDescending }
 
     private func dailyCheck() {
         let last = UserDefaults.standard.double(forKey: "updateCheckedAt")
-        guard !bridge.dryRun, Self.isCommit(commit), Date().timeIntervalSince1970 - last > Self.day else { return }
+        guard !bridge.dryRun, Date().timeIntervalSince1970 - last > Self.day else { return }
         Task { try? await checkUpdate() }
     }
 
     private func checkUpdate() async throws {
         guard !bridge.dryRun else { return }
-        guard Self.isCommit(commit) else { throw BridgeError("This copy was built by hand. No updates.") }
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/MSreeGaneshNaik/the-notch/commits/main")!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-        request.setValue("application/vnd.github.sha", forHTTPHeaderField: "Accept")
+        let request = URLRequest(url: URL(string: "https://raw.githubusercontent.com/MSreeGaneshNaik/the-notch/main/Resources/Info.plist")!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         guard let (data, reply) = try? await URLSession.shared.data(for: request) else { throw BridgeError("Could not reach GitHub.") }
+        guard (reply as? HTTPURLResponse)?.statusCode == 200, let latest = Self.version(in: data) else { throw BridgeError("GitHub did not answer.") }
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "updateCheckedAt")
-        guard (reply as? HTTPURLResponse)?.statusCode == 200 else { throw BridgeError("GitHub did not answer.") }
-        let latest = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard latest.count == 40, Self.isCommit(latest) else { throw BridgeError("GitHub did not answer.") }
-        UserDefaults.standard.set(latest, forKey: "latestCommit")
+        UserDefaults.standard.set(latest, forKey: "latestVersion")
         await refresh()
+    }
+    private static func version(in plist: Data) -> String? {
+        let info = try? PropertyListSerialization.propertyList(from: plist, format: nil) as? [String: Any]
+        return info?["CFBundleShortVersionString"] as? String
     }
 
     /// Opening a .command file starts Terminal without needing permission to control it.
@@ -282,9 +273,9 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
     }
 
     func check() -> [String] {
-        let sha = String(repeating: "a1", count: 20)
         var bad: [String] = []
-        if Self.differs("unknown", sha) || Self.differs("b2b2b2b-dirty", sha) || Self.differs("a1a1a1a", sha) || !Self.differs("b2b2b2b", sha) { bad.append("update check is wrong") }
+        let mine = try? Data(contentsOf: Bundle.main.bundleURL.appendingPathComponent("Contents/Info.plist"))
+        if !Self.above("1.10.0", "1.9.2") || Self.above("1.1.1", "1.1.1") || Self.above("1.0.9", "1.1") || mine.flatMap(Self.version) != version { bad.append("update check is wrong") }
         if Self.link("file:///etc/hosts") != nil || Self.link("javascript:1") != nil || Self.link("https://zoom.us/j/1") == nil { bad.append("link filter is wrong") }
         if Self.panes.values.contains(where: { URL(string: "x-apple.systempreferences:" + $0) == nil }) { bad.append("a settings address is wrong") }
         if Bundle.main.object(forInfoDictionaryKey: "NSAppleEventsUsageDescription") == nil { bad.append("Info.plist has no usage strings") }

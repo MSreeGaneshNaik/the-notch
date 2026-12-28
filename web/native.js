@@ -1,8 +1,8 @@
 // The page's side of the bridge to macOS (Sources/Bridge.swift). Loads first.
-//   await Native.call('audio.volume',{value:40})   runs a Mac command; rejects with a readable Error if it failed
+//   await Native.call('audio.output',{id})          runs a Mac command; rejects with a readable Error if it failed
 //   Native.on('audio',a=>...)                      whole snapshots from the Mac; fires at once if one has already arrived
 //   Native.load(key,fallback) / Native.save(key,v) small JSON values that survive a restart
-//   Native.send('audio.volume',{value})            like call, for streams of values (sliders): sends at most one at a time, always the newest
+//   Native.send('media.seek',{pos})                like call, for streams of values (sliders): sends at most one at a time, always the newest
 //   Native.settled()                               false while the first snapshots are arriving, so nothing pops up at launch
 const Native=(()=>{
 const port=window.webkit?.messageHandlers?.native,seen={},subs={},errors=[],used=new Set,saved={...window.__saved};

@@ -106,10 +106,7 @@ watch('battery',(v,o)=>{if(v.has===false)return;const level=Math.round(v.level);
  if(v.plugged&&!o.plugged)note('charging',1,...power(v),level+'%',{v:level});
  else if(v.plugged&&notes.charging){const[a,b]=power(v);put(notes.charging.b,a);put(notes.charging.sub,b)}// charging starts a moment after the plug goes in
  else if(!v.plugged&&(o.plugged?level<=20:[20,10,5].some(x=>level<=x&&o.level>x)))note('low',1,'Low battery','Plug in soon',level+'%',{v:level})});
-const glyphs={mac:'M5 6h14v10H5zM2.500 19h19',display:'M3 4.500h18v12H3zM12 16.500V20M8 20h8',headphones:'M4 15v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z',speaker:'M7 3h10v18H7zM12 17a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5M12 7.500h.01',
- car:'M5 11l1.700-5h10.600L19 11M3.500 11h17v6h-17zM6 17v2.500M18 17v2.500M7 14h.01M17 14h.01',soundbar:'M2.500 9h19v6.500h-19zM6.500 12.250h.01M10 12.250h7.500',
- earbuds:'M6.500 5a3.500 3.500 0 1 0 0 7H8v6.500a1.500 1.500 0 0 0 3 0V9a4 4 0 0 0-4.500-4zM17.500 5a3.500 3.500 0 1 1 0 7H16v6.500a1.500 1.500 0 0 1-3 0V9a4 4 0 0 1 4.500-4z'};
-const output=(o,sub)=>note('output',1,o.name,sub,'',{html:`<path d="${glyphs[o.kind]||glyphs.speaker}"/>`});
+const output=(o,sub)=>note('output',1,o.name,sub,'',{html:`<path d="${Notch.outputIcon(o.kind)}"/>`});
 // last, so that the new output's own level does not cover its name
 watch('output',()=>{switched=Date.now();queueMicrotask(()=>{const o=speaker();if(o)output(o,'Sound output')})});
 const near=()=>{const n=Notch.network?.();return n?n.name||'Connected':'Looking for networks'};

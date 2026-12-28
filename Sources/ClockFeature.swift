@@ -5,6 +5,8 @@ import UserNotifications
 /// this side keeps the deadline, because WebKit slows a hidden page down.
 @MainActor
 final class ClockFeature: Feature {
+    /// What came due while the Mac slept or was off still rings, but not after this many seconds.
+    private static let late = 3600.0
     private struct Alarm { let at: Int, name: String }
     private let bridge: Bridge
     private var started = false
@@ -74,14 +76,15 @@ final class ClockFeature: Feature {
             bridge.emit("clock.fired", ["kind": "timer", "name": t.mode, "at": t.end], force: true)
             if t.end != rung {   // the same end again means the page missed the event, not that time is up twice
                 rung = t.end
-                ring(8)
-                notify("\(t.mode) finished", "Time’s up")
+                if now.timeIntervalSince1970 - t.end / 1000 < Self.late {
+                    ring(8)
+                    notify("\(t.mode) finished", "Time’s up")
+                }
             }
         }
         for (alarm, date) in due where date <= now {
             served = max(served, date)
-            // An alarm slept through still rings on wake, but not hours later.
-            guard now.timeIntervalSince(date) < 3600 else { continue }
+            guard now.timeIntervalSince(date) < Self.late else { continue }
             bridge.emit("clock.fired", ["kind": "alarm", "name": alarm.name, "at": date.timeIntervalSince1970 * 1000], force: true)
             ring(33)
             notify(alarm.name, String(format: "%02d:%02d", alarm.at / 60, alarm.at % 60))

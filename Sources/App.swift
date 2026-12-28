@@ -19,6 +19,9 @@ enum Main {
     }
 }
 
+/// Signals arrive on any thread, so this belongs to no actor.
+private func doNothing(_: Int32) {}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     enum Mode { case normal, selfTest, shots(URL) }
@@ -26,11 +29,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let bridge = Bridge()
     private(set) var features: [Feature] = []
     private var window: NotchWindow?
+    private let terminated = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 
     func applicationDidFinishLaunching(_ note: Notification) {
         if case .normal = mode, let id = Bundle.main.bundleIdentifier {
             // Opening the app twice keeps the newest copy.
             for other in NSRunningApplication.runningApplications(withBundleIdentifier: id) where other != .current { other.terminate() }
+        }
+        if case .normal = mode {
+            // The installer stops the app with SIGTERM, which AppKit does not take as quitting. A handler, not SIG_IGN: child processes would inherit that.
+            signal(SIGTERM, doNothing)
+            terminated.setEventHandler { NSApp.terminate(nil) }
+            terminated.resume()
         }
         if case .selfTest = mode { bridge.dryRun = true }
         if case .shots = mode { bridge.dryRun = true }

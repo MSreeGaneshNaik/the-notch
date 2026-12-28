@@ -6,8 +6,8 @@ let m={status:'ok',app:'Chrome',bundle:'com.google.Chrome',isBrowser:true,playin
 const media=o=>Native.receive('media',m={...m,...o}),tabs=(status,tabs=[])=>Native.receive('tabs',{status,tabs});
 const here=()=>m.playing?m.pos+(Date.now()-m.at)/1000*m.rate:m.pos,play=on=>media({pos:here(),at:Date.now(),playing:on});
 Mock.start(()=>{media({at:Date.now()});tabs('ok',list)});
-Mock.handle('media.toggle',()=>play(!m.playing));Mock.handle('media.play',()=>play(true));Mock.handle('media.pause',()=>play(false));
-Mock.handle('media.seek',a=>media({pos:a.pos,at:Date.now()}));Mock.handle('media.skip',a=>media({pos:here()+a.by,at:Date.now()}));
+Mock.handle('media.play',()=>play(true));Mock.handle('media.pause',()=>play(false));
+Mock.handle('media.seek',a=>media({pos:a.pos,at:Date.now()}));
 Mock.handle('media.show',()=>null);Mock.handle('media.tabs',()=>tabs('ok',list));
 Mock.handle('media.tab',a=>{const t=list.find(t=>t.id===a.id);media({title:t.title,art:t.thumb,url:t.url,videoId:t.videoId,pos:0,at:Date.now()})});
 const quiet=status=>{m={status,playing:false};Native.receive('media',m)};

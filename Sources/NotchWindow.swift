@@ -89,9 +89,6 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
         config.mediaTypesRequiringUserActionForPlayback = []
         config.suppressesIncrementalRendering = true
         Self.unlockFrameRate(config.preferences)
-        let saved = UserDefaults.standard.dictionary(forKey: "page") ?? [:]
-        let json = (try? JSONSerialization.data(withJSONObject: bridge.dryRun ? [:] : saved)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-        config.userContentController.addUserScript(WKUserScript(source: "window.__saved=\(json);window.__dry=\(bridge.dryRun);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "native")
         web = NotchWebView(frame: NSRect(origin: .zero, size: Self.size), configuration: config)
         web.setValue(false, forKey: "drawsBackground")
@@ -131,13 +128,24 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
     func load() {
         place()
         panel.orderFrontRegardless()
+        giveSaved()
         web.load(URLRequest(url: URL(string: "notch://app/index.html")!))
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { place(force: true) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         Task { _ = await bridge.run("window.open", ["open": false]) }   // the new page starts closed
+        giveSaved()
         webView.reload()
+    }
+
+    /// Hands the page what is saved right now. Again before every reload: older data would be saved over the newer.
+    func giveSaved(_ probe: [String: Any] = [:]) {
+        let saved = bridge.dryRun ? probe : UserDefaults.standard.dictionary(forKey: "page") ?? [:]
+        let json = (try? JSONSerialization.data(withJSONObject: saved)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        let scripts = web.configuration.userContentController
+        scripts.removeAllUserScripts()
+        scripts.addUserScript(WKUserScript(source: "window.__saved=\(json);window.__dry=\(bridge.dryRun);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         action.request.url?.scheme == "notch" ? .allow : .cancel
