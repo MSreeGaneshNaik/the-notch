@@ -1,4 +1,4 @@
-{ // Real readings: Sources/StatsFeature.swift sends one sample a second while this tab is on screen.
+{ // Real readings: Sources/StatsFeature.swift sends one sample a second while this tab is on screen, and the past half minute when it opens.
 const N=30,LEN=N+4,calm=matchMedia('(prefers-reduced-motion:reduce)'); // seconds on screen, plus one spare each side for slopes, one sliding in
 const read=[['CPU','cpu'],['GPU','gpu'],['RAM','ram']].map(([name,key])=>({name,key,S:Array(LEN).fill(null)})); // null: not measured
 let cur=0,S=[...read[0].S],now=null,came=0; // S is what is drawn: it flows from one reading to the next. now: the newest sample
@@ -38,12 +38,12 @@ Notch.tool({id:'stats',name:'System',icon:'M2.5 12h4l3-8 5 16 3-8h4',mount(el,ct
   hand.style.transform=`rotate(${turn*2.7-135}deg)`;trail.style.opacity=Math.max(0,Math.min(1,turn/40));
   lit.forEach((t,i)=>{const on=turn>=i*100/T;if(t.on!==on)t.classList.toggle('on',t.on=on)});
   if(W){cv.style.transform=`translateX(${-p*W/N}px)`;tip.style.transform=`translateY(${y(v)}px)`}};
- const blow=dt=>{for(const n of nets){n.v+=((now?8+14*Math.log2(1+now[n.key]):0)-n.v)*Math.min(1,dt*3);n.at=(n.at+n.v*dt)%10;n.art.style.transform=`translateY(${n.dir*n.at}px)`}};
+ const blow=dt=>{for(const n of nets){n.v+=((now?.[n.key]==null?0:8+14*Math.log2(1+now[n.key]))-n.v)*Math.min(1,dt*3);n.at=(n.at+n.v*dt)%10;n.art.style.transform=`translateY(${n.dir*n.at}px)`}};
  const blend=()=>{const e=1-(1-mix)**3;S=read[cur].S.map((v,i)=>mix===1||v==null||from[i]==null?v:from[i]+(v-from[i])*e)};
  const fill=r=>{r.bar.style.opacity=+!!r.p;r.bar.style.transform=`translateX(${(Math.min(1,r.load/40)-1)*100}%)`;r.pct.textContent=!r.p?'':r.load<.5?'<1%':Math.round(r.load)+'%'};
  const render=()=>{const m=now?.mem,none=newest()==null,n=read[cur].name,by=cur===2?'ram':'cpu';
   el.classList.toggle('wait',none);q('.plot .dim').textContent=!now?'Measuring':none?`This Mac does not report its ${n} use`:`${n}, last ${N} s`;
-  nets.forEach(n=>{const v=now?.[n.key];n.b.textContent=!now?'–':v<.9995?Math.round(v*1000)+' KB/s':gb(v)+' MB/s'});
+  nets.forEach(n=>{const v=now?.[n.key];n.b.textContent=v==null?'–':v<.9995?Math.round(v*1000)+' KB/s':gb(v)+' MB/s'});
   used.textContent=m?`${gb(m.apps+m.system)} of ${+m.total.toFixed(1)} GB`:'–';
   const at=m?Math.round(m.apps/m.total*CELLS):0,end=m?Math.round((m.apps+m.system)/m.total*CELLS):0;cells.forEach((c,i)=>{const k=i<at?'a':i<end?'s':'';if(c.className!==k)c.className=k});
   [['Apps',m?.apps],['System',m?.system],['Free',m&&Math.max(0,m.total-m.apps-m.system)]].forEach(([t,v],i)=>key[i].textContent=`${t} ${m?gb(v):'–'}`);
@@ -64,9 +64,10 @@ Notch.tool({id:'stats',name:'System',icon:'M2.5 12h4l3-8 5 16 3-8h4',mount(el,ct
  Native.on('stats',v=>{if(!ctx.visible())return;now=v;came=performance.now();
   for(const r of read){r.S.push(v[r.key]??r.S.at(-1));r.S.shift()}if(mix<1){from.push(from.at(-1));from.shift()}
   p=calm.matches?1:Math.max(-1,p-1);rate=Math.max(.2,.9-p);blend();trace();render();paint(0)});
- // The Mac measures only while this tab is on screen. After a break the old curve no longer says "the last 30 s", so it starts again.
- const look=()=>{const on=ctx.visible();if(on===watch)return;watch=on;Native.send('stats.watch',{on});
-  if(on&&now&&performance.now()-came>5000){now=null;p=0;mix=1;for(const r of read)r.S.fill(null);blend();trace();render();paint(0)}};
+ // The Mac goes on measuring while this tab is off screen and hands over what was missed, so the graph is full from the first frame.
+ const look=async()=>{const on=ctx.visible();if(on===watch)return;watch=on;const past=await Native.call('stats.watch',{on}).catch(()=>null)||[];
+  if(!on||!watch||!past.length&&performance.now()-came<5000)return;
+  now=past.at(-1)||null;p=now?1:0;mix=1;for(const r of read)r.S=[...Array(LEN).fill(null),...past.map(s=>s[r.key]??null)].slice(-LEN);blend();trace();render();paint(0)};
  Notch.on('tab',look);Notch.on('open',look);
  ctx.frame((t,dt)=>{if(t-seen>800)turn=vel=level=0;seen=t; // coming back to the tab sweeps the needle up from zero
   if(calm.matches)return;

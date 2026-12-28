@@ -93,7 +93,7 @@ While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd
 | **File shelf** | Drop files on the notch, drag them out somewhere else later, or send them with AirDrop |
 | **Calendar** | The month and your events. Add and delete them, and join a video call from its event |
 | **To-dos** | A list and a quick note kept on this Mac, or your default list in Apple Reminders |
-| **System** | Processor, graphics, memory, network, and the apps using the most |
+| **System** | Processor, graphics, memory, network, and the apps using the most. Processor, graphics and memory are read once a second all the time, so the graph already shows the last half minute when you open it. Hide System in Settings and this stops |
 | **Weather** | Now, the coming hours and the coming days, for where you are and for cities you add |
 | **Colour picker** | Mix a colour or pick one off the screen, then copy it as HEX, RGB or HSL |
 | **Calculator** | Type a sum, or a unit pair such as `5 km in miles` |
