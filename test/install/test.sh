@@ -22,11 +22,11 @@ stub mdfind <<<'find "$HOME" "$FAKE/Applications" -name "*.app"'
 stub iconutil <<<'touch "$5"'
 for c in sips codesign tccutil pkill; do stub $c <<<'exit 0'; done
 stub pgrep <<<'exit 1'
-stub open <<<'echo "$1" >>"$OPENED"'
+stub open <<<'[ ! -e "$FAKE/shy" ] || { rm "$FAKE/shy"; exit 1; }; echo "$1" >>"$OPENED"'
 stub curl <<'STUB'
 case "$*" in
   *api.github*) echo $SHA ;; *Info.plist) cat "$FAKE/the-notch-x/Resources/Info.plist" ;;
-  *) [ "${NET:-1}" = 1 ] || exit 6; tar -czf "${@: -1}" -C "$FAKE" the-notch-x ;;
+  *) [ "${NET:-1}" = 1 ] || exit 6; sleep "${LAG:-0}"; tar -czf "${@: -1}" -C "$FAKE" the-notch-x ;;
 esac
 STUB
 release() { sed -i "/CFBundleShortVersionString/{n;s/<string>.*</<string>$1</}" "$t/the-notch-x/Resources/Info.plist"; }
@@ -67,6 +67,11 @@ run; is "updates" "The Notch is updated"; is "same version, other build" "You ha
 SHA=4444444444444444444444444444444444444444; release 1.2.0; run; is "compares versions" "You have 1.0.0, newest is 1.2.0"; is "sums it up" "1.0.0 to 1.2.0"
 [[ "$(stamp)" = "$SHA" && "$(ls "$t/Applications")" = "The Notch.app" ]]
 NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty cols 80 rows 24; exec $B $t/install.sh" /dev/null >"$t/out"; is "the show runs the real work" "The Notch is updated"
+LAG=1 TEST=1 NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty cols 80 rows 24; exec $B $t/install.sh" /dev/null >"$t/out" && exit 1; is "a stop shows the log" "The end of the log"
+if grep -q "No such file" "$t/out"; then echo "✗ noise in the log"; exit 1; fi
+echo "✓ a slow download leaves no noise in it"
+grep -q "Stopped: The self-test failed" "$HOME/Library/Logs/The Notch install.log"; echo "✓ and keeps it with the reason"
+touch "$t/shy"; NOTCH_FORCE=1 run; is "a Mac that opens it on the second try is fine" "The Notch is updated"
 mkdir -p "$HOME/Library/Application Support/The Notch" "$HOME/Downloads" "$HOME/.Trash"
 cp -R "$APP" "$HOME/Downloads/The Notch 2.app"; cp -R "$APP" "$HOME/.Trash/The Notch.app"
 cp -R "$APP" "$HOME/Downloads/Other.app"; sed -i 's/com.jericho.thenotch/com.example.other/' "$HOME/Downloads/Other.app/Contents/Info.plist"

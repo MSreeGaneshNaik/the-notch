@@ -11,6 +11,7 @@ REPO="MSreeGaneshNaik/the-notch"
 BRANCH="${NOTCH_BRANCH:-main}"
 ID="com.jericho.thenotch"
 APP="/Applications/The Notch.app"
+KEPT="$HOME/Library/Logs/The Notch install.log"    # why the last try stopped
 
 # ---------------------------------------------------------------- what the work says, and to whom
 # The work runs behind the show and reports in lines: step|title|why  done|detail|seconds  fail|message  finish|kind|version|note,
@@ -76,7 +77,7 @@ work() {
     compare current "$have" "$have"
     twins
     if [ -n "$EXTRA" ]; then pkill -x TheNotch || true; sleep 1; fi    # it may have been one of them that was running
-    pgrep -x TheNotch >/dev/null || open "$APP"
+    pgrep -x TheNotch >/dev/null || open "$APP" || emit tell "Open The Notch from Applications"
     emit finish current "$SPAN" "$EXTRA"; return
   fi
   new="$(curl -fsSL -m 20 "https://raw.githubusercontent.com/$REPO/${latest:-$BRANCH}/Resources/Info.plist" 2>/dev/null \
@@ -124,7 +125,7 @@ twins() {
   EXTRA=""; if [ "$n" != 0 ]; then EXTRA="Extra copies of the app removed: $n"; fi
 }
 megabytes() {
-  local n; n="$(wc -c <"$TMP/source" 2>/dev/null || echo 0)"
+  local n; n="$(wc -c 2>/dev/null <"$TMP/source" || echo 0)"    # in this order: the file is not there before the first byte
   printf '%d.%d MB' $((n / 1000000)) $((n / 100000 % 10))
 }
 
@@ -154,7 +155,7 @@ demo() {
 uninstall() {
   [ "$(uname -s)" = Darwin ] || die "The Notch is a Mac app. There is nothing to remove here."
   set -- "$APP" "$HOME/Library/Application Support/The Notch" "$HOME/Library/Preferences/$ID.plist" \
-    "$HOME/Library/Caches/$ID" "$HOME/Library/WebKit/$ID" "$HOME/Library/HTTPStorages/$ID"
+    "$HOME/Library/Caches/$ID" "$HOME/Library/WebKit/$ID" "$HOME/Library/HTTPStorages/$ID" "$KEPT"
   printf '\nThis removes The Notch, its settings and anything it saved:\n\n'
   local f found=0 rule; rule="/private/etc/sudoers.d/the-notch-$(id -u)"
   for f in "$@" "$rule"; do if [ -e "$f" ]; then found=1; printf '  %s\n' "$f"; fi; done
@@ -422,7 +423,7 @@ interrupted() {
 }
 
 show() {
-  local kind a b v title="" hold=0 weight target base=0 f=0 dw=0 dh=0 tw=16 th=5 swell=0 won="" problem="" no i
+  local kind a b v title="" hold=0 weight target base=0 f=0 dw=0 dh=0 tw=16 th=5 swell=0 won="" problem="" gone no i
   palette; layout
   SLOW=500; [ -z "${NOTCH_DEMO:-}" ] || SLOW=30
   P=0; F=0; SF=0; PHASE=0; SHAKE=0; TONE=0; SCENE=work; NAME=""; WHY=""; BADGE=""; RAIN=""; SINCE=$SECONDS; LISTED=()
@@ -451,6 +452,8 @@ show() {
     ((F % 4)) || PHASE=$(((PHASE + 1) % 16))
 
     if ((hold <= 0 && F > 10)) && [ "$SCENE" = work ]; then     # let every step be seen
+      # Looked up before reading: a worker that was gone by then has written its last line already.
+      gone=""; kill -0 "$WORKER" 2>/dev/null || gone=1
       if IFS='|' read -r kind a b v <&3; then
         case "$kind" in
           step) NAME="$a"; WHY="$b"; title="$a"; SINCE=$SECONDS; RAIN=""; case "$a" in Downloading*) RAIN=1 ;; esac; f=0; hold=8; swell=$((swell + 1)); dh=$((dh + 40))
@@ -462,7 +465,7 @@ show() {
                 [ "$swell" -lt 8 ] || WHY="It got as far as installing" ;;
           finish) card "$a" "$b" "$v"; won=1; base=1000; weight=0; hold=16; SCENE=full; f=0 ;;
         esac
-      elif ! kill -0 "$WORKER" 2>/dev/null && ! IFS='|' read -r kind a b v <&3; then
+      elif [ -n "$gone" ]; then
         problem="The installer stopped without saying why."; SCENE=fail; NAME="Stopped"; WHY="The details are below"; SF=0; TONE=1
       fi
     fi
@@ -486,14 +489,15 @@ show() {
 
   wait "$WORKER" 2>/dev/null || true
   WORKER=""
-  if [ -n "$won" ]; then echo; return 0; fi
+  if [ -n "$won" ]; then rm -f "$KEPT"; echo; return 0; fi
   tidy
-  printf '\n%s\n' "$BOLD$(fold -s -w $((COLS - 2)) <<<"Stopped: $problem")$N"
   if [ -s "$TMP/log" ]; then
     printf '\n%s\n\n' "${DIM}The end of the log:$N"
     tail -n 30 "$TMP/log"
-    printf '\n%b\n' "If this keeps happening, please share it at\ngithub.com/$REPO/issues"
+    mkdir -p "${KEPT%/*}" && { printf 'Stopped: %s\n\n' "$problem"; cat "$TMP/log"; } >"$KEPT" || true
+    printf '\n%b\n' "All of it is in ~${KEPT#"$HOME"}\nIf this keeps happening, please share it at\ngithub.com/$REPO/issues"
   fi
+  printf '\n%s\n' "$BOLD$(fold -s -w $((COLS - 2)) <<<"Stopped: $problem")$N"    # last, where people look
   echo
   return 1
 }
