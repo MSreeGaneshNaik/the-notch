@@ -8,12 +8,17 @@ final class AudioFeature: Feature {
     static private(set) weak var shared: AudioFeature?
 
     private struct Output { let device: AudioObjectID, id: String, name: String, kind: String, address: String? }
+    /// A connected Bluetooth sound device, whether or not macOS plays to it.
+    struct Linked: Equatable { let address: String, name: String, kind: String }
 
     private let bridge: Bridge
     private var outputs: [Output] = []
     private var current: AudioObjectID = 0
     private var heard: Set<String> = []                // listeners already added
     private var rescan = false, waiting = false
+    /// From the Bluetooth list. macOS takes away the output of AirPods that nobody wears, though they stay connected.
+    var linked: [Linked] = [] { didSet { if linked != oldValue { report() } } }
+    private var wanted: (id: String, until: Date)?     // picked before macOS could play to it
     /// Outputs with no mute of their own, silenced by level 0. Saved, because the silence outlives the app. Read as Double, which takes any saved number.
     private var mutedLevel: [String: Float] = (UserDefaults.standard.dictionary(forKey: "mutedLevel") as? [String: Double] ?? [:]).mapValues(Float.init) {
         didSet { if mutedLevel != oldValue, !bridge.dryRun { UserDefaults.standard.set(mutedLevel, forKey: "mutedLevel") } }
@@ -31,7 +36,10 @@ final class AudioFeature: Feature {
         Self.shared = self
         bridge.handle("audio.deviceVolume") { [unowned self] a in try setLevel(try find(a), try percent(a)); return nil }
         bridge.handle("audio.deviceMute") { [unowned self] a in try setMute(try find(a), a.bool("on")); return nil }
-        bridge.handle("audio.output") { [unowned self] a in try choose(try find(a)); return nil }
+        bridge.handle("audio.output") { [unowned self] a in
+            if let o = linked.first(where: { Self.uid($0) == a.string("id") }), !outputs.contains(where: { $0.id == Self.uid(o) }) { try await wake(o) } else { try choose(try find(a)) }
+            return nil
+        }
         bridge.handle("audio.mic") { [unowned self] a in try setMic(a.bool("on")); return nil }
     }
 
@@ -119,7 +127,20 @@ final class AudioFeature: Feature {
         }
     }
 
+    /// Moves the sound to a connected device as soon as macOS offers it.
+    private func wake(_ o: Linked) async throws {
+        if bridge.dryRun { return }
+        let id = Self.uid(o)
+        wanted = (id, Date().addingTimeInterval(60))
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(100))
+            if wanted?.id != id { return }   // it came, or something else was picked
+        }
+        throw BridgeError("\(o.name) is connected but not ready to play. Put it on or wake it, and the sound moves there.")
+    }
+
     private func choose(_ o: Output) throws {
+        wanted = nil
         guard write([Self.at(kAudioHardwarePropertyDefaultOutputDevice)], Self.system, o.device) else {
             throw BridgeError("The Mac could not switch to \(o.name).")
         }
@@ -171,9 +192,12 @@ final class AudioFeature: Feature {
                     "level": canSet ? Int((shown(o) * 100).rounded()) : 100, "muted": isMuted(o), "canSetLevel": canSet,
                     "canMute": canSet || muteKnob(o.device, Self.out) != nil] as [String: Any]
         }
+        let silent: [[String: Any]] = Self.silent(linked, outputs.map { ($0.name, $0.address) }).map {
+            ["id": Self.uid($0), "name": $0.name, "kind": $0.kind, "address": NSNull(), "level": 0, "muted": false, "canSetLevel": false, "canMute": false, "waiting": true]
+        }
         let playing = list.first { $0["id"] as? String == (try? now())?.id }
         bridge.emit("audio", ["volume": playing?["level"] ?? 0, "muted": playing?["muted"] ?? false, "output": playing?["id"] ?? "",
-                              "outputs": list, "mic": mic.map { micLive($0) } ?? false, "hasMic": mic != nil] as [String: Any])
+                              "outputs": list + silent, "mic": mic.map { micLive($0) } ?? false, "hasMic": mic != nil] as [String: Any])
     }
 
     private func scan() {
@@ -189,14 +213,16 @@ final class AudioFeature: Feature {
             }
             listen(device, Self.at(kAudioDevicePropertyDataSource, Self.out), rescans: true)
             listen(device, Self.at(kAudioDevicePropertyStreams, Self.out), rescans: true)
+            listen(device, Self.at(kAudioDevicePropertyDeviceCanBeDefaultDevice, Self.out), rescans: true)
+            listen(device, Self.at(kAudioDevicePropertyIsHidden), rescans: true)
             let transport = get(device, Self.at(kAudioDevicePropertyTransportType), UInt32(0)) ?? 0
             guard size(device, Self.at(kAudioDevicePropertyStreams, Self.out)) > 0,
                   let id = text(device, kAudioDevicePropertyDeviceUID), let name = text(device, kAudioObjectPropertyName) else { continue }
-            // a virtual cable swallows the sound, so it is listed only while it is the one in use
+            // the same list as in System Settings, virtual cables too
             if device != current {
                 let usable = get(device, Self.at(kAudioDevicePropertyDeviceCanBeDefaultDevice, Self.out), UInt32(1)) ?? 1
                 let hidden = get(device, Self.at(kAudioDevicePropertyIsHidden), UInt32(0)) ?? 0
-                if usable == 0 || hidden == 1 || transport == kAudioDeviceTransportTypeVirtual || transport == kAudioDeviceTransportTypeAutoAggregate { continue }
+                if usable == 0 || hidden == 1 || transport == kAudioDeviceTransportTypeAutoAggregate { continue }
             }
             let source = get(device, Self.at(kAudioDevicePropertyDataSource, Self.out), UInt32(0)) ?? 0
             let output = Output(device: device, id: id, name: name, kind: Self.kind(name, transport, source, id), address: Self.address(id, transport))
@@ -206,6 +232,17 @@ final class AudioFeature: Feature {
         outputs = builtIn + found
         // Turned up elsewhere while it or this app was away: what was remembered is old.
         for o in outputs where !had.contains(o.device) && mutedLevel[o.id] != nil && read(knobs(o.device, Self.out), o.device) > 0 { mutedLevel[o.id] = nil }
+        if let w = wanted {
+            if w.until < Date() { wanted = nil } else if let o = outputs.first(where: { $0.id == w.id }) { try? choose(o) }
+        }
+    }
+
+    /// The name CoreAudio gives the output of a Bluetooth device, so that a waiting one keeps its place when it comes.
+    nonisolated static func uid(_ o: Linked) -> String { o.address.uppercased().replacingOccurrences(of: ":", with: "-") + ":output" }
+    /// Connected, but not among the outputs. The low-energy half of some headphones has another address and the same name: the first of a name stays.
+    nonisolated static func silent(_ linked: [Linked], _ outputs: [(name: String, address: String?)]) -> [Linked] {
+        var names = Set<String>()
+        return linked.filter { l in !outputs.contains { $0.address == l.address || $0.address != nil && $0.name == l.name } && names.insert(l.name).inserted }
     }
 
     private nonisolated static func first(_ hints: [(String, String)], in name: String) -> String? {
@@ -251,6 +288,11 @@ final class AudioFeature: Feature {
         }
         if Self.address("AA-BB-CC-DD-EE-0F:output", bt) != "aa:bb:cc:dd:ee:0f" { wrong.append("Bluetooth address not read") }
         if Self.address("AA-BB-CC-DD-EE-0F:output", usb) != nil { wrong.append("address on a cable") }
+        let pods = Linked(address: "aa:bb:cc:dd:ee:0f", name: "Pods", kind: "earbuds")
+        if Self.uid(pods) != "AA-BB-CC-DD-EE-0F:output" { wrong.append("Bluetooth output name") }
+        if Self.silent([pods, Linked(address: "aa:bb:cc:dd:ee:20", name: "Pods", kind: "earbuds")], []) != [pods] { wrong.append("both halves of the headphones are listed") }
+        if Self.silent([pods], [("Pods", nil), ("Speakers", nil)]) != [pods] { wrong.append("connected headphones without an output are missing") }
+        if !Self.silent([pods], [("Renamed", pods.address)]).isEmpty || !Self.silent([pods], [("Pods", "aa:bb:cc:dd:ee:10")]).isEmpty { wrong.append("headphones listed twice") }
         return wrong
     }
 

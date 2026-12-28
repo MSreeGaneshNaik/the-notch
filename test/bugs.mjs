@@ -61,4 +61,12 @@ await ev(()=>Notch.open('home'));let n=await scans();await w(700);is(await scans
 await page('', "{let t=setInterval,c=clearInterval;window.ticking=new Set;window.setInterval=(f,ms,...a)=>{const i=t(f,ms,...a);if(String(f).includes('#status'))ticking.add(i);return i};window.clearInterval=i=>{ticking.delete(i);c(i)}}");
 const idle=await ev(()=>ticking.size);await open('home');const busy=await ev(()=>ticking.size);await ev(()=>Notch.close());is([busy-idle,await ev(()=>ticking.size)-idle],[1,0],'the clock ticks only while open');
 
+/* headphones that are connected, but that macOS does not play to yet */
+await page('volume');await ev(()=>{const m=__mock;window.__mock=(n,a)=>{calls.push(['picked '+n,a]);if(n==='audio.output'&&a.id==='pods')return Promise.reject(new Error('AirPods Pro is connected but not ready to play. Put it on or wake it, and the sound moves there.'));return m(n,a)};
+ const a=Native.last('audio');window.pods=waiting=>({...a,output:waiting?'mac':'pods',volume:waiting?a.volume:30,outputs:[a.outputs.find(o=>o.id==='mac'),{id:'pods',name:'AirPods Pro',kind:'earbuds',level:waiting?0:30,muted:false,canSetLevel:!waiting,canMute:!waiting,...waiting&&{waiting}}]});Native.receive('audio',pods(true))});await w(300);
+const pick=()=>ev(()=>[[...document.querySelectorAll('.t-volume .outs label')].map(l=>l.textContent+(l.className&&' '+l.className)),document.querySelector('.t-volume .outs :checked').value,Notch.get('volume')]);
+const vol=(await pick())[2];is((await pick())[0].includes('AirPods Pro waiting'),true,'connected headphones show before macOS plays to them');
+await p.click('.t-volume .outs label.waiting');await w(300);is([(await pick()).slice(1),await ev(()=>document.querySelector('.t-volume .note').textContent.includes('not ready'))],[['mac',vol],true],'picking them says why the sound stays');
+await ev(()=>Native.receive('audio',pods(false)));await w(900);is(await pick(),[['MacBook Pro Speakers','AirPods Pro'],'pods',30],'once ready, the sound is there');
+
 await end(bad);

@@ -20,6 +20,7 @@
 .t-volume .outs input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .t-volume .outs span{height:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.1;color:var(--dim);transition:color .2s}
 .t-volume .outs :checked+span{color:var(--on-hot)}.t-volume .outs .ic{transition:transform .5s var(--spring)}.t-volume .outs :checked+span .ic{transform:scale(1.18)}
+.t-volume .outs .waiting .ic{opacity:.5}
 .t-volume .outs label:has(:focus-visible){outline:2px solid var(--hot-text)}
 @media(max-width:600px){.t-volume{gap:0 10px}.t-volume .hero{align-content:center}.t-volume .outs span{font-size:13px;padding:0 11px}.t-volume .outs .ic{display:none}.t-volume .jelly-n{top:-2px;font-size:20px}}
 .t-volume .note{position:absolute;left:50%;right:0;top:-10px;margin:0;display:grid;gap:4px;text-align:right;color:var(--dim);pointer-events:none}
