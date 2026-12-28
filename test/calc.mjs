@@ -10,6 +10,7 @@ for(const[q,want]of Object.entries({
  '1/0':'Can’t divide by zero','0/0':'Can’t divide by zero','5/(2-2)':'Can’t divide by zero','0^-1':'Can’t divide by zero','(-8)^.5':'No real answer','9^999':'Too big to show',
  '1234567890123+1':'1,234,567,890,124','9007199254740990+1':'9,007,199,254,740,991','12345678901234567890':'1.2345679e19','1/3':'0.3333333333','0.333333333333333*3':'1','0.666666666666667*3':'2',
  '$1,234.50 + 1 =':'1,235.5','12,34,567+1':'1,234,568','1,234,567+1':'1,234,568',
+ '1,234×2':'2,468','0,125*8':'Not quite finished','1.234,567':'Not quite finished',
  '5+':'Not quite finished','1.2.3':'Not quite finished','5)':'Not quite finished','1,5':'Not quite finished','':'Not quite finished','5 km':'Try a unit pair, like 5 km in miles',
  '32 f in c':'0°C','72 f in c':'22.2222°C','-40 c to f':'-40°F','0 c in kelvin':'273.15 K','5 km in miles':'3.1069 miles','1.5 gb in mb':'1,500 mb','2+3 feet in inches':'60 inches','5 in in cm':'12.7 cm','1 kg in km':'Those units don’t match',
 }))assert.equal(run(q),want,q);

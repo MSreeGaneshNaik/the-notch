@@ -1,6 +1,7 @@
 /* Alarm, timer and stopwatch: drag a particle sun over a dotted sky and the digits re-form.
-   const d = createTimeDial(canvas, {mode: 'alarm'|'timer'|'stopwatch', value, dark, onChange: v => {}});
+   const d = createTimeDial(canvas, {mode: 'alarm'|'timer'|'stopwatch', value, dark, onChange: v => {}, busy: () => bool});
    value is minutes for alarm (0-1439) and timer (0-60), seconds for the stopwatch.
+   While busy() the sun must be dragged to change the value; otherwise a press anywhere moves it there.
    d.set(v)  d.theme(dark)  d.mode('timer', 25)  d.stop()   Size the canvas in CSS, 420 x 236 is the design size.
    Dragging works on the canvas itself; pair it with a visually hidden <input type="range"> for keyboard and VoiceOver.
    `density` scales the 92 000 grains (default 1). The springs run on the graphics chip, and dots are drawn at the display's own
@@ -9,7 +10,7 @@ const dialGlyphs = {};
 function createTimeDial(canvas, opt) {
   const W = 420, H = 236, GROUND = 196, WIDE = [54, 54, 26, 54, 54], calm = matchMedia('(prefers-reduced-motion: reduce)');
   let seed = 7; const rnd = () => ((seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 0x6D2B79F5 | 0) >>> 0) / 4294967296;
-  let mode = opt.mode || 'alarm', value = opt.value ?? 480, dark = opt.dark !== false, raf = 0, last = 0, quiet = 0, u = 0.5, su = 0.5, text = '', holding = false;
+  let mode = opt.mode || 'alarm', value = opt.value ?? 480, dark = opt.dark !== false, raf = 0, last = 0, quiet = 0, u = 0.5, su = 0.5, text = '', holding = false, from = null;
   const MAX = () => mode === 'alarm' ? 1435 : 60, SNAP = () => mode === 'alarm' ? 5 : 1;
 
   /* the sky: a squared-off arch from ground to ground */
@@ -33,8 +34,8 @@ function createTimeDial(canvas, opt) {
     for (let i = 0; i < n; i++) { const at = ink[rnd() * ink.length | 0], far = rnd() < .1 ? 5 * rnd() * rnd() : 0, a = rnd() * 6.283; out[i * 2] = (at % c.width + rnd()) / S - w / 2 + Math.cos(a) * far; out[i * 2 + 1] = ((at / c.width | 0) + rnd()) / S + Math.sin(a) * far; }
     return dialGlyphs[key] = out;
   }
-  // five characters fit: from 100 minutes on, hours and minutes
-  const label = () => { let v = mode === 'timer' ? Math.ceil(value * 60 - .001) : Math.floor(value + .001), pad = n => String(n).padStart(2, '0'); if (v >= 6000) v = Math.floor(v / 60); return pad(Math.floor(v / 60)) + ':' + pad(v % 60); };
+  // five characters fit: from 100 minutes on, hours and minutes, which stop at 99:59
+  const label = () => { let v = mode === 'timer' ? Math.ceil(value * 60 - .001) : Math.floor(value + .001), pad = n => String(n).padStart(2, '0'); if (v >= 6000) v = Math.min(5999, Math.floor(v / 60)); return pad(Math.floor(v / 60)) + ':' + pad(v % 60); };
   const kicks = new Float32Array(5);
   function write(s, kick) {
     let x = W / 2 - 121;
@@ -111,8 +112,10 @@ void main(){vec2 p=spot.xy;float a=0.,s=1.,h=hash(trait.z+.31);vec3 c=ink;ring=0
     set(Math.min(MAX(), Math.round(best * (mode === 'alarm' ? 1440 : 60) / SNAP()) * SNAP()), true);
   }
   canvas.style.touchAction = 'none';
-  canvas.addEventListener('pointerdown', e => { if (mode === 'stopwatch') return; holding = true; canvas.setPointerCapture(e.pointerId); drag(e); });
-  canvas.addEventListener('pointermove', e => { if (holding) drag(e); });
+  canvas.addEventListener('pointerdown', e => { if (mode === 'stopwatch') return; from = opt.busy?.() ? e : null;
+    if (from) { const b = canvas.getBoundingClientRect(), [x, y] = arc(su); if (Math.hypot((e.clientX - b.left) / b.width * W - x, (e.clientY - b.top) / b.height * H - y) > 36) return; }
+    holding = true; canvas.setPointerCapture(e.pointerId); if (from) wake(); else drag(e); });
+  canvas.addEventListener('pointermove', e => { if (!holding || from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) < 4) return; from = null; drag(e); }); // a shaky click is not a drag
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { holding = false; wake(); });
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { start(); settle(); });
   if (gl) start(); u = place(); write(label(), 0); settle();

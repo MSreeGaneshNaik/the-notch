@@ -2,6 +2,7 @@
 .t-switches .tile,.t-switches .look{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:22px;background:var(--bg);box-shadow:var(--up);font-weight:600;white-space:nowrap;text-align:center}
 .t-switches .tile{transition:transform .25s var(--smooth),color .2s}
 .t-switches .tile:active{transform:scale(.96)}
+.t-switches .tile:disabled{opacity:.55;pointer-events:none}
 .t-switches .flood{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden}
 .t-switches .flood i{position:absolute;left:50%;top:34%;width:240px;height:240px;margin:-120px;border-radius:50%;background:var(--coral);transform:scale(0);transition:transform .38s cubic-bezier(.5,0,.8,.4)}
 .t-switches .tile[aria-pressed=true] .flood i{transform:scale(1.15);transition:transform .6s var(--smooth)}

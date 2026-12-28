@@ -96,13 +96,17 @@ if [ "$MODE" = --check ]; then exit 0; fi
 if [ "$MODE" = --install ]; then
   step "Installing and opening" "Your settings stay as they are"
   # Beside the old one first: a failed copy (a full disk) leaves the old one working.
-  rm -rf "$DEST.new" "$DEST.old"
-  cp -R "$APP" "$DEST.new" || { rm -rf "$DEST.new"; die "Could not copy into /Applications. What you had is untouched. An administrator account may be needed."; }
+  # One that belongs to another account cannot be removed: step around it.
+  NEW="$DEST.new"; OLD="$DEST.old"
+  rm -rf "$NEW" "$OLD" 2>/dev/null || true
+  [ ! -e "$NEW" ] || NEW="$NEW.$$"
+  [ ! -e "$OLD" ] || OLD="$OLD.$$"
+  cp -R "$APP" "$NEW" || { rm -rf "$NEW"; die "Could not copy into /Applications. What you had is untouched. An administrator account may be needed."; }
   # Nothing may interrupt the swap, not even the old app going away when it was the one that started this update.
   trap '' INT TERM HUP PIPE
-  if [ -d "$DEST" ]; then mv "$DEST" "$DEST.old" || { rm -rf "$DEST.new"; die "Could not replace the app in /Applications. What you had is untouched."; }; fi
-  mv "$DEST.new" "$DEST" || { if [ -d "$DEST.old" ]; then mv "$DEST.old" "$DEST"; fi; die "Could not replace the app in /Applications."; }
-  rm -rf "$DEST.old" || true
+  if [ -d "$DEST" ]; then mv "$DEST" "$OLD" || { rm -rf "$NEW"; die "Could not replace the app in /Applications. What you had is untouched."; }; fi
+  mv "$NEW" "$DEST" || { if [ -d "$OLD" ]; then mv "$OLD" "$DEST"; fi; die "Could not replace the app in /Applications."; }
+  rm -rf "$OLD" || true
 else
   step "Opening it from ./build" "A trial run, nothing is installed"
   DEST="$PWD/$APP"

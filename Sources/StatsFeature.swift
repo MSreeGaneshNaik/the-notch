@@ -16,7 +16,7 @@ final class StatsFeature: Feature {
 
     // Forced, because a quiet Mac can give two equal samples and the graph still has to move on.
     func start() { sampler.onSample = { [weak self] s in if let self, running { bridge.emit("stats", s, force: true) } } }
-    func panel(open: Bool) { update() }
+    func panel(open: Bool) { if !open { watching = false }; update() }   // a page that crashed never said it stopped; an opening one asks again
     func stop() { sampler.stop() }
 
     private func update() {

@@ -5,7 +5,7 @@ const {svg,tools}=Notch,home=tools[0],fixed=['home','timer','battery','switches'
 const first=['volume','brightness','stats'];
 const begin=()=>Promise.all([Native.save('hidden',optional.map(t=>t.id).filter(id=>!first.includes(id))),Native.save('guide',true)]);
 if(!window.__dry&&!Object.keys(window.__saved||{}).length)begin();
-const stored=Native.load('hidden',[]);let off=Array.isArray(stored)?stored.filter(id=>optional.some(t=>t.id===id)):[],shown=false,view,draw=()=>{};
+const stored=Native.load('hidden',[]);let off=Array.isArray(stored)?stored.filter(id=>optional.some(t=>t.id===id)):[],shown=false,view,msg='',draw=()=>{};
 const gear=document.createElement('button');gear.className='gear';gear.setAttribute('aria-label','Settings');gear.setAttribute('aria-haspopup','true');
 gear.innerHTML=svg('M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM10.300 3.500h3.400l.6 2.500 1.700 1 2.500-.7 1.700 3-1.900 1.800v1.900l1.900 1.800-1.700 3-2.500-.7-1.700 1-.6 2.400h-3.400l-.6-2.400-1.700-1-2.500.7-1.700-3 1.900-1.800v-1.900L3.800 9.300l1.700-3 2.500.7 1.700-1z');
 document.querySelector('#panel header .mode').before(gear);
@@ -30,7 +30,7 @@ const build=()=>{view=document.createElement('div');view.className='st';view.set
   b.onclick=()=>{off=off.includes(t.id)?off.filter(x=>x!==t.id):[...off,t.id];b.setAttribute('aria-checked',!off.includes(t.id));Notch.hide(off);say();Native.save('hidden',off)};rows.append(b)}
  say();
  /* the app */
- const login=$('.login'),keys=$('.hwkeys'),news=$('.ver small'),up=$('.ver .btn'),trouble=$('.perm p span');let msg='',busy=false;
+ const login=$('.login'),keys=$('.hwkeys'),news=$('.ver small'),up=$('.ver .btn'),trouble=$('.perm p span');let busy=false;
  const lines=perms.map(([id,name,ask,pane=id])=>{const r=document.createElement('div'),b=document.createElement('button');r.innerHTML=`<span><b>${name}</b><small class="dim"></small></span>`;b.className='btn';r.append(b);$('.perm .rows').append(r);
   b.onclick=()=>{trouble.textContent='';const now=Native.last('app')?.permissions[id];(now==='ask'&&ask?Native.call(ask):id==='admin'?Native.call('system.disallow'):Native.call('app.settings',{pane})).catch(e=>trouble.textContent=e.message)};
   return now=>{r.querySelector('small').textContent=now==='ok'?'Allowed':now==='denied'?'Turned off':id==='admin'?'Password, once':id==='automation'?'Open Spotify first':'Not allowed yet';b.textContent=now==='ok'?id==='admin'?'Remove':'Change':'Allow';b.setAttribute('aria-label',`${b.textContent} ${name}`);b.classList.toggle('main',now==='denied')}});
@@ -70,14 +70,14 @@ const teach=()=>{Native.save('guide',false);const more=unasked().length>1,e=docu
  const b=e.querySelector('button');b.onclick=()=>{untaught();if(more){Native.save('welcomed',true);page(1)}else view.querySelector('.back').focus({preventScroll:true})};b.focus({preventScroll:true})};
 const untaught=()=>{view.querySelector('.teach')?.remove();view.classList.remove('wave')};
 const show=()=>{const learn=Native.load('guide');if(!view)build();shown=true;home.el.classList.add('set');for(const c of home.el.children)c.inert=c!==view;Notch.title('Settings');gear.classList.add('gone');gear.inert=true;view.querySelector('.back').focus({preventScroll:true});if(learn)teach();guide()};
-const hide=back=>{if(!shown)return;shown=false;untaught();home.el.classList.remove('set');for(const c of home.el.children)c.inert=c===view;const here=Notch.get('tab')==='home';if(here)Notch.title(home.name);gear.classList.toggle('gone',!here);gear.inert=!here;if(back)gear.focus({preventScroll:true})};
+const hide=back=>{if(!shown)return;shown=false;msg='';draw();untaught();home.el.classList.remove('set');for(const c of home.el.children)c.inert=c===view;const here=Notch.get('tab')==='home';if(here)Notch.title(home.name);gear.classList.toggle('gone',!here);gear.inert=!here;if(back)gear.focus({preventScroll:true})};
 gear.onclick=show;home.tab.addEventListener('click',()=>hide(true));
 Notch.on('tab',id=>{if(id!=='home')hide();gear.classList.toggle('gone',id!=='home'||shown);gear.inert=id!=='home'||shown;guide()});
 Notch.on('open',o=>{guide();if(!o)return hide();if(Native.load('guide'))return;// it leads to the permissions itself
  // The very first time, the one button for every permission comes before anything can ask on its own.
  if(Native.load('welcomed')||!Native.last('app'))return;Native.save('welcomed',true);if(unasked().length>1)setTimeout(()=>{if(!Notch.isOpen()||Notch.get('tab')!=='home')return;show();page(1)},350)});
 // the menu bar's Settings: core opens Home for a tool it does not know, then the view covers it
-Native.on('open',o=>{if(o.tool==='settings')setTimeout(()=>Notch.isOpen()&&show())});
+Native.on('open',o=>{if(o.tool==='settings')setTimeout(()=>Notch.isOpen()&&show());else hide()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&shown){e.stopImmediatePropagation();hide(true)}},true);
 Notch.hide(off);
 }

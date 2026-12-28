@@ -95,13 +95,18 @@ final class BatteryFeature: Feature {
 
     private func choose(_ wanted: String) async throws {
         guard !bridge.dryRun, !asking, wanted != mode else { return }
-        guard modes.contains(wanted), let command = Self.command(wanted, plugged: plugged, high: modes.contains("high")) else {
-            throw BridgeError("This Mac does not have that power mode.")
-        }
+        guard modes.contains(wanted) else { throw BridgeError("This Mac does not have that power mode.") }
         asking = true
         defer { asking = false }
-        if !Admin.allowed { bridge.emit("outside", true, force: true) }   // the notch would cover the password dialog
-        do { try await Admin.run(command) } catch Admin.Failure.cancelled { return } catch { throw BridgeError("macOS did not change the power mode.") }
+        do {
+            if !Admin.allowed {
+                bridge.emit("outside", true, force: true)   // the notch would cover the password dialog
+                try await Admin.ask()
+            }
+            // only now: the charger may have come or gone while the dialog was up
+            guard let command = Self.command(wanted, plugged: plugged, high: modes.contains("high")) else { return }
+            try await Admin.run(command)
+        } catch Admin.Failure.cancelled { return } catch { throw BridgeError("macOS did not change the power mode.") }
         await readMode()
         if mode != wanted { throw BridgeError("macOS kept its power mode.") }
     }

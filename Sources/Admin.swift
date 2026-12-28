@@ -63,10 +63,13 @@ enum Admin {
     }
 
     /// macOS's own word on whether a closed lid is ignored.
-    static var ignoresLid: Bool {
+    static var ignoresLid: Bool { powerRoot("SleepDisabled") as? Bool ?? false }
+    /// Only Macs with a lid report its state.
+    static var hasLid: Bool { powerRoot("AppleClamshellState") != nil }
+    private static func powerRoot(_ key: String) -> Any? {
         let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
-        guard root != 0 else { return false }
+        guard root != 0 else { return nil }
         defer { IOObjectRelease(root) }
-        return IORegistryEntryCreateCFProperty(root, "SleepDisabled" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Bool ?? false
+        return IORegistryEntryCreateCFProperty(root, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
     }
 }

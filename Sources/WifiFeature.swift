@@ -71,6 +71,7 @@ final class WifiFeature: NSObject, Feature, CWEventDelegate {
                 readAgain = false
                 let now = await Self.run(.global(qos: .utility)) { Self.read() }
                 if !now.cached.isEmpty { found = now.cached }
+                if let name = now.current?.name { needsPassword.remove(name) }   // macOS got in, so its saved password is good
                 emit(now)
             } while readAgain
             reading = false
@@ -170,7 +171,7 @@ final class WifiFeature: NSObject, Feature, CWEventDelegate {
             (Self.read(), Array((try? CWWiFiClient.shared().interface()?.scanForNetworks(withName: id)) ?? []))
         }
         guard now.on else { throw BridgeError("Turn on Wi-Fi first.") }
-        if now.current?.name == id { return }
+        if now.current?.name == id { needsPassword.remove(id); return }
         let choices = near.isEmpty ? found.filter { $0.ssid == id } : near
         guard let network = choices.max(by: { $0.rssiValue < $1.rssiValue }) else { throw BridgeError("\(id) is out of range.") }
         let open = Self.supports(network, Self.openKinds)
@@ -179,11 +180,12 @@ final class WifiFeature: NSObject, Feature, CWEventDelegate {
         }
         if !open, password == nil {
             // Only Apple's own tool may use the saved password without a keychain prompt. One try, then ask the person.
-            guard now.known.contains(id), !needsPassword.contains(id), let name = client.interface()?.interfaceName,
-                  let said = try? await Shell.run("/usr/sbin/networksetup", ["-setairportnetwork", name, id]),
-                  said.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty   // it reports failure in words, with exit code 0
-            else { needsPassword.insert(id); throw BridgeError("password") }
-            return
+            guard now.known.contains(id), !needsPassword.contains(id), let name = client.interface()?.interfaceName else { throw BridgeError("password") }
+            let said = try? await Shell.run("/usr/sbin/networksetup", ["-setairportnetwork", name, id])
+            if let said, said.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return }   // it reports failure in words, with exit code 0
+            guard !near.isEmpty else { throw BridgeError("\(id) is out of range.") }   // gone, which says nothing about the password
+            needsPassword.insert(id)
+            throw BridgeError("password")
         }
         let code = await Self.run(radio) { () -> Int in
             guard let wifi = CWWiFiClient.shared().interface() else { return -1 }

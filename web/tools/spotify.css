@@ -37,7 +37,7 @@
 .t-spotify .name{position:relative;height:50px;overflow:hidden}
 .t-spotify .name b{display:block;font-size:24px;line-height:29px;font-weight:700;letter-spacing:-.02em}
 .t-spotify .name span{font-size:15px;line-height:20px;display:block}
-.t-spotify .name :is(b,span),.t-spotify .soon div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-spotify .name :is(b,span),.t-spotify .soon div{unicode-bidi:plaintext;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* seek: the shared slider, dressed as a waveform in a groove */
 .t-spotify .seek{display:grid;grid-template-columns:minmax(34px,max-content) 1fr minmax(38px,max-content);gap:8px;align-items:center;font-size:13px}

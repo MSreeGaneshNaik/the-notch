@@ -24,5 +24,5 @@
 .t-volume .note{position:absolute;left:50%;right:0;top:-10px;margin:0;display:grid;gap:4px;text-align:right;color:var(--dim);pointer-events:none}
 .t-volume .note b{color:var(--ink);font-size:18px;font-weight:650;letter-spacing:-.02em}
 .t-volume .hero>:not(.note){transition:opacity .2s}
-.t-volume.fixed .hero>:not(.note){opacity:0}.t-volume.fixed .note{inset:0;align-content:center;text-align:center}.t-volume.fixed .mute{opacity:.45;pointer-events:none}
+.t-volume.fixed .hero>:not(.note){opacity:0}.t-volume.fixed .note{inset:0;align-content:center;text-align:center}.t-volume .mute:disabled{opacity:.45;pointer-events:none}
 .t-volume .outs:not(:has(label)){visibility:hidden}

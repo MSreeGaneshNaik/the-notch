@@ -78,7 +78,7 @@ work() {
     compare current "$have" "$have"
     twins
     if [ -n "$EXTRA" ]; then pkill -x TheNotch || true; sleep 1; fi    # it may have been one of them that was running
-    pgrep -x TheNotch >/dev/null || open "$APP" || emit tell "Open The Notch from Applications"
+    pgrep -x -U "$(id -u)" TheNotch >/dev/null || open "$APP" || emit tell "Open The Notch from Applications"
     emit finish current "$SPAN" "$EXTRA"; return
   fi
   new="$(curl -fsSL -m 20 "https://raw.githubusercontent.com/$REPO/${latest:-$BRANCH}/Resources/Info.plist" 2>/dev/null \
@@ -100,7 +100,7 @@ work() {
   step "Downloading the source" "Into a folder that is deleted after"
   # Exactly the commit checked above, so the stamp in the app matches what was built.
   # GitHub does not say how big it is, so the notch counts what has arrived.
-  curl -fsSL "https://codeload.github.com/$REPO/tar.gz/${latest:-refs/heads/$BRANCH}" -o "$TMP/source" &
+  curl -fsSL --connect-timeout 20 --speed-limit 1 --speed-time 30 "https://codeload.github.com/$REPO/tar.gz/${latest:-refs/heads/$BRANCH}" -o "$TMP/source" &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     [ -z "${NOTCH_EVENTS:-}" ] || emit tell "$(megabytes) has arrived"
@@ -119,6 +119,7 @@ work() {
 twins() {
   local f n=0
   while IFS= read -r f; do
+    [ ! "$f" -ef "$APP" ] || continue    # the same folder by another path: a link
     case "$f" in "$APP"|"$HOME/.Trash/"*) continue ;; "${APP%/*}/"*|"$HOME/"*) ;; *) continue ;; esac
     [ "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null || true)" = "$ID" ] || continue
     "$LSREGISTER" -u "$f" >/dev/null 2>&1 || true
@@ -135,8 +136,8 @@ megabytes() {
 demo() {
   step "Checking this Mac" "It needs macOS 14 and Apple silicon"; sleep 0.4; ok "macOS 15.5, Apple M3"
   step "Checking the version" "This Mac's against the newest one"; sleep 0.6
-  if [ "$1" = current ]; then ok "You have the newest, 1.3.2"; compare current 1.3.2 1.3.2; emit finish current "$SPAN"; return; fi
-  if [ "$1" = update ]; then ok "1.3.1 here, 1.3.2 is out"; compare updated 1.3.1 1.3.2; else ok "1.3.2"; compare installed "" 1.3.2; fi
+  if [ "$1" = current ]; then ok "You have the newest, 1.3.3"; compare current 1.3.3 1.3.3; emit finish current "$SPAN"; return; fi
+  if [ "$1" = update ]; then ok "1.3.2 here, 1.3.3 is out"; compare updated 1.3.2 1.3.3; else ok "1.3.3"; compare installed "" 1.3.3; fi
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"; sleep 0.4; ok "Swift version 6.1"
   step "Downloading the source" "Into a folder that is deleted after"
   local i; for i in 0.2 0.5 0.7 1.0 1.2 1.5 1.7; do sleep 0.25; emit tell "$i MB has arrived"; done; ok "1.7 MB from GitHub"
@@ -209,7 +210,7 @@ layout() {
   case "$ROWS$COLS" in ''|*[!0-9]*) ROWS=24; COLS=80 ;; esac
   [ "$ROWS" -gt 0 ] || ROWS=24
   [ "$COLS" -gt 0 ] || COLS=80
-  W=$((COLS - 6)); [ "$W" -le 84 ] || W=84
+  W=$((COLS - 6)); [ "$W" -le 84 ] || W=84; [ "$W" -ge 18 ] || W=18
   W=$((W / 2 * 2)); MID=$((W / 2)); H=12
   MARGIN="  "; [ "$COLS" -lt 64 ] || MARGIN="   "
   LIST=$((ROWS - H - 4)); [ "$LIST" -le 8 ] || LIST=8

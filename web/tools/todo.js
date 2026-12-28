@@ -87,6 +87,8 @@ Notch.tool({id:'todo',name:'To-dos',icon:'M3.5 6.5l1.5 1.5 3-3.2M3.5 16.5l1.5 1.
  // Deleted rows stay hidden in place until the undo offer ends, so undo puts them back exactly where they were.
  const endUndo=()=>{if(document.activeElement===undo)list.focus({preventScroll:true});
   el.classList.remove('can-undo');list.querySelectorAll('.gone').forEach(r=>{r.remove();tell(r,'reminders.remove')})};
+ // once the tab is left Undo is out of reach, and quitting must not lose the deletion
+ const leave=()=>{clearTimeout(undoT);endUndo()};Notch.on('open',o=>o||leave());Notch.on('tab',t=>t==='todo'||leave());
  undo.onclick=()=>{clearTimeout(undoT);const back=[...list.querySelectorAll('.gone')];
   flip(()=>back.forEach(r=>{r.classList.remove('gone');r.inert=false}));
   back[0]?.querySelector('.del').focus();endUndo();sync(true)};

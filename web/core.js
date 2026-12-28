@@ -107,7 +107,7 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  const over=v=>{if(near!==v){near=v;layout()}};Native.on('hover',h=>over(h.over));
  if(window.__mock){shell.addEventListener('pointerenter',e=>over(e.pointerType==='mouse'));shell.addEventListener('pointerleave',()=>over(false))}// a plain browser has no Mac to say so
  addEventListener('pointerdown',e=>{if(open&&!root.contains(e.target))close()});
- addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&e.keyCode!==229)close()});
  // macOS tells when a file is dragged onto the notch (Sources/ShelfFeature.swift), when someone clicks elsewhere, and what the notch measures
  Native.on('drag',d=>{if(d.over&&(!open||cur.id!=='shelf'))openTo('shelf')});
  Native.on('outside',()=>close());Native.on('open',o=>openTo(o.tool));

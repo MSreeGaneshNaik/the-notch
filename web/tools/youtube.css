@@ -34,6 +34,7 @@
 .t-youtube .meta{grid-area:meta;text-align:left;border-radius:10px;transition:opacity .15s}
 .t-youtube .meta:disabled{cursor:default}.t-youtube .meta:not(:disabled):active{opacity:.6}
 .t-youtube .meta :is(b,span){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-youtube :is(.meta,.queue) :is(b,.dim){unicode-bidi:plaintext}/* a right-to-left title keeps its beginning */
 .t-youtube .meta b{font-size:18px;line-height:24px;letter-spacing:-.02em}
 .t-youtube .meta span{font-size:13px;line-height:18px;min-height:18px}
 .t-youtube .ctl{grid-area:ctl;position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:34px;background:var(--well);box-shadow:var(--in)}

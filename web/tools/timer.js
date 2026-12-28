@@ -12,20 +12,24 @@ const sync=()=>{const {running,end,mode}=get('timer'),msg={timer:{running,end,mo
 const allow=()=>Native.call('clock.allow').catch(()=>{});// macOS asks once, the first time something is set to ring
 
 /* ringing: null or {kind,name}. The Mac plays the sound; opening or closing the notch, or Stop, ends it */
-let ringing=null,bell,again;
-const quiet=()=>{clearTimeout(bell);clearInterval(again);if(!ringing)return;ringing=null;draw?.()};
+let ringing=null,bell,again,ended={};Notch.set('ringing','');// '' | 'timer' | 'alarm', for Home's button
+const quiet=()=>{clearTimeout(bell);clearInterval(again);if(!ringing)return;ringing=null;Notch.set('ringing','');draw?.()};
 const hush=()=>{if(ringing)Native.call('clock.sound',{times:0}).catch(()=>{});quiet()};
+// Stop turns into another button at once: the rest of a double click must not press that one
+const over=f=>{ended={kind:ringing?.kind,at:Date.now()};f()},just=kind=>ended.kind===kind&&Date.now()-ended.at<600;
 const row=(at,name)=>{const n=document.createElement('div');n.className='hd-row';const b=document.createElement('b');b.textContent=`${hm(at)} ${name}`;n.append(b);return n};
 Native.on('clock.fired',({kind,name,at})=>{
  if(kind==='timer'){const t=get('timer');if(!t.running||t.end>at+500)return;// an old message, repeated after a reload
-  patch('timer',{running:false,left:0,end:0})}
+  patch('timer',{running:false,left:0,end:0});if(ringing?.kind==='alarm')return}// the alarm goes on
  else if(!Native.settled()&&Date.now()-at>6e4)return;
- quiet();ringing={kind,name};bell=setTimeout(quiet,kind==='alarm'?6e4:15e3);
+ quiet();ringing={kind,name};Notch.set('ringing',kind);bell=setTimeout(over,kind==='alarm'?6e4:15e3,quiet);
  if(kind==='alarm'){const d=new Date(at),m=d.getHours()*60+d.getMinutes();pickAt=m;
   if(!Notch.isOpen()){const show=()=>Notch.hud(row(m,name));show();again=setInterval(show,5000)}}
  if(Notch.isOpen()&&!(kind==='timer'&&get('tab')==='home')){view=kind==='alarm'?'Alarm':'Timer';Notch.open('timer')}
  draw?.()});
 on('open',hush);
+
+Notch.set('alarms',Native.load('alarms',[]));// before the first sync, which tells the Mac about both
 
 /* timer */
 const old=Native.load('timer',{});
@@ -36,10 +40,9 @@ const toggle=()=>{const t=get('timer');if(t.running)return patch('timer',{runnin
  if(!t.left)load(t.mode==='Timer'?5:25,t.mode==='Timer'?'Break':'Timer');
  const {left}=get('timer');patch('timer',{running:true,end:Date.now()+left*1000});allow()};
 
-Notch.clock={toggle,remain:()=>remain(get('timer'),Date.now()),add(m){const t=get('timer'),s=Math.max(0,Math.min(m*60,3600-remain(t,Date.now())));t.running?patch('timer',{dur:t.dur+s,end:t.end+s*1e3}):load((t.left+s)/60,t.mode)}};
+Notch.clock={toggle:()=>ringing?.kind==='timer'?over(hush):just('timer')||toggle(),remain:()=>remain(get('timer'),Date.now()),add(m){const t=get('timer'),s=Math.max(0,Math.min(m*60,3600-remain(t,Date.now())));t.running?patch('timer',{dur:t.dur+s,end:t.end+s*1e3}):load((t.left+s)/60,t.mode)}};
 
 /* alarms: {at: minutes past midnight, name, on}, every day */
-Notch.set('alarms',Native.load('alarms',[]));
 on('alarms',l=>{Native.save('alarms',l);sync()});
 
 /* stopwatch */
@@ -61,12 +64,13 @@ Notch.tool({id:'timer',warm:true,name:'Clock',icon:'M12 21a8 8 0 1 0 0-16 8 8 0 
  const calm=matchMedia('(prefers-reduced-motion:reduce)'),move=(e,from,ms=350)=>calm.matches||e.animate([from,{}],{duration:ms,easing:'cubic-bezier(.22,1,.36,1)'});
  // a new word rolls in; a new number inside the same word just updates, so dragging stays calm
  const word=(e,s)=>{const [a,b]=[e.textContent,s].map(x=>x.split(' ')[0]);put(e,s);if(a&&a!==b)move(e,{opacity:0,transform:'translateY(10px)'},260)};
- const dial=createTimeDial($('canvas'),{mode:'timer',value:25,dark:get('dark'),onChange:v=>set(v)});
+ const dial=createTimeDial($('canvas'),{mode:'timer',value:25,dark:get('dark'),busy:()=>view==='Timer'&&get('timer').running,onChange:v=>set(v)});
  on('dark',dial.theme);
  const set=v=>{if(view==='Alarm')pickAt=v;else if(view==='Timer')load(Math.max(1,v));draw()};
  range.oninput=()=>set(+range.value);
  // the dial eases by itself; this only feeds it while something is counting
- const feed=()=>{if(view==='Stopwatch'){dial.set(spent()/1000);return sw.run}
+ const read=()=>{const s='Stopwatch '+ms(spent()/1000),c=$('canvas');if(c.ariaLabel!==s)c.ariaLabel=s};// for VoiceOver
+ const feed=()=>{if(view==='Stopwatch'){read();dial.set(spent()/1000);return sw.run}
   if(view==='Timer'){const t=get('timer');dial.set(remain(t,Date.now())/60);return t.running}
   dial.set(pickAt);return false};
  const lap=n=>ms((sw.laps[n]-(sw.laps[n-1]||0))/1000);
@@ -74,7 +78,8 @@ Notch.tool({id:'timer',warm:true,name:'Clock',icon:'M12 21a8 8 0 1 0 0-16 8 8 0 
  let shown;
  draw=()=>{const t=get('timer'),i=VIEWS.indexOf(view),al=get('alarms');
   if(shown!==view){shown=view;dial.mode(view.toLowerCase(),view==='Alarm'?pickAt:view==='Timer'?remain(t,Date.now())/60:spent()/1000);
-   Object.assign(range,view==='Alarm'?{min:0,max:1435,step:5}:{min:1,max:60,step:1});range.disabled=view==='Stopwatch';
+   Object.assign(range,view==='Alarm'?{min:0,max:1435,step:5}:{min:1,max:60,step:1});range.hidden=view==='Stopwatch';
+   if(range.hidden)$('canvas').setAttribute('role','img');else['role','aria-label'].forEach(a=>$('canvas').removeAttribute(a));
    $('.seg i').style.transform=`translateX(${i*100}%)`;tabs.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
    pages.forEach((p,j)=>{p.classList.toggle('on',i===j);p.classList.toggle('left',j<i);p.inert=i!==j})}
   if(view!=='Stopwatch'){range.value=view==='Alarm'?pickAt:Math.round(t.dur/60);range.setAttribute('aria-valuetext',view==='Alarm'?hm(pickAt):range.value+' minutes')}
@@ -109,7 +114,7 @@ Notch.tool({id:'timer',warm:true,name:'Clock',icon:'M12 21a8 8 0 1 0 0-16 8 8 0 
  const keep=()=>Native.save('stopwatch',sw);
  tabs.forEach((b,i)=>b.onclick=()=>{view=VIEWS[i];draw()});
  $('.quick').childNodes.forEach((b,j)=>b.onclick=()=>load(QUICK[j]));
- go.onclick=()=>{if(isLoud())return hush();if(view==='Timer')toggle();
+ go.onclick=()=>{if(isLoud())return over(hush);if(just(view.toLowerCase()))return;if(view==='Timer')toggle();
   else if(view==='Alarm'){const l=get('alarms'),a={at:pickAt,name:'Alarm',on:true};
    if(l.some(a=>a.at===pickAt))Notch.set('alarms',l.filter(a=>a.at!==pickAt));
    else{Notch.set('alarms',[...l,a].sort((a,b)=>a.at-b.at));allow();const n=rows.get(a).children[1];n.focus({preventScroll:true});n.select()}}

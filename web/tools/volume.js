@@ -9,14 +9,15 @@ Notch.outputIcon=kind=>icons[kind]||icons.speaker;
 /* the Mac's sound <-> the store. `real` is what the Mac has or was last told, so only a person's change is sent.
    While any slider is held, and 400 ms after, snapshots wait: an echo never pulls against the finger. */
 const real={};let last=null,fresh=false,down=false,until=0,timer,said='',sayT;
-const now=()=>last?.outputs.find(o=>o.id===real.output);
+const now=()=>last?.outputs.find(o=>o.id===real.output),mutes=o=>o?.canMute??o?.canSetLevel;// some outputs have a mute but no level
 const apply=()=>{fresh=false;const {volume,muted,output,outputs,mic,hasMic}=last;
  // with no microphone nothing is muted, so no warning shows
  Object.assign(real,{volume,muted,output,mic:mic||!hasMic});set('outputs',outputs);for(const k in real)set(k,real[k])};
 const settle=()=>{clearTimeout(timer);if(!fresh||down)return;const wait=until-performance.now();if(wait>0)timer=setTimeout(settle,wait);else apply()};
 const hold=()=>{until=performance.now()+400;settle()};
 const notes=[],say=s=>{clearTimeout(sayT);said=s;notes.forEach(f=>f());if(s)sayT=setTimeout(say,5000,'')};
-const refuse=e=>{until=0;apply();say(e.message)};
+Notch.held=()=>down||performance.now()<until;
+const refuse=e=>{until=0;apply();say(e.message);Notch.oops?.(e)};// the press may have come from Switches
 Native.on('audio',a=>{last=a;fresh=true;settle()});
 const range=f=>e=>{if(e.target.matches?.('input[type=range]'))f()};
 addEventListener('pointerdown',range(()=>{down=true}),true);addEventListener('input',range(hold),true);
@@ -24,7 +25,7 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(down){dow
 // Levels name their output, so a late one can never land on the output picked after it.
 on('volume',value=>{if(!last||value===real.volume)return;if(!now()?.canSetLevel)return queueMicrotask(apply);
  real.volume=value;hold();Native.send('audio.deviceVolume',{id:real.output,value},'volume '+real.output)});
-on('muted',m=>{if(!last||m===real.muted)return;if(!now()?.canSetLevel)return queueMicrotask(apply);
+on('muted',m=>{if(!last||m===real.muted)return;if(!mutes(now()))return queueMicrotask(apply);
  real.muted=m;hold();Native.call('audio.deviceMute',{id:real.output,on:m}).catch(refuse)});
 on('output',id=>{if(!last||id===real.output)return;const o=last.outputs.find(o=>o.id===id);if(!o)return queueMicrotask(apply);
  Native.call('audio.output',{id}).catch(refuse);Object.assign(real,{output:id,volume:o.level,muted:o.muted});hold();set('volume',o.level);set('muted',o.muted)});
@@ -40,10 +41,10 @@ Notch.tool({id:'volume',warm:true,name:'Volume',icon:cone+waves[0]+waves[1],moun
  on('volume',render);on('muted',render);
  mute.onclick=()=>set('muted',!get('muted'));
  /* an output that sets its own level, or no output at all, says so where the slider would be */
- const note=()=>{const o=get('outputs').find(o=>o.id===get('output')),fixed=!!last&&!o?.canSetLevel;el.classList.toggle('fixed',fixed);s.inert=mute.disabled=fixed;
+ const note=()=>{const o=get('outputs').find(o=>o.id===get('output')),fixed=!!last&&!o?.canSetLevel;el.classList.toggle('fixed',fixed);s.inert=fixed;mute.disabled=!!last&&!mutes(o);
   head.textContent=!fixed?'':o?`${o.name} has no volume control`:'No sound output';
-  more.textContent=said||(!fixed?'':o?'Use the buttons or remote on the device itself.':'Connect speakers or headphones to hear this Mac.')};
- notes.push(note);
+  more.textContent=said||(!fixed?'':o?(get('muted')?'Muted. ':'')+'Use the buttons or remote on the device itself.':'Connect speakers or headphones to hear this Mac.')};
+ notes.push(note);on('muted',note);
  /* where the sound goes: rebuilt only when a device joins or leaves. It switches on press, not on release, so nothing waits. */
  const box=el.querySelector('.outs');let list='',radios=[];
  const aim=()=>{const r=radios.find(r=>r.checked),l=r?.parentNode;spot.style.opacity=+!!l;if(!l)return;spot.style.width=l.offsetWidth+'px';spot.style.transform=`translateX(${l.offsetLeft}px)`;
