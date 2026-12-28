@@ -7,8 +7,7 @@
 .t-stats .gauge .face{inset:5.5%}
 .t-stats .ticks g{stroke:var(--dim);opacity:.35}
 .t-stats .ticks .lit{stroke:var(--hot);opacity:1}
-.t-stats .lit path{opacity:0;transition:opacity .5s}
-.t-stats .lit .on{opacity:1;transition-duration:.1s}
+.t-stats .lit path{opacity:0}
 .t-stats .hand{will-change:transform;transform:rotate(-135deg)}
 .t-stats .hand i{position:absolute;inset:5.5%;border-radius:50%;background:radial-gradient(circle at 50% 14%,#f15f5f80,#f15f5f00 26%),conic-gradient(from -80deg,#f15f5f00,#f15f5f66 80deg,#f15f5f00 80deg);-webkit-mask:radial-gradient(closest-side,#0000 60.500%,#000 61.500%);mask:radial-gradient(closest-side,#0000 60.500%,#000 61.500%)}
 .t-stats .hand path{fill:var(--hot);stroke:var(--hot);stroke-width:2;stroke-linejoin:round}

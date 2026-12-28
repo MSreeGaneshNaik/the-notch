@@ -20,7 +20,7 @@ Notch.tool({id:'stats',name:'System',icon:'M2.5 12h4l3-8 5 16 3-8h4',mount(el,ct
  const q=s=>el.querySelector(s),big=q('.big'),cv=q('canvas'),g=cv.getContext('2d'),hand=q('.hand'),trail=q('.hand i'),tip=q('.tip'),glow=q('.tip i'),lit=[...q('.lit').children];
  const nets=[...el.querySelectorAll('.net p')].map((p,i)=>({key:['down','up'][i],b:p.querySelector('b'),art:p.querySelector('svg'),dir:i?-1:1,at:0,v:0}));
  const used=q('.mem p .dim'),cells=[...q('.tube div').children],key=el.querySelectorAll('.key span'),rows=[...el.querySelectorAll('li:not(.why)')].map(li=>({name:li.children[0],bar:li.querySelector('i'),pct:li.lastChild}));
- let from,held=0,mix=1,ink='',W=0,H=0,dpr=1,p=0,rate=1,seen=0,shown,turn=0,vel=0,level=0,watch=false;
+ let from,mix=1,ink='',W=0,H=0,dpr=1,p=0,rate=1,seen=0,shown,turn=0,vel=0,watch=false;
  const newest=()=>read[cur].S[LEN-1],first=()=>S.findIndex(v=>v!=null),gb=v=>v.toFixed(v<100?1:0);
  const y=v=>5+(H-10)*(1-v/100);
  // The chart is drawn once a second, one step wider than its window; frames only slide it.
@@ -33,10 +33,10 @@ Notch.tool({id:'stats',name:'System',icon:'M2.5 12h4l3-8 5 16 3-8h4',mount(el,ct
   g.globalAlpha=.2;g.lineWidth=7;g.stroke(line);g.globalAlpha=1;g.lineWidth=2.500;g.stroke(line)};
  const paint=dt=>{const goal=newest()??0,back=p<0?1:0,i=N+1-back,t=p+back; // the tip rides the curve, waiting at the first sample until the line starts
   let v=S[Math.max(0,first())]??0;if(S[i]!=null){const[a,b,c,e]=ctl(i),o=1-t;v=o*o*o*a+3*o*o*t*b+3*o*t*t*c+t*t*t*e}
-  if(calm.matches)turn=level=goal;else{level+=(goal-level)*Math.min(1,dt*6);vel+=(120*(goal-turn)-13*vel)*dt;turn+=vel*dt;if(Math.abs(vel)<.05&&Math.abs(goal-turn)<.01){turn=goal;vel=0}} // the needle has weight: it swings past, then settles
-  const s=newest()==null?'–':Math.round(level)+'%';if(s!==shown)big.textContent=shown=s;
+  if(calm.matches)turn=goal;else{vel+=(120*(goal-turn)-18*vel)*dt;turn+=vel*dt;if(turn<0||turn>100){turn=turn<0?0:100;vel=0}if(Math.abs(vel)<.05&&Math.abs(goal-turn)<.01){turn=goal;vel=0}} // the needle has weight, and stops at the ends of its scale
+  const s=newest()==null?'–':Math.round(turn)+'%';if(s!==shown)big.textContent=shown=s;
   hand.style.transform=`rotate(${turn*2.7-135}deg)`;trail.style.opacity=Math.max(0,Math.min(1,turn/40));
-  lit.forEach((t,i)=>{const on=turn>=i*100/T;if(t.on!==on)t.classList.toggle('on',t.on=on)});
+  lit.forEach((t,i)=>{const on=turn>=i*100/T,h=calm.matches?+on:on?Math.min(1,(t.heat||0)+dt*10):Math.max(0,(t.heat||0)-dt*2);if(h!==t.heat)t.style.opacity=t.heat=h}); // they cool slowly behind the needle
   if(W){cv.style.transform=`translateX(${-p*W/N}px)`;tip.style.transform=`translateY(${y(v)}px)`}};
  const blow=dt=>{for(const n of nets){n.v+=((now?.[n.key]==null?0:8+14*Math.log2(1+now[n.key]))-n.v)*Math.min(1,dt*3);n.at=(n.at+n.v*dt)%10;n.art.style.transform=`translateY(${n.dir*n.at}px)`}};
  const blend=()=>{const e=1-(1-mix)**3;S=read[cur].S.map((v,i)=>mix===1||v==null||from[i]==null?v:from[i]+(v-from[i])*e)};
@@ -69,11 +69,10 @@ Notch.tool({id:'stats',name:'System',icon:'M2.5 12h4l3-8 5 16 3-8h4',mount(el,ct
   if(!on||!watch||!past.length&&performance.now()-came<5000)return;
   now=past.at(-1)||null;p=now?1:0;mix=1;for(const r of read)r.S=[...Array(LEN).fill(null),...past.map(s=>s[r.key]??null)].slice(-LEN);blend();trace();render();paint(0)};
  Notch.on('tab',look);Notch.on('open',look);
- ctx.frame((t,dt)=>{held+=dt;if(mix===1&&Math.abs(vel)<40&&t-seen<800&&!Notch.beat(t))return;dt=held;held=0; // every frame only while the needle swings or the curve changes over
-  if(t-seen>800)turn=vel=level=0;seen=t; // coming back to the tab sweeps the needle up from zero
-  if(calm.matches)return;
+ ctx.frame((t,dt)=>{if(t-seen>800)turn=vel=0;seen=t; // coming back to the tab sweeps the needle up from zero
+  if(calm.matches)return'slow';
   const q=t/2000%1,u=q<.35?q/.35:(1-q)/.65;glow.style.transform=`scale(${.8+.35*u*u*(3-2*u)})`; // the point's slow beat
   if(now)p=Math.min(1,p+dt*rate);
   if(mix<1){mix=Math.min(1,mix+dt/.45);blend();trace()}
-  paint(dt);blow(dt)});
+  paint(dt);blow(dt);return mix===1&&Math.abs(vel)<40?'slow':true}); // every frame only while the needle swings or the curve changes over
 }})}

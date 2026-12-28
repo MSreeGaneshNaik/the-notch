@@ -69,5 +69,8 @@ for(const status of ['ask','denied']){const p=await page('calendar',{extra:`Mock
  same(await free(),'No calendar access',`a calendar it may not read (${status}) is not called empty`);
  await p.click(cal+'.free');same(await p.evaluate(()=>sent.filter(c=>c[0]==='calendar.allow').length),1,'and a press there asks for access');await wait(p,900);
  await p.evaluate(()=>Native.receive('calendar',{status:'ok',events:[],weekStart:0}));await wait(p,100);same(await free(),'Nothing planned','with access an empty day is');await done(p)}
-{const p=await page('');same(await p.evaluate(()=>[60,90,120].map(hz=>{let n=0;for(let i=1;i<=hz;i++){const t=1e7*hz+i*1000/hz,on=Notch.beat(t);if(on!==Notch.beat(t))return'uneven';n+=on}return n})),[60,90,60],'slow motion runs at 60 a second on a 120 Hz screen and never below the screen elsewhere');await done(p)}
+{const p=await page('');same(await p.evaluate(async()=>{const run=async r=>{let n=0;const stop=Notch.frame(()=>(n++,r));await new Promise(d=>setTimeout(d,1000));stop();return n>20};let ends=0;
+  const a=await run('slow'),b=await run(true);Notch.frame(()=>(ends++,false));await new Promise(d=>setTimeout(d,200));return[a,b,ends]}),[true,true,1],'slow jobs keep running, and a finished one stops');await done(p)}
+{const p=await page('stats',{extra:`Mock.handle('stats.watch',()=>null);`});same(await p.evaluate(async()=>{let lo=0,hi=0,on=true;const hand=document.querySelector('.t-stats .hand'),look=()=>{const d=+(hand.style.transform.match(/rotate\((.*)deg/)?.[1]??-135);lo=Math.min(lo,d);hi=Math.max(hi,d);if(on)requestAnimationFrame(look)};look();
+  for(const cpu of[100,0,100,0]){Native.receive('stats',{cpu,gpu:null,ram:50,mem:{apps:4,system:4,total:16},down:0,up:0,procs:[]});await new Promise(d=>setTimeout(d,1000))}on=false;return[lo>=-135,hi<=135,hi>130]}),[true,true,true],'the needle stays on its scale when the load jumps');await done(p)}
 await end(bad);
