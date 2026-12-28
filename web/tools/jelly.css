@@ -1,10 +1,10 @@
 .jelly{position:relative;display:block;aspect-ratio:186/57}
 .jelly span svg{display:block;width:100%;overflow:visible}
-/* canvas: 12 units of margin each side, 28 above the track, 44 below for the thrown light */
-.jelly canvas{position:absolute;left:-6.45%;top:0;width:112.9%;aspect-ratio:210/101;pointer-events:none}
-/* the range covers the handle's travel, 44 to 169 of the track's 186 units, plus half a thumb each side.
+/* canvas: 12 units of margin each side, 44 above the slot for the arch (16 more than the box has), 26 below for the thrown light */
+.jelly canvas{position:absolute;left:-6.45%;top:-28.07%;width:112.9%;aspect-ratio:210/99;pointer-events:none}
+/* the range covers the handle's travel, 48 to 166 of the slot's 186 units, plus half a thumb each side.
    It is as high as the track. The clip keeps the tall thumb from catching presses above and below, such as on Home's pause button */
-.jelly input{position:absolute;left:calc(23.65% - 18px);width:calc(67.2% + 36px);top:40%;height:60%;margin:0;opacity:0;clip-path:inset(0);cursor:grab;appearance:none;touch-action:none}
+.jelly input{position:absolute;left:calc(25.6% - 18px);width:calc(63.7% + 36px);top:40%;height:60%;margin:0;opacity:0;clip-path:inset(0);cursor:grab;appearance:none;touch-action:none}
 .jelly input:active{cursor:grabbing}
 .jelly input::-webkit-slider-thumb{appearance:none;width:36px;height:200px}
 .jelly input::-moz-range-thumb{border:0;width:36px;height:100%}
