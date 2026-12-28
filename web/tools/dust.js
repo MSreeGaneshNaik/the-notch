@@ -31,7 +31,7 @@ function createBackdrop(canvas, opt = {}) {
   addEventListener('pointermove', move, {passive: true});
   function push(x, y, f) { for (const d of dots) { const dx = d.x - x, dy = d.y - y, r = Math.hypot(dx, dy) || 1, k = f * Math.exp(-r / 220); d.vx += dx / r * k; d.vy += dy / r * k; } fast = performance.now() + 900; wake(); }
   size(); new ResizeObserver(size).observe(canvas); // asking for the size every frame would force a layout
-  return {push, open() { wake(); push(W / 2, 0, 620); }, theme(d) { dark = d; draw(); }, sleep() { stop?.(); stop = null; }, destroy() { stop?.(); stop = null; removeEventListener('pointermove', move); }};
+  return {push, open() { wake(); push(W / 2, 0, 620); }, theme(d) { dark = d; draw(); }, sleep() { stop?.(); stop = null; }};
 }
 
 /* Notch wiring: runs only while the notch is open. It fades out towards the edges of the window, which would otherwise cut it off */

@@ -72,8 +72,7 @@ function bindToggle(svg, opt) {
   }
   draw();
   return {
-    set(dark) { goal = dark ? 1 : 0; if (calm.matches) { p = goal; draw(); return; } if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, // tap again midway and it runs back
-    stop() { cancelAnimationFrame(raf); raf = 0; }, seek(v) { p = goal = v; draw(); }
+    set(dark) { goal = dark ? 1 : 0; if (calm.matches) { p = goal; draw(); return; } if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } } // tap again midway and it runs back
   };
 }
 

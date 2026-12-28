@@ -2,18 +2,16 @@ import AppKit
 
 /// Runs a command-line tool off the main thread and returns what it printed.
 enum Shell {
-    static func run(_ path: String, _ args: [String] = [], input: String? = nil, timeout: Double = 20) async throws -> String {
+    static func run(_ path: String, _ args: [String] = [], timeout: Double = 20) async throws -> String {
         try await withCheckedThrowingContinuation { done in
             DispatchQueue.global(qos: .userInitiated).async {
-                let p = Process(), out = Pipe(), err = Pipe(), into = Pipe()
+                let p = Process(), out = Pipe(), err = Pipe()
                 p.executableURL = URL(fileURLWithPath: path)
                 p.arguments = args
                 p.standardOutput = out
                 p.standardError = err
-                p.standardInput = into
+                p.standardInput = FileHandle.nullDevice
                 do { try p.run() } catch { return done.resume(throwing: error) }
-                if let input { into.fileHandleForWriting.write(Data(input.utf8)) }
-                try? into.fileHandleForWriting.close()
                 let stop = DispatchWorkItem { p.terminate() }
                 DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: stop)
                 var problem = Data()
@@ -55,6 +53,17 @@ enum Script {
                 case -600, -609, -10810: done.resume(throwing: Failure.notRunning)
                 default: done.resume(throwing: Failure.other(error[NSAppleScript.errorMessage] as? String ?? "AppleScript failed"))
                 }
+            }
+        }
+    }
+
+    /// 0 allowed, -1743 refused, -1744 not asked yet, -600 not running. With `ask`, waits for as long as macOS's question is on the screen,
+    /// so it runs beside the queue and never on the main thread.
+    static func permission(_ app: String, ask: Bool = false) async -> OSStatus {
+        await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let target = NSAppleEventDescriptor(bundleIdentifier: app)
+                done.resume(returning: withExtendedLifetime(target) { AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, ask) })
             }
         }
     }

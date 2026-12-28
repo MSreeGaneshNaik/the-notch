@@ -150,7 +150,7 @@ There are no analytics, no account and no server of ours. [Everything that leave
 ## Build from source
 
 ```bash
-git clone https://github.com/MSreeGaneshNaik/the-notch.git
+git clone --depth 1 https://github.com/MSreeGaneshNaik/the-notch.git
 cd the-notch
 ./build.sh             # build, test and open it from ./build
 ./build.sh --install   # or put it in /Applications

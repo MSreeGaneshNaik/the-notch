@@ -192,7 +192,10 @@ const mountWifi=(el,tiles,opener,sub)=>{
   else note(wf,'None of your networks are in range.');
   put(near.firstElementChild,!live?'Wi-Fi is off':st!=='ok'?'':rows.children.length?'Other networks':'No other networks nearby');
   if(lost)joins.get(lost.id)?.btn.focus({preventScroll:true})};
- panel=view(el,tiles,opener,wf,'Wi-Fi',{render,list,busy:()=>false,enter:()=>{if(get('wifi')&&status('wifi')==='ok')Native.call('wifi.scan').catch(()=>{})},step:()=>asking&&(ask(),true)});
+ panel=view(el,tiles,opener,wf,'Wi-Fi',{render,list,busy:()=>false,enter:()=>scan(),step:()=>asking&&(ask(),true)});
+ // a scan can make a call stutter, so the Mac only looks around while this list is on screen
+ let again;const scan=()=>{clearTimeout(again);if(!panel.shown()||!Notch.isOpen()||get('tab')!=='switches')return;
+  if(get('wifi')&&status('wifi')==='ok')Native.call('wifi.scan').catch(()=>{});again=setTimeout(scan,20000)};on('tab',scan);
  on('networks',render);on('wifi',render);Native.on('wifi',render);power.onclick=()=>set('wifi',!get('wifi'))};
 
 // Focus works through two shortcuts the person makes once; until both exist its tile explains how, in its own place.

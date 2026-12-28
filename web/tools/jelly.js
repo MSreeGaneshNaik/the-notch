@@ -285,8 +285,7 @@ function bindJelly(canvas, opt) {
     theme(d) { dark = +d; clearTimeout(tint); if (canvas.closest('[inert]')) tint = setTimeout(draw, 700 + Math.random() * 500); else draw(); }, // hidden sliders repaint one by one after the flip
     set(v, hand) { goal = jellyTip(Math.max(0, Math.min(100, v))); held = !!hand; if (calm.matches) { rest(); draw(); return; }
       if (canvas.closest('[inert]')) { clearTimeout(later); later = setTimeout(() => { rest(); draw(); }, 120); return; }
-      still = 0; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
-    stop() { cancelAnimationFrame(raf); raf = 0; }
+      still = 0; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   };
 }
 

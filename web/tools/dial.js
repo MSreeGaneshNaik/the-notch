@@ -2,7 +2,7 @@
    const d = createTimeDial(canvas, {mode: 'alarm'|'timer'|'stopwatch', value, dark, onChange: v => {}, busy: () => bool});
    value is minutes for alarm (0-1439) and timer (0-60), seconds for the stopwatch.
    While busy() the sun must be dragged to change the value; otherwise a press anywhere moves it there.
-   d.set(v)  d.theme(dark)  d.mode('timer', 25)  d.stop()   Size the canvas in CSS, 420 x 236 is the design size.
+   d.set(v)  d.theme(dark)  d.mode('timer', 25)   Size the canvas in CSS, 420 x 236 is the design size.
    Dragging works on the canvas itself; pair it with a visually hidden <input type="range"> for keyboard and VoiceOver.
    `density` scales the 92 000 grains (default 1). The springs run on the graphics chip, and dots are drawn at the display's own
    resolution, so they stay as crisp as vector. Without WebGL 2 the dial is drawn plainly, with the same behaviour. */
@@ -120,6 +120,6 @@ void main(){vec2 p=spot.xy;float a=0.,s=1.,h=hash(trait.z+.31);vec3 c=ink;ring=0
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { start(); settle(); });
   if (gl) start(); u = place(); write(label(), 0); settle();
   return {
-    set, theme(d) { dark = d; draw(); }, mode(m, v) { mode = m; set(v); }, stop() { cancelAnimationFrame(raf); raf = 0; }
+    set, theme(d) { dark = d; draw(); }, mode(m, v) { mode = m; set(v); }
   };
 }

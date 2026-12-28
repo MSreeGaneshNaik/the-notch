@@ -13,7 +13,7 @@ struct BridgeError: LocalizedError {
 final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     typealias Handler = @MainActor ([String: Any]) async throws -> Any?
 
-    /// Self-test and screenshots: features must not change anything on this Mac.
+    /// In the self-test features must not change anything on this Mac.
     var dryRun = false
     var onReady: () -> Void = {}
     var onPanel: (Bool) -> Void = { _ in }
