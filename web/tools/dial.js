@@ -33,7 +33,8 @@ function createTimeDial(canvas, opt) {
     for (let i = 0; i < n; i++) { const at = ink[rnd() * ink.length | 0], far = rnd() < .1 ? 5 * rnd() * rnd() : 0, a = rnd() * 6.283; out[i * 2] = (at % c.width + rnd()) / S - w / 2 + Math.cos(a) * far; out[i * 2 + 1] = ((at / c.width | 0) + rnd()) / S + Math.sin(a) * far; }
     return dialGlyphs[key] = out;
   }
-  const label = () => { const v = mode === 'timer' ? Math.ceil(value * 60 - .001) : Math.floor(value + .001), pad = n => String(n).padStart(2, '0'); return  pad(Math.floor(v / 60)) + ':' + pad(v % 60); };
+  // five characters fit: from 100 minutes on, hours and minutes
+  const label = () => { let v = mode === 'timer' ? Math.ceil(value * 60 - .001) : Math.floor(value + .001), pad = n => String(n).padStart(2, '0'); if (v >= 6000) v = Math.floor(v / 60); return pad(Math.floor(v / 60)) + ':' + pad(v % 60); };
   const kicks = new Float32Array(5);
   function write(s, kick) {
     let x = W / 2 - 121;
@@ -44,7 +45,7 @@ function createTimeDial(canvas, opt) {
     }
     text = s;
   }
-  const place = () => mode === 'stopwatch' ? (value % 60) / 60 : value / (mode === 'alarm' ? 1440 : 60);
+  const place = () => mode === 'stopwatch' ? (value % 60) / 60 : Math.min(1, value / (mode === 'alarm' ? 1440 : 60));
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
   function heat() { // red at the horizon, pink overhead; the alarm's night hours turn it into a moon
     const up = Math.pow(Math.sin(Math.PI * su), .7), day = mix(dark ? [220, 38, 38] : [248, 113, 113], dark ? [252, 165, 165] : [220, 38, 38], up);

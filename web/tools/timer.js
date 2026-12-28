@@ -36,7 +36,7 @@ const toggle=()=>{const t=get('timer');if(t.running)return patch('timer',{runnin
  if(!t.left)load(t.mode==='Timer'?5:25,t.mode==='Timer'?'Break':'Timer');
  const {left}=get('timer');patch('timer',{running:true,end:Date.now()+left*1000});allow()};
 
-Notch.clock={toggle,remain:()=>remain(get('timer'),Date.now()),add(m){const t=get('timer');t.running?patch('timer',{dur:t.dur+m*60,end:t.end+m*6e4}):load(Math.min(60,t.left/60+m),t.mode)}};
+Notch.clock={toggle,remain:()=>remain(get('timer'),Date.now()),add(m){const t=get('timer'),s=Math.max(0,Math.min(m*60,3600-remain(t,Date.now())));t.running?patch('timer',{dur:t.dur+s,end:t.end+s*1e3}):load((t.left+s)/60,t.mode)}};
 
 /* alarms: {at: minutes past midnight, name, on}, every day */
 Notch.set('alarms',Native.load('alarms',[]));

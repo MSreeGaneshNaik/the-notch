@@ -109,7 +109,7 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  addEventListener('pointerdown',e=>{if(open&&!root.contains(e.target))close()});
  addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  // macOS tells when a file is dragged onto the notch (Sources/ShelfFeature.swift), when someone clicks elsewhere, and what the notch measures
- Native.on('drag',d=>{if(d.over&&tools.some(t=>t.id==='shelf'&&!t.tab.hidden)&&(!open||cur.id!=='shelf'))openTo('shelf')});
+ Native.on('drag',d=>{if(d.over&&(!open||cur.id!=='shelf'))openTo('shelf')});
  Native.on('outside',()=>close());Native.on('open',o=>openTo(o.tool));
  Native.on('screen',c=>{const isle=c.shape==='island',v=(k,n)=>root.style.setProperty(k,n);
   nw=Math.ceil(c.width);nh=isle?Math.max(24,Math.floor(c.height)):Math.ceil(c.height);// a menu bar that hides itself measures 0
