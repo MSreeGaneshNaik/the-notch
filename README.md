@@ -30,7 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/MSreeGaneshNaik/the-notch/main/inst
   <sub>Shortened. Compiling takes about a minute.</sub>
 </p>
 
-It downloads the source, builds the app on your Mac with Apple's own Swift compiler, tests it, puts it in Applications and opens it. There is no account and nothing else to install. When it is done, click the notch.
+It downloads the source, builds the app on your Mac with Apple's own Swift compiler, tests it, puts it in Applications and opens it. There is no account and nothing else to install. When it is done, a short opening animation ends in the notch. Click the notch to start.
 
 You need a Mac with Apple silicon, macOS 14 or later, and Apple's Command Line Tools. If the tools are missing, the installer opens Apple's own installer for you. Paste the line again when it finishes.
 
@@ -57,7 +57,7 @@ defaults delete com.jericho.thenotch           # forget its settings, to-dos and
 sudo rm -f /etc/sudoers.d/the-notch-$(id -u)   # remove the administrator rule, if you ever allowed it
 ```
 
-The shelf never moves your files, so they stay where they are. Pictures, links and text that you dropped without a file behind them are saved in `~/Library/Application Support/The Notch`. Keep that folder or delete it.
+The shelf never moves your files, so they stay where they are. Things with no lasting file of their own are saved as copies: pictures, links and text, and temporary files such as a screenshot dragged from its thumbnail. They are in `~/Library/Application Support/The Notch`. Keep that folder or delete it.
 
 Or let the installer remove everything, that folder and the permissions included. It lists what it will delete and asks first:
 
@@ -72,7 +72,7 @@ curl -fsSL https://raw.githubusercontent.com/MSreeGaneshNaik/the-notch/main/inst
 | Point at the notch | It swells a little, so you know it is there. It does not open |
 | Click it | The panel springs open |
 | Click an icon in the tray, or press <kbd>←</kbd> <kbd>→</kbd> | You move between the tabs |
-| Drag files onto it | The file shelf opens to catch them |
+| Drag files onto it | The file shelf opens to catch them, even if you hid its tab |
 | Click anywhere else, or press <kbd>Esc</kbd> | It closes and gives the keyboard back to the app you were in |
 | Leave it closed | Music, a running timer, charging, a muted mic or Focus shows quietly beside the notch |
 
@@ -87,7 +87,7 @@ While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd
 | **YouTube** | Play, pause and move around in the video playing in your browser, and jump to any open YouTube tab |
 | **Volume** | A rubber slider for the sound. Pick an output and the sound moves there |
 | **Brightness** | The screen and the keyboard light, with settings for day, evening and night |
-| **Clock** | Alarm, timer and stopwatch. Drag the sun across the sky to set the time |
+| **Clock** | Alarm, timer (up to 60 minutes) and stopwatch. Drag the sun across the sky to set the time |
 | **Battery** | Charge, time left, health and cycles, the batteries of your Bluetooth devices, and the power mode |
 | **Switches** | Wi-Fi with its networks, Bluetooth with its devices, Focus, dark mode, keep awake (with the lid closed too) and the microphone |
 | **File shelf** | Drop files on the notch, drag them out somewhere else later, or send them with AirDrop |
@@ -124,7 +124,7 @@ Nothing is asked when the app starts. The guide on your first start ends with **
 | **Reminders** | You choose Apple Reminders in To-dos | To show, add and tick them | The list kept on this Mac still works |
 | **Notifications** | You first set a timer or alarm | To tell you when a timer or alarm ends | It still rings and shows in the notch |
 | **Accessibility** | You turn on the volume and brightness keys in Settings | To show those keys in the notch instead of Apple's pop-up | The keys work as they always did |
-| **The administrator password** | You first turn on Keep awake or change the power mode, or in Allow all | Only an administrator may keep a Mac awake with its lid closed, or change its power mode | Keep awake still works while the lid is open |
+| **The administrator password** | You first turn on Keep awake or change the power mode, or in Allow all | Only an administrator may keep a MacBook awake with its lid closed, or change the power mode. Keep awake never asks on a Mac without a lid | Keep awake still works while the lid is open |
 | **Desktop, Documents, Downloads or other disks** | You put a file from there on the shelf | To find and open that file later | That file may not open from the shelf |
 
 You can change any of these later in Settings, under App.
@@ -137,7 +137,8 @@ There are no analytics, no account and no server of ours. [Everything that leave
 
 - **Focus needs two shortcuts.** macOS does not let apps switch Focus. Make two in the Shortcuts app with the Set Focus action, named `Notch Focus On` and `Notch Focus Off`. The app only knows about a Focus that it turned on itself.
 - **YouTube may stop working one day.** macOS has no official way for an app to see what another app is playing, so this tab uses an unofficial one. Apple may close it in any update. The rest of the app does not depend on it.
-- **YouTube tabs are listed for** Safari, Chrome, Brave, Edge, Arc and Vivaldi.
+- **YouTube tabs are listed for** Safari, Chrome, Brave, Edge, Arc and Vivaldi. What plays in another browser, such as Firefox, still shows and can be paused.
+- **An alarm missed by less than an hour still rings** when the Mac wakes up or the app starts again.
 - **Keep awake works with the lid closed**, and switches itself off when macOS warns that the battery is low. If the Mac loses power while it is on, open The Notch once afterwards and the lid is back to normal. A closed Mac cannot cool itself well, so do not leave it running in a bag.
 - **The administrator password is asked once.** It adds one rule, `/etc/sudoers.d/the-notch-501` (501 is your user number), that lets your account run the commands for the closed lid and the power mode without a password, and nothing else. Every program you run can use those commands too. Remove the rule in Settings, under App, or by uninstalling. Which power modes you see depends on your Mac.
 - **Some screens and speakers set their own level.** Many external displays cannot be dimmed from the Mac, and some outputs have no volume it can change. The tab says so when that happens.

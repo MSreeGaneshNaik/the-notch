@@ -17,7 +17,7 @@ As with any connection, each of these services can also see your IP address. If 
 
 - Your calendar events and reminders are read and changed through macOS. If your calendars sync, macOS does that as it always has.
 - Your to-dos, quick note, alarms, colours, weather places and settings are saved in the app's preferences (`com.jericho.thenotch`).
-- The shelf remembers where your files are and does not copy or move them. Pictures, links and text without a file behind them are saved in `~/Library/Application Support/The Notch`.
+- The shelf remembers where your files are and does not copy or move them. Pictures, links and text without a file behind them, and temporary files such as a screenshot dragged from its thumbnail, are saved as copies in `~/Library/Application Support/The Notch`.
 - The list of open YouTube tabs, what is playing, nearby Wi-Fi networks, Bluetooth devices and system readings are only shown. A Wi-Fi password you type is handed to macOS to join the network.
 - Your administrator password goes to macOS, never to the app. What it allows is written in `/etc/sudoers.d/the-notch-501` (501 is your user number).
 - The volume and brightness keys are the only keys the app watches outside its own panel, and only if you turn that on.
