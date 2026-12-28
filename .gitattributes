@@ -1,0 +1,3 @@
+# pictures for the README only: the installer downloads GitHub's archive of the source, which leaves these out
+assets/demo* export-ignore
+docs/*.gif export-ignore
