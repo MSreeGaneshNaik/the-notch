@@ -13,7 +13,7 @@
 .t-home .levels{grid-row:2/4;display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:12px 18px 0}
 .t-home .levels p{margin:0;display:flex;align-items:center;gap:8px;font-weight:600;line-height:20px}.t-home .levels p .ic{width:18px;height:18px}.t-home .levels .num{margin-left:auto;color:var(--hot-text)}
 .t-home .none{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:10px;font-size:13px}.t-home .off .jelly,.t-home :not(.off)>.none{display:none}
-.t-home .jelly{margin-top:-1px}.t-home .jelly g{display:none}
+.t-home .jelly{margin-top:3px}.t-home .jelly g{display:none}
 .t-home .clock{grid-area:1/2/3/3;overflow:hidden}
 .t-home canvas{display:block}.t-home .clock canvas{width:236px;aspect-ratio:420/236;cursor:grab}.t-home .clock canvas:active{cursor:grabbing}
 .t-home .clock div{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:12px}.t-home .clock .btn{min-height:34px;padding:0 17px;box-shadow:var(--up-s)}
