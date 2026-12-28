@@ -46,7 +46,7 @@ const build=()=>{view=document.createElement('div');view.className='st';view.set
  flip(login,'app.login');flip(keys,'keys.set');
  up.onclick=async()=>{const update=Native.last('app')?.update;busy=true;msg=update?'Opening Terminal':'Checking';draw();
   try{await Native.call(update?'app.update':'app.checkUpdate');msg=update||Native.last('app')?.update?'':'Up to date'}catch(e){msg=e.message}busy=false;draw()};
- $('.replay').onclick=async()=>{Notch.close();await begin();Native.call('window.restart').catch(()=>{})};
+ $('.replay').onclick=async()=>{Notch.close();await begin();await new Promise(r=>setTimeout(r,500));Native.call('window.restart').catch(()=>{})};
  $('.quit').onclick=()=>Native.call('app.quit').catch(()=>{});
  draw();
  const turns=view.querySelectorAll('.turn button'),turn=n=>{view.classList.toggle('two',n===1);turns.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));view.querySelectorAll('.pg').forEach((p,i)=>p.inert=i%2!==n)};
