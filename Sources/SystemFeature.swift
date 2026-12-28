@@ -78,7 +78,9 @@ final class SystemFeature: Feature {
     }
 
     func stop() {
-        if lid || matching { Admin.runNow(Self.lidOff); UserDefaults.standard.removeObject(forKey: Self.lidLeft); guardian?.terminate() }
+        if lid || matching { Admin.runNow(Self.lidOff) }
+        // With a change still under way, the shell and the mark stay: the shell has the last word once this app is gone.
+        if !matching, !Admin.ignoresLid { UserDefaults.standard.removeObject(forKey: Self.lidLeft); guardian?.terminate() }
         if let id = awake { IOPMAssertionRelease(id) }
     }
 
@@ -139,22 +141,33 @@ final class SystemFeature: Feature {
         repeat {
             matchAgain = false
             let on = awake != nil && !Self.batteryLow && !UserDefaults.standard.bool(forKey: Self.lidRefused)
-            if on, !lid, Admin.allowed, !Admin.ignoresLid {   // ignored already: another app's doing, so not ours to undo
+            if on, Admin.allowed, !Admin.ignoresLid {   // ignored already: ours, or another app's doing and not ours to undo
                 UserDefaults.standard.set(true, forKey: Self.lidLeft)
-                do { try await Admin.run(Self.lidOn); lid = true } catch {}
-                if lid { guardLid(); await settle(true) } else { UserDefaults.standard.removeObject(forKey: Self.lidLeft) }
+                if guardian == nil { guardLid() }   // first, so that quitting halfway is covered too
+                lid = true
+                do { try await Admin.run(Self.lidOn); await settle(true) } catch {
+                    matchAgain = matchAgain || awake == nil
+                    if !Admin.ignoresLid { letGo() }
+                }
             } else if !on, lid {
                 if Admin.allowed, (try? await Admin.run(Self.lidOff)) != nil { lid = false }
                 if !lid {
                     await settle(false)
-                    guardian?.terminate()
-                    guardian = nil
-                    UserDefaults.standard.removeObject(forKey: Self.lidLeft)
+                    letGo()
+                } else {   // never leave it at that: a Mac that cannot sleep runs itself flat
+                    Task { [weak self] in try? await Task.sleep(for: .seconds(5)); await self?.matchLid() }
                 }
             }
         } while matchAgain
         matching = false
         emit()
+    }
+
+    private func letGo() {
+        lid = false
+        guardian?.terminate()
+        guardian = nil
+        UserDefaults.standard.removeObject(forKey: Self.lidLeft)
     }
 
     /// macOS may take a moment to report the change.
