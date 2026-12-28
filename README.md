@@ -155,6 +155,7 @@ cd the-notch
 ./build.sh             # build, test and open it from ./build
 ./build.sh --install   # or put it in /Applications
 ./build.sh --check     # build and test only
+./build.sh --uninstall # remove it, after asking
 ```
 
 There is no Xcode project and no package to fetch.
