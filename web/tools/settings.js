@@ -3,7 +3,8 @@
 const {svg,tools}=Notch,home=tools[0],fixed=['home','timer','battery','switches'],optional=tools.filter(t=>!fixed.includes(t.id));
 // A first start shows only the fixed tabs and these three. Nothing saved means a first start: every start before this one has saved something.
 const first=['volume','brightness','stats'];
-if(!window.__dry&&!Object.keys(window.__saved||{}).length){Native.save('hidden',optional.map(t=>t.id).filter(id=>!first.includes(id)));Native.save('guide',true)}
+const begin=()=>Promise.all([Native.save('hidden',optional.map(t=>t.id).filter(id=>!first.includes(id))),Native.save('guide',true)]);
+if(!window.__dry&&!Object.keys(window.__saved||{}).length)begin();
 const stored=Native.load('hidden',[]);let off=Array.isArray(stored)?stored.filter(id=>optional.some(t=>t.id===id)):[],shown=false,view,draw=()=>{};
 const gear=document.createElement('button');gear.className='gear';gear.setAttribute('aria-label','Settings');gear.setAttribute('aria-haspopup','true');
 gear.innerHTML=svg('M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM10.300 3.500h3.400l.6 2.500 1.700 1 2.500-.7 1.700 3-1.900 1.800v1.900l1.900 1.800-1.700 3-2.500-.7-1.700 1-.6 2.400h-3.400l-.6-2.400-1.700-1-2.500.7-1.700-3 1.900-1.800v-1.900L3.800 9.300l1.700-3 2.500.7 1.700-1z');
@@ -19,7 +20,7 @@ const build=()=>{view=document.createElement('div');view.className='st';view.set
  view.innerHTML=`<div class="in"><p><button class="round back" aria-label="Back to Home">${svg('M14.500 5.500L8 12l6.500 6.500')}</button><span class="turn" role="group" aria-label="Settings page"><i></i><button>Sections</button><button>App</button></span></p>
   <div class="pg keep" role="group" aria-label="Always on"><small class="dim">Always on</small></div>
   <div class="pg app"><button role="switch" class="login"><span>Open at login</span>${sw}</button><button role="switch" class="hwkeys"><span>Volume and brightness keys show in the notch<small class="dim"></small></span>${sw}</button>
-   <div class="ver"><span><b></b><small class="dim" role="status"></small></span><button class="btn"></button></div><button class="btn quit">Quit The Notch</button></div></div>
+   <div class="ver"><span><b></b><small class="dim" role="status"></small></span><button class="btn"></button></div><p class="end"><button class="btn replay" title="Back to the seven starter tabs, with the opening and the guide">Replay start</button><button class="btn quit" aria-label="Quit The Notch">Quit</button></p></div></div>
   <div class="up"><div class="pg pick"><p><b>Show in the notch</b><span class="dim num" role="status"></span></p><div class="rows"></div></div>
   <div class="pg perm"><p><b>Permissions</b><span class="dim" role="status"></span></p><div class="rows"></div></div></div>`;
  const $=s=>view.querySelector(s),rows=$('.pick .rows'),count=$('.pick .num'),say=()=>count.textContent=`${optional.length-off.length} of ${optional.length} on`;
@@ -45,6 +46,7 @@ const build=()=>{view=document.createElement('div');view.className='st';view.set
  flip(login,'app.login');flip(keys,'keys.set');
  up.onclick=async()=>{const update=Native.last('app')?.update;busy=true;msg=update?'Opening Terminal':'Checking';draw();
   try{await Native.call(update?'app.update':'app.checkUpdate');msg=update||Native.last('app')?.update?'':'Up to date'}catch(e){msg=e.message}busy=false;draw()};
+ $('.replay').onclick=async()=>{Notch.close();await begin();Native.call('window.restart').catch(()=>{})};
  $('.quit').onclick=()=>Native.call('app.quit').catch(()=>{});
  draw();
  const turns=view.querySelectorAll('.turn button'),turn=n=>{view.classList.toggle('two',n===1);turns.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));view.querySelectorAll('.pg').forEach((p,i)=>p.inert=i%2!==n)};

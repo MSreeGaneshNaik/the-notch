@@ -114,6 +114,7 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
         web.navigationDelegate = self
         bridge.web = web
         bridge.onShape = { [weak self] a in self?.shape(a) }
+        bridge.handle("window.restart") { [weak self] _ in self?.load(); return nil }   // the page saw to its settings first: this is a real start again
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.activeSpaceDidChangeNotification] {
             NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(screensChanged), name: name, object: nil)

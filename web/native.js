@@ -19,6 +19,6 @@ const lanes={},send=(name,args={},lane=name)=>{const l=lanes[lane]??={};
  if(l.busy){l.next=[name,args];return}
  l.busy=true;call(name,args).catch(e=>console.warn(name,e.message)).finally(()=>{l.busy=false;if(l.next){const n=l.next;l.next=null;send(...n,lane)}})};
 const load=(k,d=null)=>{try{return k in saved?JSON.parse(saved[k]):d}catch{return d}};
-const save=(k,v)=>{const s=JSON.stringify(v);if(saved[k]===s)return;saved[k]=s;call('save',{key:k,value:s}).catch(()=>{})};
+const save=(k,v)=>{const s=JSON.stringify(v);if(saved[k]===s)return;saved[k]=s;return call('save',{key:k,value:s}).catch(()=>{})};
 return{call,send,on,receive,load,save,errors,get used(){return[...used]},last:e=>seen[e],settled:()=>!window.__intro&&performance.now()-born>3000};
 })();

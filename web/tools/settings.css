@@ -23,7 +23,7 @@
 .st [role=switch]{border-radius:10px;outline-offset:0}.st [role=switch] span{flex:1;transition:color .2s}.st .rows [role=switch] span{white-space:nowrap}.st [role=switch] .ic{width:18px;height:18px;transition:transform .5s var(--spring),color .2s}
 .st .rows [aria-checked=false] :is(span,.ic){color:var(--dim)}.st [aria-checked=false] .ic{transform:scale(.82)}
 .st .app{display:flex;flex-direction:column;justify-content:space-between}.st .app [role=switch]{gap:4px;min-height:28px;letter-spacing:-.01em;font-size:13px;line-height:16px}
-.st .btn{flex:none;min-height:28px;padding:0 12px;border-radius:14px;font-size:13px;box-shadow:var(--up-s)}.st .quit{align-self:stretch}
+.st .btn{flex:none;min-height:28px;padding:0 12px;border-radius:14px;font-size:13px;box-shadow:var(--up-s)}.st .end{gap:8px}.st .replay{flex:1}
 .st .ver,.st .perm .rows>div{display:flex;align-items:center;gap:8px}.st .ver span,.st .perm .rows span{flex:1}.st .ver b,.st .perm .rows b{display:block;font-size:13px;line-height:16px;font-weight:600}
 .st .perm .rows{grid-template-rows:repeat(4,1fr)}.st .perm small{white-space:nowrap}.st .perm p span{font-size:12px;line-height:15px;text-align:right}
 .st .sw{position:relative;flex:none;width:42px;height:24px;border-radius:12px;overflow:hidden;background:var(--well);box-shadow:var(--in-s)}
