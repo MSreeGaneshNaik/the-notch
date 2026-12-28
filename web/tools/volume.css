@@ -13,6 +13,7 @@
 .t-volume .mute[aria-pressed=true]{color:var(--on-hot)}.t-volume .mute[aria-pressed=true]>i,.t-volume [aria-pressed=true] .x{opacity:1}
 .t-volume [aria-pressed=true] .x{transform:none}.t-volume [aria-pressed=true] :is(.w1,.w2){opacity:0;transform:scale(.5)}
 .t-volume .outs{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;scrollbar-width:none;padding:5px;border-radius:24px;background:var(--well);box-shadow:var(--in)}
+.t-volume .outs.more{--l:0px;--r:0px;-webkit-mask:linear-gradient(90deg,#0000,#000 var(--l),#000 calc(100% - var(--r)),#0000);mask:linear-gradient(90deg,#0000,#000 var(--l),#000 calc(100% - var(--r)),#0000)}
 .t-volume .outs>i{position:absolute;inset:5px auto 5px 0;border-radius:19px;background:var(--coral);transition:transform .28s var(--smooth),opacity .15s}
 .t-volume .outs label{position:relative;border-radius:19px;transition:transform .2s var(--smooth)}
 .t-volume .outs label:active{transform:scale(.96)}

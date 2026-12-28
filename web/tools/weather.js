@@ -60,9 +60,9 @@ const draw=c=>{
 const CLOUD={s:.28,p:.9,c:1,f:.5,r:1,n:1,t:1},GLOOM={s:0,p:.15,c:.65,f:.6,r:.95,n:.55,t:1},DECK={s:0,p:0,c:.85,f:.5,r:1,n:.9,t:1},WET={r:1,t:1},FOG={f:1},SNOW={n:1},BOLT={t:1};
 const scene=c=>{const u=c.ui,p=c.p,d=hour(c,p),rise=c.sunrise,set=c.sunset,i=Math.floor(p),a=kind(c,i),b=kind(c,Math.min(7,i+1)),mix=m=>(m[a]||0)+((m[b]||0)-(m[a]||0))*(p-i);
  const light=clamp((d-rise+.7)/1.6)*clamp((set+.7-d)/1.6),low=Math.max(0,1-Math.min(Math.abs(d-rise),Math.abs(d-set))/1.8),gloom=mix(GLOOM);
- // each body crosses the whole sky between its rise and its set
+ // each body crosses the whole sky between its rise and its set. In polar night no sun rises, in polar day no moon shows
  const sun=(d-rise)/(set-rise||1),moon=((d-set+24)%24)/(24-set+rise||1);
- for(const[e,q]of[[u.sun,sun],[u.moon,moon]]){const v=clamp(q,-.1,1.1);e.style.transform=`translate(${v*100}%,${116-Math.sin(v*Math.PI)*62}px)`;e.style.opacity=(q<-.09||q>1.09?0:1)*(1-gloom*.75)}
+ for(const[e,q,up]of[[u.sun,sun,set>rise],[u.moon,moon,set-rise<24]]){const v=clamp(q,-.1,1.1);e.style.transform=`translate(${v*100}%,${116-Math.sin(v*Math.PI)*62}px)`;e.style.opacity=(!up||q<-.09||q>1.09?0:1)*(1-gloom*.75)}
  u.dusk.style.opacity=low*(1-gloom*.7);u.gloom.style.opacity=gloom;u.dark.style.opacity=(1-light)*(1-low*.45)*(1-gloom*.12);u.night.style.opacity=(1-light)*(1-gloom*.85);u.land.style.opacity=1-light;
  u.puffs.style.opacity=mix(CLOUD)*(.3+.7*light);u.deck.style.opacity=mix(DECK)*(.25+.75*light);u.rain.style.opacity=mix(WET);u.fog.style.opacity=mix(FOG);u.snow.style.opacity=mix(SNOW);u.bolt.style.opacity=mix(BOLT);
  u.mark.style.transform=`translateX(${p*100}%)`;u.ride.style.transform=`translateY(${c.y(p)}px)`;
@@ -101,7 +101,7 @@ Notch.tool({id:'weather',name:'Weather',
    c.tab.onclick=()=>pick(c);return c};
   const sync=w=>{snap=w;
    const old=cities;cities=w.places.map(p=>{const c=old.find(o=>o.id===p.id)||add(p.id),k=JSON.stringify([p,!p.now&&w.status]);
-    if(c.key!==k){c.key=k;Object.assign(c,p);c.tab.textContent=c.tab.title=p.name;
+    if(c.key!==k){c.key=k;Object.assign(c,p);c.tab.textContent=p.name;c.tab.title=[p.name,p.detail].filter(Boolean).join(', ');
      if(p.now){c.hour=+new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:c.tz}).format(p.hours[0].t);
       if(c.el.querySelector('.drag'))c.late=true;else{const held=c.el.contains(document.activeElement);draw(c);if(held)c.ui.input.focus({preventScroll:true})}}
      else if(w.status==='offline')note(c.el,'No forecast yet','The weather service did not answer. Check your connection.','Try again',()=>Native.send('weather.refresh'));
@@ -116,15 +116,15 @@ Notch.tool({id:'weather',name:'Weather',
    if(edit&&!find.value)list()};
 
   /* adding and removing, in the same bar */
-  let turn=0,wait=0;
+  let turn=0,wait=0,finding=0;
   const row=(name,detail,label,run,icon)=>{const b=document.createElement('button'),n=document.createElement('b'),d=document.createElement('span');n.textContent=name;d.textContent=detail;b.append(n,d);if(icon)b.insertAdjacentHTML('beforeend',Notch.svg(icon));b.setAttribute('aria-label',label);b.onclick=run;return b};
   const tell=(text,fix)=>{const p=document.createElement('p');p.textContent=text;pop.replaceChildren(p,...fix?[row('Open System Settings','','Open System Settings',()=>Native.send('app.settings',{pane:'location'}))]:[]);pop.hidden=false};
   const list=()=>{const full=cities.length>4;find.disabled=full;find.placeholder=full?'Remove a city to add another':'Search for a city';
    pop.replaceChildren(...cities.some(c=>c.id==='here')||full?[]:[row('Use my location','','Use my location',here)],
-    ...cities.map(c=>row(c.name,c.here?'My location':'','Remove '+c.name,()=>Native.call('weather.remove',{id:c.id}).then(()=>edit&&(find.disabled?plus:find).focus(),e=>tell(e.message)),'M7 7l10 10M17 7 7 17')));pop.hidden=!cities.length};
+    ...cities.map(c=>row(c.name,c.here?'My location':c.detail||'','Remove '+c.name,()=>Native.call('weather.remove',{id:c.id}).then(()=>edit&&(find.disabled?plus:find).focus(),e=>tell(e.message)),'M7 7l10 10M17 7 7 17')));pop.hidden=!cities.length};
   const editing=v=>{edit=v;turn++;clearTimeout(wait);find.value='';el.classList.toggle('edit',v);plus.setAttribute('aria-expanded',v);plus.setAttribute('aria-label',v?'Done':'Add or remove a city');if(v){list();find.focus({preventScroll:true})}else pop.hidden=true};
   const done=id=>{want=id;editing(false);if(snap)sync(snap)};
-  const here=()=>{const me=++turn;tell('Finding where you are');Native.call('weather.here').then(id=>me===turn&&id&&done(id),e=>me===turn&&tell(e.message,Native.last('app')?.permissions?.location==='denied'))};
+  const here=()=>{const me=finding=++turn;tell('Finding where you are');Native.call('weather.here').then(id=>{if(me!==turn)return;finding=0;id?done(id):editing(false)},e=>{if(me!==turn)return;finding=0;tell(e.message,Native.last('app')?.permissions?.location==='denied')})};
   const search=async()=>{const q=find.value.trim(),me=++turn;if(q.length<2)return cities.length?list():pop.hidden=true;
    try{const got=await Native.call('weather.search',{q})||[];if(me!==turn)return;
     if(!got.length)return tell('No city by that name');
@@ -142,7 +142,7 @@ Notch.tool({id:'weather',name:'Weather',
   Native.on('weather',sync);
   // the clock and the sun keep up with the minute
   setInterval(()=>{if(ctx.visible()&&cur?.now)scene(cur)},5000);
-  Notch.on('open',v=>{el.classList.toggle('open',!!v);if(v){if(cur?.now)scene(cur)}else{if(edit||!pop.hidden)editing(false);
+  Notch.on('open',v=>{el.classList.toggle('open',!!v);if(v){if(cur?.now)scene(cur)}else{if(finding!==turn&&(edit||!pop.hidden))editing(false); // macOS's own question closes the notch: its answer still counts
    for(const c of cities)if(c.now){c.p=c.v=0;c.go(0);scene(c)}}}); // .on stays set while the notch is closed
  }});
 }

@@ -61,15 +61,15 @@ Notch.tool({id:'battery',name:'Battery',
    if(est.textContent!==s)est.textContent=s;
    if(mode&&mode!==m&&!calm.matches)est.animate({opacity:[0,1],transform:['translateY(6px)','none']},{duration:350,easing:'cubic-bezier(.22,1,.36,1)'});mode=m;
    if(b.charging!==was){was=b.charging;slosh(was?110:-60,was?120:0)}else slosh()};
-  // the knob follows the finger and shows where it would land. Only letting go sends it, because macOS asks for a password each time.
+  // the knob follows the finger and shows where it would land. Only letting go sends it, because macOS may ask for a password.
   // Until the Mac says the mode has changed the knob goes back to the true one.
   const slide=v=>{range.value=v;dial.style.setProperty('--p',v/range.max);const k=keys[Math.round(v)]||'auto';dial.dataset.at=k;range.setAttribute('aria-valuetext',MODES[k].full)},park=()=>slide(Math.max(0,keys.indexOf(get('power'))));
   const say=(s,g=false)=>{note=s;gone=g;draw();fade()};
   // a reason goes away 4 s after it can be seen: the password dialog closes the notch
   const fade=()=>{if(!gone||!ctx.visible())return;gone=false;const s=note;setTimeout(()=>{if(note===s){note='';draw()}},4000)};on('open',fade);on('tab',fade);
   const choose=async k=>{clearTimeout(wait);wait=0;dial.classList.remove('hold','drag');park();if(asking||k===get('power'))return;
-   asking=true;say('Waiting for your password');
-   try{await Native.call('battery.mode',{mode:k});say('')}catch(e){say(e.message,true)}asking=false};
+   asking=true;const slow=setTimeout(say,1000,'Waiting for your password');// it is asked once, then the change takes a moment
+   try{await Native.call('battery.mode',{mode:k});clearTimeout(slow);say('')}catch(e){clearTimeout(slow);say(e.message,true)}asking=false};
   // from the keyboard or a screen reader: walk to a stop first, it is sent after a short rest there
   const walk=d=>{slide(Math.max(0,Math.min(keys.length-1,keys.indexOf(dial.dataset.at)+d)));clearTimeout(wait);wait=setTimeout(()=>choose(dial.dataset.at),900)};
   on('open',o=>{if(!o&&wait){clearTimeout(wait);wait=0;park()}});// leaving drops a choice that was not sent

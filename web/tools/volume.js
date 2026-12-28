@@ -51,7 +51,9 @@ Notch.tool({id:'volume',warm:true,name:'Volume',icon:cone+waves[0]+waves[1],moun
  notes.push(note);on('muted',note);
  /* where the sound goes: rebuilt only when a device joins or leaves. It switches on press, not on release, so nothing waits. */
  const box=el.querySelector('.outs');let list='',radios=[];
- const aim=()=>{const r=radios.find(r=>r.checked),l=r?.parentNode;spot.style.opacity=+!!l;if(!l)return;spot.style.width=l.offsetWidth+'px';spot.style.transform=`translateX(${l.offsetLeft}px)`;
+ // more outputs than fit: the side that has more fades out
+ const fades=()=>{const max=box.scrollWidth-box.clientWidth;box.classList.toggle('more',max>1);box.style.setProperty('--l',box.scrollLeft>1?'44px':'0px');box.style.setProperty('--r',box.scrollLeft<max-1?'44px':'0px')};box.onscroll=fades;
+ const aim=()=>{fades();const r=radios.find(r=>r.checked),l=r?.parentNode;spot.style.opacity=+!!l;if(!l)return;spot.style.width=l.offsetWidth+'px';spot.style.transform=`translateX(${l.offsetLeft}px)`;
   const x=l.offsetLeft+l.offsetWidth/2-box.clientWidth/2;if(box.scrollWidth>box.clientWidth)box.scrollTo({left:x,behavior:'smooth'})};
  const mark=()=>{radios.forEach(r=>r.checked=r.value===get('output'));aim();note()};
  on('outputs',all=>{const key=JSON.stringify(all.map(o=>[o.id,o.name,o.kind]));if(key===list)return note();list=key;

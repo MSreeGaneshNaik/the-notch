@@ -74,6 +74,7 @@ work() {
   have="$(defaults read "$APP/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo older)"
   new="$(curl -fsSL -m 20 "https://raw.githubusercontent.com/$REPO/${latest:-$BRANCH}/Resources/Info.plist" 2>/dev/null \
     | grep -A1 CFBundleShortVersionString | sed -n 's/.*<string>\([0-9.]*\)<.*/\1/p' || true)"
+  [ -n "$latest$new" ] || die "Could not reach GitHub. Check your connection and run the same line again."
   : "${new:=newest}"
   # By version, as the app does: a change to the README is no update.
   if [ "$have" = "$new" ] && [ "${NOTCH_FORCE:-0}" != 1 ]; then
@@ -89,7 +90,11 @@ work() {
 
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"
   if ! xcrun --find swiftc >/dev/null 2>&1; then
-    xcode-select --install >/dev/null 2>&1 || true
+    # No window opens when the tools are already there, for example when macOS still looks for an Xcode that was deleted.
+    if ! xcode-select --install >/dev/null 2>&1; then
+      xcrun --find swiftc || true    # its own words, for the log
+      die "macOS has Apple's Command Line Tools but cannot use them. Run: sudo xcode-select --reset    Then paste the same line again."
+    fi
     die "Apple's free Command Line Tools are needed first. Press Install in the window that just opened, and when it finishes paste the same line again."
   fi
   swift="$(xcrun swiftc --version 2>/dev/null | grep -o 'Swift version [0-9.]*' | head -1 || true)"
@@ -117,13 +122,19 @@ work() {
 twins() {
   local f n=0
   while IFS= read -r f; do
+    "$LSREGISTER" -u "$f" >/dev/null 2>&1 || true
+    if rm -rf "$f" 2>/dev/null; then n=$((n + 1)); fi
+  done < <(others)
+  EXTRA=""; if [ "$n" != 0 ]; then EXTRA="Extra copies of the app removed: $n"; fi
+}
+others() {   # where they are
+  local f
+  while IFS= read -r f; do
     [ ! "$f" -ef "$APP" ] || continue    # the same folder by another path: a link
     case "$f" in "$APP"|"$HOME/.Trash/"*) continue ;; "${APP%/*}/"*|"$HOME/"*) ;; *) continue ;; esac
     [ "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null || true)" = "$ID" ] || continue
-    "$LSREGISTER" -u "$f" >/dev/null 2>&1 || true
-    if rm -rf "$f" 2>/dev/null; then n=$((n + 1)); fi
-  done < <(mdfind "kMDItemCFBundleIdentifier == '$ID'" 2>/dev/null; printf '%s\n' "$HOME/Applications/The Notch.app" "$APP.old" "$APP.new")
-  EXTRA=""; if [ "$n" != 0 ]; then EXTRA="Extra copies of the app removed: $n"; fi
+    printf '%s\n' "$f"
+  done < <({ mdfind "kMDItemCFBundleIdentifier == '$ID'" 2>/dev/null; printf '%s\n' "$HOME/Applications/The Notch.app" "$APP.old" "$APP.new"; } | sort -u)
 }
 megabytes() {
   local n; n="$(wc -c 2>/dev/null <"$TMP/source" || echo 0)"    # in this order: the file is not there before the first byte
@@ -157,8 +168,10 @@ uninstall() {
   [ "$(uname -s)" = Darwin ] || die "The Notch is a Mac app. There is nothing to remove here."
   set -- "$APP" "$HOME/Library/Application Support/The Notch" "$HOME/Library/Preferences/$ID.plist" \
     "$HOME/Library/Caches/$ID" "$HOME/Library/WebKit/$ID" "$HOME/Library/HTTPStorages/$ID" "$KEPT"
+  local f found=0 rule
+  while IFS= read -r f; do set -- "$@" "$f"; done < <(others)
   printf '\nThis removes The Notch, its settings and anything it saved:\n\n'
-  local f found=0 rule; rule="/private/etc/sudoers.d/the-notch-$(id -u)"
+  rule="/private/etc/sudoers.d/the-notch-$(id -u)"
   for f in "$@" "$rule"; do if [ -e "$f" ]; then found=1; printf '  %s\n' "$f"; fi; done
   if [ "$found" = 0 ]; then printf '  Nothing found, it is already gone.\n\n'; return; fi
   printf '\nRemove it? [y/N] '
@@ -408,6 +421,7 @@ restore() {
   [ "$code" != 0 ] || [ -n "$ENDED" ] || code=1      # bash 3.2 calls a crash of this script a success
   trap '' INT TERM EXIT
   [ -z "${WORKER:-}" ] || { kill -TERM -- "-$WORKER" || true; wait "$WORKER" || true; } 2>/dev/null
+  [ -z "$LOCK" ] || rm -rf "$LOCK"
   [ -z "${TTY_WAS:-}" ] || stty "$TTY_WAS" </dev/tty 2>/dev/null || true
   [ -z "${TTY_WAS:-}" ] || printf '%s' "$N${E}[?2026l${E}[?25h"
   rm -rf "$TMP"
@@ -518,15 +532,30 @@ finished() {   # a quiet line for the list, number $1: title, detail, seconds
   LISTED[k]="$MARGIN${FG[3]}▌$N $secs"
 }
 
+# Two at once get in each other's way: the first to finish stops the other's self-test.
+alone() {
+  local lock="${TMPDIR:-/tmp}/the-notch-install-$(id -u)" other
+  if ! mkdir "$lock" 2>/dev/null; then
+    [ -s "$lock/pid" ] || sleep 1                     # it may have started this very moment
+    other="$(cat "$lock/pid" 2>/dev/null || true)"    # one that was killed leaves its folder behind
+    case "$(ps -p "${other:-0}" -o comm= 2>/dev/null || true)" in
+      *bash*) printf '\nThe Notch is already being installed or updated in another window.\n\n' >&2; exit 1 ;;
+    esac
+  fi
+  mkdir -p "$lock"; echo $$ >"$lock/pid"
+  LOCK="$lock"
+}
+
 # Run from main, so bash has read the whole script before any of it runs:
 # a download cut off half way does nothing instead of running half an installer.
 main() {
-  T=0; WORKER=""; TTY_WAS=""; ENDED=""
+  T=0; WORKER=""; TTY_WAS=""; ENDED=""; LOCK=""
   if [ "${1:-}" = --uninstall ]; then uninstall; return; fi
   local rows cols
   if [ -n "${NOTCH_DEMO:-}" ]; then set -- demo "$NOTCH_DEMO"; else set -- work; fi
   TMP="$(mktemp -d)"
   trap restore EXIT
+  [ -n "${NOTCH_DEMO:-}" ] || alone
   read -r rows cols <<<"$(stty size 2>/dev/null </dev/tty || true)"
   if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] && [ "${cols:-0}" -ge 50 ] && [ "${rows:-0}" -ge 18 ]; then
     show "$@"
