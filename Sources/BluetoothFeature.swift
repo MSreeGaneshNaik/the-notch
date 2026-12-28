@@ -106,12 +106,13 @@ final class BluetoothFeature: NSObject, Feature, CBCentralManagerDelegate {
 
     private func refresh() {
         guard allowed else {
+            AudioFeature.shared?.linked = []
             let status = CBManager.authorization == .notDetermined ? "ask" : "denied"
             return bridge.emit("bluetooth", ["on": false, "status": status, "devices": [Any]()] as [String: Any])
         }
         let on = isOn, hid = Self.hidBatteries()
         var silent = false
-        var devices: [(id: String, name: String, json: [String: Any])] = []
+        var devices: [(id: String, name: String, json: [String: Any])] = [], sound: [AudioFeature.Linked] = []
         for d in paired() {
             guard let id = Self.address(d.addressString) else { continue }
             let connected = on && d.isConnected()
@@ -127,11 +128,18 @@ final class BluetoothFeature: NSObject, Feature, CBCentralManagerDelegate {
             let name = d.name ?? id
             var kind = Self.kind(major: Int(d.deviceClassMajor), minor: Int(d.deviceClassMinor), name: name)
             if kind == "headphones", battery["left"] != nil || battery["right"] != nil { kind = "earbuds" }   // renamed AirPods
+            if connected, Self.plays(d) { sound.append(.init(address: id, name: name, kind: kind)) }
             devices.append((id, name, ["id": id, "name": name, "kind": kind, "connected": connected, "battery": battery]))
         }
         devices.sort { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
+        AudioFeature.shared?.linked = sound.sorted { $0.address < $1.address }
         bridge.emit("bluetooth", ["on": on, "status": "ok", "devices": devices.map(\.json)] as [String: Any])
         if silent, bridge.isOpen, Date().timeIntervalSince(profiledAt) > 60 { profile() }
+    }
+
+    /// Can play sound: an audio device whose list of services, once known, has the one for music (0x110B, audio sink).
+    private static func plays(_ d: IOBluetoothDevice) -> Bool {
+        d.deviceClassMajor == 4 && ((d.services ?? []).isEmpty || d.getServiceRecord(for: IOBluetoothSDPUUID(uuid16: 0x110B)) != nil)
     }
 
     private func paired() -> [IOBluetoothDevice] { IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? [] }

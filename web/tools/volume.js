@@ -32,6 +32,8 @@ on('volume',value=>{if(!last||value===real.volume)return;
 on('muted',m=>{if(!last||m===real.muted)return;if(lost||!mutes(now()))return queueMicrotask(apply);
  real.muted=m;hold();Native.call('audio.deviceMute',{id:real.output,on:m}).catch(refuse)});
 on('output',id=>{if(!last||id===real.output)return;const o=last.outputs.find(o=>o.id===id);if(!o)return queueMicrotask(apply);
+ // connected, but macOS cannot play to it yet: the pick moves only when the sound does
+ if(o.waiting){queueMicrotask(apply);return void Native.call('audio.output',{id}).catch(refuse)}
  Native.call('audio.output',{id}).catch(refuse);Object.assign(real,{output:id,volume:o.level,muted:o.muted});hold();set('volume',o.level);set('muted',o.muted)});
 on('mic',m=>{if(!last||m===real.mic)return;real.mic=m;hold();Native.call('audio.mic',{on:m}).catch(refuse)});
 
@@ -56,8 +58,8 @@ Notch.tool({id:'volume',warm:true,name:'Volume',icon:cone+waves[0]+waves[1],moun
  const aim=()=>{fades();const r=radios.find(r=>r.checked),l=r?.parentNode;spot.style.opacity=+!!l;if(!l)return;spot.style.width=l.offsetWidth+'px';spot.style.transform=`translateX(${l.offsetLeft}px)`;
   const x=l.offsetLeft+l.offsetWidth/2-box.clientWidth/2;if(box.scrollWidth>box.clientWidth)box.scrollTo({left:x,behavior:'smooth'})};
  const mark=()=>{radios.forEach(r=>r.checked=r.value===get('output'));aim();note()};
- on('outputs',all=>{const key=JSON.stringify(all.map(o=>[o.id,o.name,o.kind]));if(key===list)return note();list=key;
-  radios=all.map(({id,name,kind})=>{const l=document.createElement('label'),r=document.createElement('input'),s=document.createElement('span');r.type='radio';r.name='volume-output';r.value=id;s.innerHTML=Notch.svg(Notch.outputIcon(kind));s.append(name);l.append(r,s);
+ on('outputs',all=>{const key=JSON.stringify(all.map(o=>[o.id,o.name,o.kind,o.waiting]));if(key===list)return note();list=key;
+  radios=all.map(({id,name,kind,waiting})=>{const l=document.createElement('label'),r=document.createElement('input'),s=document.createElement('span');r.type='radio';r.name='volume-output';r.value=id;s.innerHTML=Notch.svg(Notch.outputIcon(kind));s.append(name);if(waiting){l.className='waiting';r.setAttribute('aria-label',name+', connected, not ready')}l.append(r,s);
    r.onchange=()=>set('output',id);l.onpointerdown=e=>{if(e.pointerType!=='touch'&&!e.button)set('output',id)};return r});// a touch may be a scroll, so it switches on tap
   box.replaceChildren(spot,...radios.map(r=>r.parentNode));mark()});
  on('output',mark);new ResizeObserver(aim).observe(box);
