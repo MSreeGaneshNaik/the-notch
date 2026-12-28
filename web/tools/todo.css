@@ -97,7 +97,7 @@
 .t-todo .note .hd{display:flex;justify-content:space-between;font-size:13px;line-height:20px;padding:12px 15px 9px;font-weight:600;border-bottom:1.500px solid color-mix(in srgb,var(--hot) 60%,#0000)}
 .t-todo .note .hd span{font-weight:400;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .4s var(--spring)}
 .t-todo .note .hd .on{opacity:1;transform:none}
-.t-todo textarea{flex:1;min-height:0;margin:0 1px 34px;padding:2px 14px 0;border:0;outline:0;resize:none;line-height:26px;background:repeating-linear-gradient(#0000 0 25px,color-mix(in srgb,var(--dim) 26%,#0000) 25px 26px) local;user-select:text;-webkit-user-select:text;scrollbar-width:none;overscroll-behavior:contain}
+.t-todo textarea{flex:1;min-height:0;margin:0 1px 28px;padding:2px 14px 0;border:0;outline:0;resize:none;line-height:26px;background:repeating-linear-gradient(#0000 0 25px,color-mix(in srgb,var(--dim) 26%,#0000) 25px 26px) local;user-select:text;-webkit-user-select:text;scrollbar-width:none;overscroll-behavior:contain}
 .t-todo .fold{position:absolute;right:0;bottom:0;width:30px;height:30px;border-radius:9px 0 5px;pointer-events:none;transform-origin:100% 100%;transition:transform .5s var(--spring);background:linear-gradient(135deg,var(--paper) 10%,var(--hi) 30%,var(--lo) 49%,var(--well) 50%);box-shadow:-2px -2px 5px #0000001f}
 .t-todo .note:is(:hover,:focus-within) .fold{transform:scale(1.1)}
 @media(max-width:600px){
