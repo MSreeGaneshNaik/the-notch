@@ -239,9 +239,10 @@ final class AudioFeature: Feature {
 
     /// The name CoreAudio gives the output of a Bluetooth device, so that a waiting one keeps its place when it comes.
     nonisolated static func uid(_ o: Linked) -> String { o.address.uppercased().replacingOccurrences(of: ":", with: "-") + ":output" }
-    /// Connected, but not among the outputs. The low-energy half of some headphones has another address and the same name.
+    /// Connected, but not among the outputs. The low-energy half of some headphones has another address and the same name: the first of a name stays.
     nonisolated static func silent(_ linked: [Linked], _ outputs: [(name: String, address: String?)]) -> [Linked] {
-        linked.filter { l in !outputs.contains { $0.address == l.address || $0.address != nil && $0.name == l.name } }
+        var names = Set<String>()
+        return linked.filter { l in !outputs.contains { $0.address == l.address || $0.address != nil && $0.name == l.name } && names.insert(l.name).inserted }
     }
 
     private nonisolated static func first(_ hints: [(String, String)], in name: String) -> String? {
@@ -289,6 +290,7 @@ final class AudioFeature: Feature {
         if Self.address("AA-BB-CC-DD-EE-0F:output", usb) != nil { wrong.append("address on a cable") }
         let pods = Linked(address: "aa:bb:cc:dd:ee:0f", name: "Pods", kind: "earbuds")
         if Self.uid(pods) != "AA-BB-CC-DD-EE-0F:output" { wrong.append("Bluetooth output name") }
+        if Self.silent([pods, Linked(address: "aa:bb:cc:dd:ee:20", name: "Pods", kind: "earbuds")], []) != [pods] { wrong.append("both halves of the headphones are listed") }
         if Self.silent([pods], [("Pods", nil), ("Speakers", nil)]) != [pods] { wrong.append("connected headphones without an output are missing") }
         if !Self.silent([pods], [("Renamed", pods.address)]).isEmpty || !Self.silent([pods], [("Pods", "aa:bb:cc:dd:ee:10")]).isEmpty { wrong.append("headphones listed twice") }
         return wrong

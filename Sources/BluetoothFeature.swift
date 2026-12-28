@@ -128,18 +128,20 @@ final class BluetoothFeature: NSObject, Feature, CBCentralManagerDelegate {
             let name = d.name ?? id
             var kind = Self.kind(major: Int(d.deviceClassMajor), minor: Int(d.deviceClassMinor), name: name)
             if kind == "headphones", battery["left"] != nil || battery["right"] != nil { kind = "earbuds" }   // renamed AirPods
-            if connected, Self.plays(d) { sound.append(.init(address: id, name: name, kind: kind)) }
+            if connected, let sure = Self.plays(d) { sound.insert(.init(address: id, name: name, kind: kind), at: sure ? 0 : sound.count) }
             devices.append((id, name, ["id": id, "name": name, "kind": kind, "connected": connected, "battery": battery]))
         }
         devices.sort { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
-        AudioFeature.shared?.linked = sound.sorted { $0.address < $1.address }
+        AudioFeature.shared?.linked = sound
         bridge.emit("bluetooth", ["on": on, "status": "ok", "devices": devices.map(\.json)] as [String: Any])
         if silent, bridge.isOpen, Date().timeIntervalSince(profiledAt) > 60 { profile() }
     }
 
-    /// Can play sound: an audio device whose list of services, once known, has the one for music (0x110B, audio sink).
-    private static func plays(_ d: IOBluetoothDevice) -> Bool {
-        d.deviceClassMajor == 4 && ((d.services ?? []).isEmpty || d.getServiceRecord(for: IOBluetoothSDPUUID(uuid16: 0x110B)) != nil)
+    /// Whether an audio device plays sound: true when its services have the one for music (0x110B, audio sink), false when they are unknown, nil when it does not.
+    private static func plays(_ d: IOBluetoothDevice) -> Bool? {
+        guard d.deviceClassMajor == 4 else { return nil }
+        if d.getServiceRecord(for: IOBluetoothSDPUUID(uuid16: 0x110B)) != nil { return true }
+        return (d.services ?? []).isEmpty ? false : nil
     }
 
     private func paired() -> [IOBluetoothDevice] { IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? [] }
