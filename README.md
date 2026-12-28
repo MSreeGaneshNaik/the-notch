@@ -98,7 +98,7 @@ While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd
 | **Colour picker** | Mix a colour or pick one off the screen, then copy it as HEX, RGB or HSL |
 | **Calculator** | Type a sum, or a unit pair such as `5 km in miles` |
 
-A new install starts with seven tabs: Home, Volume, Brightness, Clock, Battery, Switches and System. A short guide then shows you the gear on Home, which opens Settings, where you add the other tools. Home, Clock, Battery and Switches are always there. Light or dark follows your Mac, and the switch at the top right changes both.
+A new install starts with seven tabs: Home, Volume, Brightness, Clock, Battery, Switches and System. A short guide then shows you the gear on Home, which opens Settings, where you add the other tools. **Replay start** in Settings, under App, plays all of that again and keeps your to-dos and notes. Home, Clock, Battery and Switches are always there. Light or dark follows your Mac, and the switch at the top right changes both.
 
 ## Which Macs
 

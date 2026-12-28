@@ -20,7 +20,7 @@ Read first: `Sources/Feature.swift`, `Sources/Bridge.swift`, `Sources/Tools.swif
 
 | Event | Snapshot | Commands |
 |---|---|---|
-| `screen` | `{shape:'notch'\|'island', width, height, fps, menuBar}` | `window.shape`, `window.open` (core only) |
+| `screen` | `{shape:'notch'\|'island', width, height, fps, menuBar}` | `window.shape`, `window.open` (core only), `window.restart` (loads the page again as if the app had just started) |
 | `audio` | `{volume, muted, output:id, outputs:[{id, name, kind:'mac'\|'headphones'\|'earbuds'\|'speaker'\|'car'\|'soundbar'\|'display', address?, level, muted, canSetLevel}], mic:bool, hasMic}` `address` is a Bluetooth address, lowercase `aa:bb:cc:dd:ee:ff` | `audio.output{id}` `audio.deviceVolume{id,value}` `audio.deviceMute{id,on}` `audio.mic{on}` |
 | `display` | `{brightness?, keylight?}` null = this Mac cannot | `display.brightness{value}` `display.keylight{value}` |
 | `keys` | `{on, trusted}` the volume and brightness keys show in the notch instead of Apple's pop-up | `keys.set{on}` (turning on asks for Accessibility) |
