@@ -59,12 +59,13 @@
 .t-spotify .held :is(.fill,.run,.back){transition:none}
 
 .t-spotify .keys{display:flex;align-items:center;justify-content:space-between}
-.t-spotify .keys .round{box-shadow:var(--up-s)}
+.t-spotify .keys .round{width:40px;height:40px;box-shadow:var(--up-s)}
+.t-spotify :is(.rew,.fwd) .ic{width:26px;height:26px}
 .t-spotify .solid .ic{fill:currentColor}
 .t-spotify .keys .ic{overflow:visible;transition:transform .45s var(--spring)}
 .t-spotify .prev:active .ic{transform:translateX(-5px)}.t-spotify .next:active .ic{transform:translateX(5px)}
 /* pause to play: the left bar stays, the right one splits in half and folds into the two slanted sides */
-.t-spotify .play{width:52px;height:52px}
+.t-spotify .keys .play{width:52px;height:52px}
 .t-spotify .play .ic{width:28px;height:28px;stroke-width:4}
 .t-spotify .play path{transform-origin:16px 12px;transition:transform .45s var(--smooth),opacity .15s}
 .t-spotify .play .tri{fill:currentColor;stroke:none;opacity:0;transform:scale(.4)}

@@ -34,6 +34,7 @@ final class MediaFeature: Feature {
         self.bridge = bridge
         bridge.handle("media.play") { [unowned self] _ in try await send("send", "0", "--force") }
         bridge.handle("media.pause") { [unowned self] _ in try await send("send", "1", "--force") }
+        bridge.handle("media.next") { [unowned self] _ in try await send("send", "4", "--force") }
         bridge.handle("media.seek") { [unowned self] a in try await seek(a.double("pos") ?? 0) }
         bridge.handle("media.show") { [unowned self] _ in try await show() }
         bridge.handle("media.tabs") { [unowned self] _ in await look(ask: true); return nil }

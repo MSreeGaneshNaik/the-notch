@@ -30,7 +30,6 @@
 .t-youtube.playing :is(.b1,.b2){transform:none;opacity:1;transition:transform .5s .08s var(--spring),opacity .1s .08s}
 .t-youtube.playing .b2{transition-delay:.13s}
 .t-youtube .ring{transform-origin:12px 12.300px;transition:transform .65s var(--smooth)}
-.t-youtube text{font-size:7.500px;font-weight:700;text-anchor:middle;fill:currentColor;stroke:none}
 .t-youtube .meta{grid-area:meta;text-align:left;border-radius:10px;transition:opacity .15s}
 .t-youtube .meta:disabled{cursor:default}.t-youtube .meta:not(:disabled):active{opacity:.6}
 .t-youtube .meta :is(b,span){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

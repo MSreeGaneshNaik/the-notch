@@ -3,6 +3,8 @@ const Notch=(()=>{
 const $=s=>document.querySelector(s),root=$('#notch'),shell=$('#shell'),panel=$('#panel'),stage=$('#stage'),tabs=$('#tabs'),drop=$('#drop'),hit=$('#hit');
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d[0]==='<'?d:`<path d="${d}"/>`}</svg>`;
+// the arrow round a 10 of the ten second skips; flip: forwards
+const ten=flip=>`<g${flip?' transform="matrix(-1 0 0 1 24 0)"':''}><path class="ring" d="M4 3.500v5h5M4.5 8.500a8.6 8.6 0 1 1-1 5"/></g><text class="ten" x="12" y="15.5">10</text>`;
 
 /* store */
 // Neutral until macOS reports: nothing here may look like a real reading. Each tool fills its own keys from Native.on(...).
@@ -127,5 +129,5 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  Native.call('ready').catch(()=>{})};
 // the closed notch as it is drawn at rest
 const size=()=>{const isle=data.shape==='island';return{w:nw,h:isle?nh-6:nh,top:isle?3:0,isle}};
-return{svg,size,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
+return{svg,ten,size,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
 })();

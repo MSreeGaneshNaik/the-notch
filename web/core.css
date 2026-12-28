@@ -17,6 +17,7 @@ button,input,textarea{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--hot-text);outline-offset:3px}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ten{font-size:7.500px;font-weight:700;text-anchor:middle;fill:currentColor;stroke:none}
 #notch{--nh:34px;--ht:34px;--ls:1;--W:min(680px,100vw - 24px);position:fixed;z-index:10;top:0;left:50%;width:0;height:0}
 /* the black notch: always dark, whatever the theme */
 #shell{--ink:#fff;--dim:#a3a3a8;--bg:#000;--well:#3a3a3e;--hi:#0000;--lo:#0000;--hot-text:#f87171;color:#fff;position:absolute;top:0;left:-170px;width:340px;height:100px;background:#000;contain:strict;will-change:clip-path}
