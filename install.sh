@@ -69,11 +69,14 @@ work() {
   # Offline or rate limited leaves this empty, and then it simply installs again.
   latest="$(curl -fsSL -m 20 -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$REPO/commits/$BRANCH" 2>/dev/null || true)"
   [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || latest=""
-  installed="$(defaults read "$APP/Contents/Info" NotchCommit 2>/dev/null || true)"
   kind=installed
   [ ! -d "$APP" ] || kind=updated
   have="$(defaults read "$APP/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo older)"
-  if [ -n "$latest" ] && [ "$installed" = "$latest" ] && [ "${NOTCH_FORCE:-0}" != 1 ]; then
+  new="$(curl -fsSL -m 20 "https://raw.githubusercontent.com/$REPO/${latest:-$BRANCH}/Resources/Info.plist" 2>/dev/null \
+    | grep -A1 CFBundleShortVersionString | sed -n 's/.*<string>\([0-9.]*\)<.*/\1/p' || true)"
+  : "${new:=newest}"
+  # By version, as the app does: a change to the README is no update.
+  if [ "$have" = "$new" ] && [ "${NOTCH_FORCE:-0}" != 1 ]; then
     ok "You have the newest, $have"
     compare current "$have" "$have"
     twins
@@ -81,11 +84,6 @@ work() {
     pgrep -x -U "$(id -u)" TheNotch >/dev/null || open "$APP" || emit tell "Open The Notch from Applications"
     emit finish current "$SPAN" "$EXTRA"; return
   fi
-  new="$(curl -fsSL -m 20 "https://raw.githubusercontent.com/$REPO/${latest:-$BRANCH}/Resources/Info.plist" 2>/dev/null \
-    | grep -A1 CFBundleShortVersionString | sed -n 's/.*<string>\([0-9.]*\)<.*/\1/p' || true)"
-  : "${new:=newest}"
-  # Two builds of one version are told apart by their commits.
-  if [ "$kind" = updated ] && [ "$have" = "$new" ] && [ "$installed" != "$latest" ]; then have="${installed:0:7}"; new="${latest:-newest}"; new="${new:0:7}"; fi
   if [ "$kind" = updated ]; then ok "$have here, $new is out"; else ok "$new"; fi
   compare "$kind" "$have" "$new"
 
@@ -149,7 +147,7 @@ demo() {
     die "The app did not compile. If Software Update offers newer Command Line Tools, install them and try again."
   fi
   ok "Built for Apple silicon"
-  step "Putting the app together" "Its page, its icon, its signature"; sleep 0.8; ok "Version 9d20f7e"
+  step "Putting the app together" "Its page, its icon, its signature"; sleep 0.8; ok "Version 1.3.8"
   step "Running the self-test" "A build that fails is not installed"; sleep 1.2; ok "Every tool passed"
   step "Installing and opening" "Your settings stay as they are"; sleep 0.6; ok "Look at the top of your screen"
   if [ "$1" = update ]; then emit finish updated "$SPAN"; else emit finish installed "$SPAN"; fi

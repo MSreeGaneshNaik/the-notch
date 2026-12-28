@@ -74,7 +74,7 @@ fi
 # shortcut: any local app claiming this identifier would match too, sign with a Developer ID when there is one.
 codesign --force --sign - --identifier "$ID" -r="designated => identifier \"$ID\"" "$APP" || die "macOS would not sign the app."
 codesign --verify --deep --strict "$APP" || die "The app's signature did not check out."
-ok "Version ${COMMIT:0:7}$note"
+ok "Version $(defaults read "$PWD/$APP/Contents/Info" CFBundleShortVersionString)$note"
 
 step "Running the self-test" "A build that fails is not installed"
 "$APP/Contents/MacOS/TheNotch" --selftest >build/selftest.log 2>&1 </dev/null &
