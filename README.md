@@ -176,6 +176,7 @@ Swift and AppKit for the window and everything that touches macOS. HTML, CSS, Ja
 
 - The Notch is made by Jericho.
 - [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg, under the BSD 3-Clause License, lets the app see what is playing.
+- The name in the opening animation is drawn from [Inter](https://rsms.me/inter/) Display Bold, under the SIL Open Font License.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), under CC BY 4.0.
 
 The Notch is an independent app. It is not made or endorsed by Apple, Spotify or YouTube.

@@ -3,7 +3,7 @@
 //   Native.on('audio',a=>...)                      whole snapshots from the Mac; fires at once if one has already arrived
 //   Native.load(key,fallback) / Native.save(key,v) small JSON values that survive a restart
 //   Native.send('media.seek',{pos})                like call, for streams of values (sliders): sends at most one at a time, always the newest
-//   Native.settled()                               false while the first snapshots are arriving, so nothing pops up at launch
+//   Native.settled()                               false while the first snapshots arrive or the opening plays, so nothing pops up at launch
 const Native=(()=>{
 const port=window.webkit?.messageHandlers?.native,seen={},subs={},errors=[],used=new Set,saved={...window.__saved};
 const born=performance.now();
@@ -20,5 +20,5 @@ const lanes={},send=(name,args={},lane=name)=>{const l=lanes[lane]??={};
  l.busy=true;call(name,args).catch(e=>console.warn(name,e.message)).finally(()=>{l.busy=false;if(l.next){const n=l.next;l.next=null;send(...n,lane)}})};
 const load=(k,d=null)=>{try{return k in saved?JSON.parse(saved[k]):d}catch{return d}};
 const save=(k,v)=>{const s=JSON.stringify(v);if(saved[k]===s)return;saved[k]=s;call('save',{key:k,value:s}).catch(()=>{})};
-return{call,send,on,receive,load,save,errors,get used(){return[...used]},last:e=>seen[e],settled:()=>performance.now()-born>3000};
+return{call,send,on,receive,load,save,errors,get used(){return[...used]},last:e=>seen[e],settled:()=>!window.__intro&&performance.now()-born>3000};
 })();

@@ -11,6 +11,7 @@ REPO="MSreeGaneshNaik/the-notch"
 BRANCH="${NOTCH_BRANCH:-main}"
 ID="com.jericho.thenotch"
 APP="/Applications/The Notch.app"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"    # the tool behind macOS's list of apps
 KEPT="$HOME/Library/Logs/The Notch install.log"    # why the last try stopped
 
 # ---------------------------------------------------------------- what the work says, and to whom
@@ -120,6 +121,7 @@ twins() {
   while IFS= read -r f; do
     case "$f" in "$APP"|"$HOME/.Trash/"*) continue ;; "${APP%/*}/"*|"$HOME/"*) ;; *) continue ;; esac
     [ "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null || true)" = "$ID" ] || continue
+    "$LSREGISTER" -u "$f" >/dev/null 2>&1 || true
     if rm -rf "$f" 2>/dev/null; then n=$((n + 1)); fi
   done < <(mdfind "kMDItemCFBundleIdentifier == '$ID'" 2>/dev/null; printf '%s\n' "$HOME/Applications/The Notch.app" "$APP.old" "$APP.new")
   EXTRA=""; if [ "$n" != 0 ]; then EXTRA="Extra copies of the app removed: $n"; fi
@@ -133,8 +135,8 @@ megabytes() {
 demo() {
   step "Checking this Mac" "It needs macOS 14 and Apple silicon"; sleep 0.4; ok "macOS 15.5, Apple M3"
   step "Checking the version" "This Mac's against the newest one"; sleep 0.6
-  if [ "$1" = current ]; then ok "You have the newest, 1.1.3"; compare current 1.1.3 1.1.3; emit finish current "$SPAN"; return; fi
-  if [ "$1" = update ]; then ok "1.1.2 here, 1.1.3 is out"; compare updated 1.1.2 1.1.3; else ok "1.1.3"; compare installed "" 1.1.3; fi
+  if [ "$1" = current ]; then ok "You have the newest, 1.2.0"; compare current 1.2.0 1.2.0; emit finish current "$SPAN"; return; fi
+  if [ "$1" = update ]; then ok "1.1.3 here, 1.2.0 is out"; compare updated 1.1.3 1.2.0; else ok "1.2.0"; compare installed "" 1.2.0; fi
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"; sleep 0.4; ok "Swift version 6.1"
   step "Downloading the source" "Into a folder that is deleted after"
   local i; for i in 0.2 0.5 0.7 1.0 1.2 1.5 1.7; do sleep 0.25; emit tell "$i MB has arrived"; done; ok "1.7 MB from GitHub"

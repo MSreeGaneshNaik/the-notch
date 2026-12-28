@@ -11,6 +11,7 @@ ID="com.jericho.thenotch"
 APP="build/The Notch.app"
 DEST="/Applications/The Notch.app"
 RES="$APP/Contents/Resources"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"    # the tool behind macOS's list of apps
 MODE="${1:-}"
 case "$MODE" in
   ""|--install|--check) ;;
@@ -86,6 +87,8 @@ while kill -0 "$pid" 2>/dev/null; do    # macOS has no timeout command
   fi
   sleep 0.5
 done
+# Running it put this build on macOS's list of apps, where it would stay as a second The Notch after its folder is gone.
+"$LSREGISTER" -u "$PWD/$APP" >/dev/null 2>&1 || true
 wait "$pid" || { cat build/selftest.log >&2; die "The self-test failed, so this build was not installed."; }
 ok "Every tool passed"
 if [ "$MODE" = --check ]; then exit 0; fi
