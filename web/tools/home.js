@@ -23,7 +23,7 @@ Notch.tool({id:'home',name:'Home',icon:'M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500
   const app=n?.from==='video'&&Native.last('media')?.app;
   put($('.what b'),n?n.title:'Nothing playing');put($('.what span'),n?[n.by,n.from==='track'?'on Spotify':app&&'in '+app].filter(Boolean).join(', '):none[0]);$('.what b').title=n?n.title:'';
   card.classList.toggle('idle',!n);wake.hidden=!!n;keys.hidden=!n;put(wake,none?.[1]||'');cover.setAttribute('aria-label',n?'Show what is playing':none[1]);
-  if(n){prev.hidden=!n.ctl.prev;back.disabled=fwd.disabled=!n.len}// a video usually has none before it, a live one nothing to skip
+  if(n)back.disabled=fwd.disabled=!n.len;// nothing to skip in a live video
   if(k===id)return;const first=id===undefined,a=Notch.artwork(n?.art,n?.from);id=k;cover.append(a);
   const clear=()=>{while(cover.firstChild!==a&&a.parentNode)cover.firstChild.remove()};
   if(first)clear();else a.animate({opacity:[0,1],transform:['scale(1.12)','none']},{duration:350,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=clear};
