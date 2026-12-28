@@ -15,8 +15,8 @@ Notch.tool({id:'home',name:'Home',icon:'M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500
  const side=(b,name,d)=>b.onclick=()=>{const n=Notch.now();if(!n)return;n.ctl[name]?n.ctl[name]():n.len&&n.ctl.seek?.(Math.max(0,Math.min(n.len,Notch.pos(n.from)+d)))};side(prev,'prev',-10);side(next,'next',10);
  pp.onclick=()=>Notch.now()?.ctl.toggle?.();
  // nothing playing: one button, for whatever is missing
- const idle=()=>{const st=Native.last('spotify')?.status,shut=!Notch.tools.some(t=>t.id==='spotify'&&!t.tab.hidden);
-  return st==='missing'||shut?['Play a video and it shows up here','Open YouTube',()=>Notch.open('youtube')]:st==='ask'||st==='denied'?['Spotify is not connected yet','Connect Spotify',()=>Notch.open('spotify')]
+ const idle=()=>{const st=Native.last('spotify')?.status;
+  return st==='missing'?['Play a video and it shows up here','Open YouTube',()=>Notch.open('youtube')]:st==='ask'||st==='denied'?['Spotify is not connected yet','Connect Spotify',()=>Notch.open('spotify')]
    :['Play something and it shows up here','Open Spotify',()=>Native.call('spotify.open').catch(e=>put($('.what span'),e.message))]};
  const now=()=>{const n=Notch.now(),k=n?n.key:'';let none;
   el.classList.toggle('playing',!!n?.playing);pp.setAttribute('aria-label',n?.playing?'Pause':'Play');

@@ -1,11 +1,8 @@
 // node test/opening.mjs : Stardust plays once over the closed notch, meets it exactly at both ends, and gives way to a click
-import {createRequire} from 'module';import {execSync} from 'child_process';import fs from 'fs';import path from 'path';import http from 'http';
-const pw=createRequire(import.meta.url)(execSync('npm root -g').toString().trim()+'/playwright'),root=path.resolve(import.meta.dirname,'..'),types={html:'text/html',js:'text/javascript',css:'text/css'};
-const srv=http.createServer((q,r)=>{const f=path.join(root,'web',new URL(q.url,'http://x').pathname);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':types[f.split('.').pop()]});r.end(fs.readFileSync(f))}).listen(0);
-const mocks=['mock.js',...fs.readdirSync(root+'/test/mock').filter(f=>f.endsWith('.js')).map(f=>'mock/'+f)].map(f=>fs.readFileSync(`${root}/test/${f}`,'utf8')).join('\n'),b=await pw.chromium.launch();let bad=0;
+import {base,b,mocks,end} from './setup.mjs';let bad=0;
 const say=(ok,s)=>{console.log(ok?'ok  ':'FAIL',s);if(!ok)bad=1};
 const page=async(intro,shape,o={})=>{const p=await b.newPage({viewport:{width:780,height:470},...o});p.on('pageerror',e=>say(false,e.message));
- await p.addInitScript({content:mocks+`\nwindow.__intro=${intro}`});await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
+ await p.addInitScript({content:mocks+`\nwindow.__intro=${intro}`});await p.goto(base);
  await p.addStyleTag({content:'html{background:#9aa3ad!important}#live{display:none}'});if(shape)await p.evaluate(s=>Native.receive('screen',{...Native.last('screen'),shape:s,width:200,height:34}),shape);return p};
 const there=p=>p.evaluate(()=>!!document.querySelector('#opening'));
 await Promise.all([...['notch','island'].map(async shape=>{const p=await page(true,shape);await p.waitForSelector('#opening',{state:'attached'});say(!await p.evaluate(()=>Native.settled()),shape+': nothing pops up while it plays');
@@ -18,4 +15,4 @@ await Promise.all([...['notch','island'].map(async shape=>{const p=await page(tr
  say(far.n<=2,`${shape}: rests exactly on the real shape (${far.n} pixels differ, by ${far.m} at most)`);await p.close()}),
 (async()=>{const p=await page(true);await p.waitForSelector('#opening',{state:'attached'});await p.click('#hit',{position:{x:170,y:10}});await p.waitForTimeout(600);say(!await there(p)&&await p.evaluate(()=>Notch.isOpen()),'a click opens the notch and ends it');await p.close()})(),
 ...[['a page that came back after a crash',false],['Reduce Motion',true,{reducedMotion:'reduce'}]].map(async([why,intro,o])=>{const p=await page(intro,null,o);await p.waitForTimeout(1500);say(!await there(p)&&!await p.evaluate(()=>window.__intro),'not shown for '+why);await p.close()})]);
-await b.close();srv.close();process.exit(bad);
+await end(bad);
