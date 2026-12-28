@@ -136,8 +136,8 @@ megabytes() {
 demo() {
   step "Checking this Mac" "It needs macOS 14 and Apple silicon"; sleep 0.4; ok "macOS 15.5, Apple M3"
   step "Checking the version" "This Mac's against the newest one"; sleep 0.6
-  if [ "$1" = current ]; then ok "You have the newest, 1.3.5"; compare current 1.3.5 1.3.5; emit finish current "$SPAN"; return; fi
-  if [ "$1" = update ]; then ok "1.3.4 here, 1.3.5 is out"; compare updated 1.3.4 1.3.5; else ok "1.3.5"; compare installed "" 1.3.5; fi
+  if [ "$1" = current ]; then ok "You have the newest, 1.3.6"; compare current 1.3.6 1.3.6; emit finish current "$SPAN"; return; fi
+  if [ "$1" = update ]; then ok "1.3.5 here, 1.3.6 is out"; compare updated 1.3.5 1.3.6; else ok "1.3.6"; compare installed "" 1.3.6; fi
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"; sleep 0.4; ok "Swift version 6.1"
   step "Downloading the source" "Into a folder that is deleted after"
   local i; for i in 0.2 0.5 0.7 1.0 1.2 1.5 1.7; do sleep 0.25; emit tell "$i MB has arrived"; done; ok "1.7 MB from GitHub"
