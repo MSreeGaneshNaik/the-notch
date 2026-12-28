@@ -108,5 +108,11 @@ pkill -x TheNotch || true
 n=0
 while pgrep -x TheNotch >/dev/null && [ "$n" -lt 30 ]; do n=$((n + 1)); sleep 0.1; done
 pkill -9 -x TheNotch || true
-open "$DEST" || die "The app is built but macOS would not open it. Open The Notch from Applications."
-ok "Look at the top of your screen" || true
+pkill -f "The Notch.app/Contents/Resources/mediaremote/" || true    # its helper, left behind by versions before 1.1.2
+# macOS can refuse for a moment, while it still counts the old copy as running. The app is in place by now, so this never fails the install.
+said="Look at the top of your screen"; n=0
+until open "$DEST" 2>/dev/null; do
+  n=$((n + 1)); if [ "$n" -ge 10 ]; then said="Open The Notch from Applications"; break; fi
+  sleep 1
+done
+ok "$said" || true

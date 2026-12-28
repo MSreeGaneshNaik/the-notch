@@ -42,9 +42,11 @@ Run the same line again. If you already have the newest version it says so and s
   <img src="docs/update.gif" width="760" alt="The same installer finding an update. The notch reads Update found, you have 1.1.0, newest is 1.1.1, and keeps both versions in view while it downloads, builds and tests.">
 </p>
 
+Only one copy stays on your Mac. The new version takes the place of the old one, and copies in other folders of yours are deleted. Your settings, to-dos and note are kept.
+
 To rebuild anyway, put `NOTCH_FORCE=1` in front of `bash`.
 
-The app also looks for a new version once a day and tells you in Settings and in its menu bar menu. It never updates on its own.
+The app also looks for a new version every hour. When one is out, the notch says so once, and an **Update** button stays at the top of the open notch until you press it. It never updates on its own.
 
 ### Uninstall
 

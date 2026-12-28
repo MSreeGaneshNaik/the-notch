@@ -44,6 +44,8 @@ const kinds={
  timer:['<g class="p"><circle cx="12" cy="13.500" r="7.500"/><path class="p" d="M12 13.500v-4.500"/><path class="p" d="M9.500 3h5M12 3v3"/></g>',
   (q,p,t)=>{pose(q[0],`rotate(${t<4.5?Math.sin(t*38)*Math.exp(-(t%1.3)*3)*13:0}deg)`);q[1].style.transformOrigin='12px 13.5px';pose(q[1],`rotate(${360*out(t/.9)}deg)`);pose(q[2],`translateY(${t<.4?1.6*Math.sin(t*7.8):0}px)`)},'12px 13.5px'],
  alarm:['<g class="p"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM12 3v2"/><path class="p" d="M10.300 20.800a2 2 0 0 0 3.400 0"/></g><path class="p" d="M3.800 4.500A9.500 9.500 0 0 0 1.800 9"/><path class="p" d="M20.200 4.500a9.500 9.500 0 0 1 2 4.500"/>',bell,'12px 4px'],
+ update:['<path class="p" d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500"/><path d="M4.500 16v2a2.500 2.500 0 0 0 2.500 2.500h10a2.500 2.500 0 0 0 2.500-2.500v-2"/>',
+  (q,p,t)=>pose(q[0],`translateY(${-9*(1-p)+(t<4.5?1.8*Math.sin(t*5):0)}px)`,p*2)],
  track:['',(q,p,t,v,art)=>pose(art,`rotate(${-16*(1-p)}deg) scale(${.55+.45*p})`)]};
 const sparks=Array.from({length:10},(_,i)=>`<path transform="rotate(${i*36})" d="M0-29v-6"/>`).join('');
 
@@ -121,6 +123,11 @@ watch('track',(v,o)=>{if(!v.id||!o.id)return;
  else if(v.art!==o.art&&notes.track)notes.track.art.replaceChildren(Notch.artwork(v.art))});
 watch('shelf',(v,o)=>{const had=new Set(o.map(f=>f.id)),l=v.filter(f=>!had.has(f.id));if(l.length)note('shelf',1,'Added to shelf',l[0].name+(l.length>1?` and ${l.length-1} more`:''))});
 
+// A new version is announced once, when nobody has the notch open. After that the button in the panel says it.
+const tell=()=>{const v=Native.last('app')?.update?.version;if(!v||isOpen()||Native.load('told')===v)return;
+ if(!Native.settled())return void setTimeout(tell,3100);
+ Native.save('told',v);note('update',1,`Version ${v} is out`,'Open the notch to update','',{hold:6})};
+Native.on('app',tell);on('open',o=>o||tell());
 watch('timer',(v,o)=>{if(o.running&&!v.running&&v.left<=0)note('timer',1,`${o.mode} finished`,'Time’s up','0:00',{hold:4.5})});
 // Clock sends its alarm as a plain row reading "07:30 Wake up"; show it as a ringing bell instead.
 Notch.hud=n=>{const m=n.textContent.match(/^(\d\d:\d\d) (.*)$/);m?note('alarm',1,m[2]||'Alarm','Alarm',m[1],{hold:4.5}):pop(n)};

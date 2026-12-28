@@ -6,7 +6,6 @@ import WebKit
 enum SelfTest {
     static func run(_ features: [Feature], _ bridge: Bridge) async {
         var problems = features.flatMap { f in f.check().map { "\(type(of: f)): \($0)" } }
-        let saved = UserDefaults.standard.dictionary(forKey: "page") as NSDictionary?
         try? await Task.sleep(for: .seconds(2))
         let script = """
         const out=[...Native.errors];
@@ -19,13 +18,18 @@ enum SelfTest {
             if (got["tools"] as? Int ?? 0) < 14 { problems.append("only \(got["tools"] ?? 0) tools loaded") }
             for name in got["calls"] as? [String] ?? [] where !bridge.commands.contains(name) { problems.append("the page calls \(name), which nothing handles") }
         } catch { problems.append("page: \(error)") }
-        if UserDefaults.standard.dictionary(forKey: "page") as NSDictionary? != saved { problems.append("the self-test changed what the person has saved") }
+        // One key of its own: the installed app is running meanwhile, and may save anything else.
+        _ = await bridge.run("save", ["key": "selftest", "value": "1"])
+        if UserDefaults.standard.dictionary(forKey: "page")?["selftest"] != nil { problems.append("the self-test changed what the person has saved") }
         // A reloaded page must start from what was saved last, not from what it was given at launch.
         if let web = bridge.web, let window = web.navigationDelegate as? NotchWindow {
             for value in ["1", "2"] { window.giveSaved(["selftest": value]) }
             web.reload()
-            try? await Task.sleep(for: .seconds(2))
-            let got = try? await web.callAsyncJavaScript("return Native.load('selftest')", arguments: [:], contentWorld: .page) as? Int
+            var got: Int?
+            for _ in 0..<20 where got != 2 {   // up to ten seconds, on a busy Mac
+                try? await Task.sleep(for: .milliseconds(500))
+                got = try? await web.callAsyncJavaScript("return Native.load('selftest')", arguments: [:], contentWorld: .page) as? Int
+            }
             if got != 2 { problems.append("a reloaded page gets old data") }
         } else { problems.append("no window to reload") }
         for p in problems { print("✗ \(p)") }

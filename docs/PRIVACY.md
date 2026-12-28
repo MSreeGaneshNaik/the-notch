@@ -7,7 +7,7 @@ The Notch has no account, no analytics, no crash reports and no server of its ow
 | The coordinates of your weather places, rounded to two decimals (about a kilometre) | Open-Meteo, `api.open-meteo.com` | When you add a place, and when the notch is open and the forecast is more than 15 minutes old |
 | The city name you type, and your language | Open-Meteo, `geocoding-api.open-meteo.com` | When you search for a city in Weather |
 | Your rounded position, to turn it into a place name | Apple's map service | Only if you chose the weather where you are |
-| A request for the number of the newest version | GitHub, `raw.githubusercontent.com` | About once a day, and when you press Check |
+| A request for the number of the newest version | GitHub, `raw.githubusercontent.com` | About once an hour, and when you press Check |
 | A request for a video's thumbnail, which shows which video it is | YouTube's image server, `i.ytimg.com` | When the YouTube tab, Home or the notch shows a video |
 | A request for a song's cover, which shows which album it is | Spotify's image servers | When the app shows a song from Spotify |
 
