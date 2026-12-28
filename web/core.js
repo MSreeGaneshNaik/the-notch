@@ -122,7 +122,9 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  on('shape',layout);draw();
  if(tools[0]){show(tools[0].id);
   // the heavy tabs are built one by one before the notch first opens, so opening them later does not hitch
-  const next=()=>{const t=tools.find(t=>t.warm&&!t.el);if(t){mount(t);setTimeout(next,30)}};setTimeout(next,150)}
+  const next=()=>{const t=tools.find(t=>t.warm&&!t.el);if(t){mount(t);setTimeout(next,30)}else set('built',true)};setTimeout(next,150)}
  Native.call('ready').catch(()=>{})};
-return{svg,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
+// the closed notch as it is drawn at rest
+const size=()=>{const isle=data.shape==='island';return{w:nw,h:isle?nh-6:nh,top:isle?3:0,isle}};
+return{svg,size,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
 })();

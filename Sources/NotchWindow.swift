@@ -128,7 +128,7 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
     func load() {
         place()
         panel.orderFrontRegardless()
-        giveSaved()
+        giveSaved(starting: !bridge.dryRun)
         web.load(URLRequest(url: URL(string: "notch://app/index.html")!))
     }
 
@@ -140,12 +140,13 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
     }
 
     /// Hands the page what is saved right now. Again before every reload: older data would be saved over the newer.
-    func giveSaved(_ probe: [String: Any] = [:]) {
+    /// `starting` lets the opening play: only when the app starts, not when a crashed page comes back.
+    func giveSaved(_ probe: [String: Any] = [:], starting: Bool = false) {
         let saved = bridge.dryRun ? probe : UserDefaults.standard.dictionary(forKey: "page") ?? [:]
         let json = (try? JSONSerialization.data(withJSONObject: saved)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         let scripts = web.configuration.userContentController
         scripts.removeAllUserScripts()
-        scripts.addUserScript(WKUserScript(source: "window.__saved=\(json);window.__dry=\(bridge.dryRun);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        scripts.addUserScript(WKUserScript(source: "window.__saved=\(json);window.__dry=\(bridge.dryRun);window.__intro=\(starting);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         action.request.url?.scheme == "notch" ? .allow : .cancel
