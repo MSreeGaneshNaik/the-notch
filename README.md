@@ -98,7 +98,7 @@ While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd
 | **Colour picker** | Mix a colour or pick one off the screen, then copy it as HEX, RGB or HSL |
 | **Calculator** | Type a sum, or a unit pair such as `5 km in miles` |
 
-The gear on Home opens Settings, where you choose which tabs show. Home, Clock, Battery and Switches are always there. Light or dark follows your Mac, and the switch at the top right changes both.
+A new install starts with seven tabs: Home, Volume, Brightness, Clock, Battery, Switches and System. A short guide then shows you the gear on Home, which opens Settings, where you add the other tools. Home, Clock, Battery and Switches are always there. Light or dark follows your Mac, and the switch at the top right changes both.
 
 ## Which Macs
 
@@ -112,7 +112,7 @@ With several displays it lives on the one that has the notch.
 
 ## Permissions
 
-Nothing is asked when the app starts. The first time you open the notch it offers **Allow all**: one press, and macOS asks its questions in a row. macOS does not let an app answer them for you or join them into one. Skip it and each question comes once, when you press something that needs it.
+Nothing is asked when the app starts. The guide on your first start ends with **Allow all**: one press, and macOS asks its questions in a row. macOS does not let an app answer them for you or join them into one. Skip it and each question comes once, when you press something that needs it.
 
 | macOS asks about | When | Why | If you say no |
 |---|---|---|---|

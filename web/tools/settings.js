@@ -1,6 +1,9 @@
 // Settings: which sections show in the notch, and the app itself. A view over Home, opened by the gear that sits in Home's header only. Loads last, so every section is known.
 {
 const {svg,tools}=Notch,home=tools[0],fixed=['home','timer','battery','switches'],optional=tools.filter(t=>!fixed.includes(t.id));
+// A first start shows only the fixed tabs and these three. Nothing saved means a first start: every start before this one has saved something.
+const first=['volume','brightness','stats'];
+if(!window.__dry&&!Object.keys(window.__saved||{}).length){Native.save('hidden',optional.map(t=>t.id).filter(id=>!first.includes(id)));Native.save('guide',true)}
 const stored=Native.load('hidden',[]);let off=Array.isArray(stored)?stored.filter(id=>optional.some(t=>t.id===id)):[],shown=false,view,draw=()=>{};
 const gear=document.createElement('button');gear.className='gear';gear.setAttribute('aria-label','Settings');gear.setAttribute('aria-haspopup','true');
 gear.innerHTML=svg('M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM10.300 3.500h3.400l.6 2.500 1.700 1 2.500-.7 1.700 3-1.900 1.800v1.900l1.900 1.800-1.700 3-2.500-.7-1.700 1-.6 2.400h-3.400l-.6-2.400-1.700-1-2.500.7-1.700-3 1.900-1.800v-1.900L3.800 9.300l1.700-3 2.500.7 1.700-1z');
@@ -52,11 +55,23 @@ const fresh=document.createElement('button');fresh.className='btn main fresh';fr
 fresh.onclick=async()=>{fresh.disabled=true;fresh.textContent='Opening';await Native.call('app.update').catch(e=>console.warn(e.message));setTimeout(()=>{fresh.disabled=false;offer()},4000)};
 const offer=()=>{const v=Native.last('app')?.update?.version;fresh.hidden=!v;if(!fresh.disabled)fresh.textContent='Update';fresh.title=`Version ${v} is out`};
 Native.on('app',()=>{draw();offer()});Native.on('keys',()=>draw());
-const show=()=>{if(!view)build();shown=true;home.el.classList.add('set');for(const c of home.el.children)c.inert=c!==view;Notch.title('Settings');gear.classList.add('gone');gear.inert=true;view.querySelector('.back').focus({preventScroll:true})};
-const hide=back=>{if(!shown)return;shown=false;home.el.classList.remove('set');for(const c of home.el.children)c.inert=c===view;const here=Notch.get('tab')==='home';if(here)Notch.title(home.name);gear.classList.toggle('gone',!here);gear.inert=!here;if(back)gear.focus({preventScroll:true})};
+/* The guide after a first start: a card under the gear leads into Settings, then one beside the switches says what they are for */
+const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('role','status');
+tip.innerHTML='<i></i><b>There is more in the box</b><span>Every other tool is in Settings. Open it with this gear and pick yours.</span><p><button class="btn skip">Not now</button><button class="btn main">Open Settings</button></p>';
+document.querySelector('#panel').append(tip);
+const guide=()=>{const on=!!Native.load('guide')&&Notch.isOpen()&&!shown&&Notch.get('tab')==='home';tip.hidden=!on;gear.classList.toggle('call',on);if(on)tip.style.setProperty('--x',tip.offsetLeft+tip.offsetWidth-gear.offsetLeft-gear.offsetWidth/2+'px')};
+tip.querySelector('.skip').onclick=()=>{Native.save('guide',false);guide();gear.focus({preventScroll:true})};
+tip.querySelector('.main').onclick=()=>show();
+const teach=()=>{Native.save('guide',false);const more=unasked().length>1,e=document.createElement('div');e.className='teach';e.setAttribute('role','status');
+ e.innerHTML=`<b>Add what you like</b><span>These are all your tools. Switch one on and its tab joins the row below. Change them here any time.</span><button class="btn main">${more?'Next':'Got it'}</button>`;
+ view.querySelector('.in').append(e);view.classList.add('wave');view.querySelectorAll('.pick [aria-checked=false] .sw').forEach((s,i)=>s.style.setProperty('--i',i));page(0);
+ const b=e.querySelector('button');b.onclick=()=>{untaught();if(more){Native.save('welcomed',true);page(1)}else view.querySelector('.back').focus({preventScroll:true})};b.focus({preventScroll:true})};
+const untaught=()=>{view.querySelector('.teach')?.remove();view.classList.remove('wave')};
+const show=()=>{const learn=Native.load('guide');if(!view)build();shown=true;home.el.classList.add('set');for(const c of home.el.children)c.inert=c!==view;Notch.title('Settings');gear.classList.add('gone');gear.inert=true;view.querySelector('.back').focus({preventScroll:true});if(learn)teach();guide()};
+const hide=back=>{if(!shown)return;shown=false;untaught();home.el.classList.remove('set');for(const c of home.el.children)c.inert=c===view;const here=Notch.get('tab')==='home';if(here)Notch.title(home.name);gear.classList.toggle('gone',!here);gear.inert=!here;if(back)gear.focus({preventScroll:true})};
 gear.onclick=show;home.tab.addEventListener('click',()=>hide(true));
-Notch.on('tab',id=>{if(id!=='home')hide();gear.classList.toggle('gone',id!=='home'||shown);gear.inert=id!=='home'||shown});
-Notch.on('open',o=>{if(!o)return hide();
+Notch.on('tab',id=>{if(id!=='home')hide();gear.classList.toggle('gone',id!=='home'||shown);gear.inert=id!=='home'||shown;guide()});
+Notch.on('open',o=>{guide();if(!o)return hide();if(Native.load('guide'))return;// it leads to the permissions itself
  // The very first time, the one button for every permission comes before anything can ask on its own.
  if(Native.load('welcomed')||!Native.last('app'))return;Native.save('welcomed',true);if(unasked().length>1)setTimeout(()=>{if(!Notch.isOpen()||Notch.get('tab')!=='home')return;show();page(1)},350)});
 // the menu bar's Settings: core opens Home for a tool it does not know, then the view covers it
