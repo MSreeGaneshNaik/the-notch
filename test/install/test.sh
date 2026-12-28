@@ -19,6 +19,7 @@ stub defaults <<<'[ "$1" = read ] && grep -A1 "$3" "$2.plist" | sed -n "s/.*<str
 stub plutil <<<'sed -i "/$2/{n;s/<string>.*</<string>$4</}" "$5"'
 stub sudo <<<'[ "$2" != /bin/rm ] || rm -f "$4"'
 stub mdfind <<<'find "$HOME" "$FAKE/Applications" -name "*.app"'
+stub lsregister <<<'echo "$2" >>"$FAKE/unlisted"'
 stub iconutil <<<'touch "$5"'
 for c in sips codesign tccutil pkill; do stub $c <<<'exit 0'; done
 stub pgrep <<<'exit 1'
@@ -37,8 +38,8 @@ case "$1" in
 esac
 STUB
 mkdir "$t/the-notch-x"; cp -R "$root"/{web,Sources,Resources} "$t/the-notch-x/"
-sed "s|\"/Applications/|\"$t/Applications/|;s|\"/private/etc|\"$t/etc|" "$root/install.sh" >"$t/install.sh"
-sed "s|\"/Applications/|\"$t/Applications/|" "$root/build.sh" >"$t/the-notch-x/build.sh"
+sed "s|\"/Applications/|\"$t/Applications/|;s|\"/private/etc|\"$t/etc|;/^LSREGISTER=/s|\"/.*/lsregister|\"lsregister|" "$root/install.sh" >"$t/install.sh"
+sed "s|\"/Applications/|\"$t/Applications/|;/^LSREGISTER=/s|\"/.*/lsregister|\"lsregister|" "$root/build.sh" >"$t/the-notch-x/build.sh"
 if grep '"/Applications/' "$t/install.sh" "$t/the-notch-x/build.sh"; then exit 1; fi
 
 run() { "$B" "$t/install.sh" "$@" >"$t/out" 2>&1 </dev/null; }
@@ -57,6 +58,7 @@ OS=13.6 run && exit 1; is "old macOS is told" "needs macOS 14"
 release 1.0.0; run; is "installs" "The Notch is ready"; is "names the version" "Installing version 1.0.0"
 [[ "$(stamp)" = "$SHA" && -x "$APP/Contents/MacOS/TheNotch" && -f "$APP/Contents/Resources/web/index.html" && -f "$APP/Contents/Resources/AppIcon.icns" ]]
 [ "$(cat "$OPENED")" = "$APP" ]
+grep -q "/build/The Notch.app$" "$t/unlisted"; echo "✓ the build it was made from leaves macOS's list of apps"
 run; is "same version is left alone" "up to date"; is "and says which" "1.0.0, the newest"
 NOTCH_FORCE=1 run; is "NOTCH_FORCE rebuilds" "The Notch is updated"
 SHA=2222222222222222222222222222222222222222 TEST=1 run && exit 1; is "a failed self-test installs nothing" "not installed"

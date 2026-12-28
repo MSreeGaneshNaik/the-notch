@@ -11,6 +11,7 @@ REPO="MSreeGaneshNaik/the-notch"
 BRANCH="${NOTCH_BRANCH:-main}"
 ID="com.jericho.thenotch"
 APP="/Applications/The Notch.app"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"    # the tool behind macOS's list of apps
 KEPT="$HOME/Library/Logs/The Notch install.log"    # why the last try stopped
 
 # ---------------------------------------------------------------- what the work says, and to whom
@@ -120,6 +121,7 @@ twins() {
   while IFS= read -r f; do
     case "$f" in "$APP"|"$HOME/.Trash/"*) continue ;; "${APP%/*}/"*|"$HOME/"*) ;; *) continue ;; esac
     [ "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null || true)" = "$ID" ] || continue
+    "$LSREGISTER" -u "$f" >/dev/null 2>&1 || true
     if rm -rf "$f" 2>/dev/null; then n=$((n + 1)); fi
   done < <(mdfind "kMDItemCFBundleIdentifier == '$ID'" 2>/dev/null; printf '%s\n' "$HOME/Applications/The Notch.app" "$APP.old" "$APP.new")
   EXTRA=""; if [ "$n" != 0 ]; then EXTRA="Extra copies of the app removed: $n"; fi
