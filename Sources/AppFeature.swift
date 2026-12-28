@@ -128,7 +128,7 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
     /// Null when macOS cannot tell, which is whenever Spotify is not running. Can block, so it stays off the main thread.
     private static func spotifyPermission() async -> String? {
         if NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty { return nil }
-        await withCheckedContinuation { done in
+        return await withCheckedContinuation { done in
             DispatchQueue.global(qos: .utility).async {
                 let spotify = NSAppleEventDescriptor(bundleIdentifier: "com.spotify.client")
                 let status = withExtendedLifetime(spotify) {
