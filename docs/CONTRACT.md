@@ -10,7 +10,7 @@ Read first: `Sources/Feature.swift`, `Sources/Bridge.swift`, `Sources/Tools.swif
 - **No made-up data in the app.** Sample songs, networks, events, devices and cities must be gone from `web/`. Nothing there yet, no permission, not supported: say so plainly in the tab, in the same look, with one button that fixes it. Made-up data lives only in `test/mock/`.
 - **No surprise prompts.** Permission dialogs appear only after the person presses something that needs it. `start()` never prompts (check status APIs first).
 - **Sleep when closed.** `panel(open:)` says when to poll. Prefer listeners to polling. The closed app must sit near 0% CPU. One exception: `StatsFeature` reads processor, graphics and memory once a second all the time, in the Mac app only; the page is not woken.
-- **`bridge.dryRun`** is true in self-test and screenshots: read if you like, change nothing, prompt for nothing.
+- **`bridge.dryRun`** is true in the self-test: read if you like, change nothing, prompt for nothing.
 - **Private frameworks** are allowed (the app ships outside the App Store) but always through `dlopen`/`dlsym`/`NSClassFromString` with `responds(to:)` checks, and with an honest fallback when the symbol is missing. Never crash.
 - Apple callbacks arrive on other threads: hop with `Task { @MainActor in }` or `MainActor.assumeIsolated` where you know it is main. C callbacks need `Unmanaged` context and no captures.
 

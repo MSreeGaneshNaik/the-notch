@@ -18,7 +18,10 @@ final class AudioFeature: Feature {
     private var mutedLevel: [String: Float] = (UserDefaults.standard.dictionary(forKey: "mutedLevel") as? [String: Double] ?? [:]).mapValues(Float.init) {
         didSet { if mutedLevel != oldValue, !bridge.dryRun { UserDefaults.standard.set(mutedLevel, forKey: "mutedLevel") } }
     }
-    private var mutedMics: [String: Float] = [:]       // microphones muted here, and the level to give back
+    /// Microphones muted here, and the level to give back. Saved, for when the app ends without `stop()`.
+    private var mutedMics: [String: Float] = (UserDefaults.standard.dictionary(forKey: "mutedMics") as? [String: Double] ?? [:]).mapValues(Float.init) {
+        didSet { if mutedMics != oldValue, !bridge.dryRun { UserDefaults.standard.set(mutedMics, forKey: "mutedMics") } }
+    }
 
     private static let system = AudioObjectID(kAudioObjectSystemObject)
     private static let out = kAudioObjectPropertyScopeOutput, into = kAudioObjectPropertyScopeInput
@@ -205,16 +208,24 @@ final class AudioFeature: Feature {
         for o in outputs where !had.contains(o.device) && mutedLevel[o.id] != nil && read(knobs(o.device, Self.out), o.device) > 0 { mutedLevel[o.id] = nil }
     }
 
+    private nonisolated static func first(_ hints: [(String, String)], in name: String) -> String? {
+        hints.first { name.range(of: $0.1, options: [.regularExpression, .caseInsensitive]) != nil }?.0
+    }
+    /// What a name alone says, for the Bluetooth list too, so that one device never has two icons.
+    nonisolated static func worn(_ name: String) -> String? {
+        first([("earbuds", "airpods(?! max)|buds|earpods|in-ear|\\bwf-|powerbeats|beats (flex|fit)"),
+               ("headphones", "airpods max|headphone|headset|quietcomfort|\\bwh-|beats (studio|solo)"),
+               ("soundbar", "sound ?bar")], in: name)
+    }
+
     /// `hdpn` is the data source of the headphone socket.
     static func kind(_ name: String, _ transport: UInt32, _ source: UInt32, _ id: String) -> String {
         if transport == kAudioDeviceTransportTypeBuiltIn { return source == 0x6864_706e || id.contains("Headphone") ? "headphones" : "mac" }
-        let hints = [("headphones", "airpods max|headphone|headset|quietcomfort|\\bwh-|beats (studio|solo)(?!.*buds)"),
-                     ("earbuds", "airpods|buds|earpods|in-ear|\\bwf-|powerbeats|beats (flex|fit)"),
-                     ("soundbar", "sound ?bar"),
-                     ("car", "\\bcar\\b|carplay|\\b(bmw|audi|toyota|honda|ford|tesla|volvo|hyundai|kia|mazda|nissan|mercedes)\\b"),
+        if let kind = worn(name) { return kind }
+        let hints = [("car", "\\bcar\\b|carplay|\\b(bmw|audi|toyota|honda|ford|tesla|volvo|hyundai|kia|mazda|nissan|mercedes)\\b"),
                      ("display", "display|monitor|ultrafine|\\btv\\b"),
                      ("speaker", "speaker|homepod|soundlink|sonos|\\bjbl\\b|\\bpill\\b")]
-        for (kind, words) in hints where name.range(of: words, options: [.regularExpression, .caseInsensitive]) != nil { return kind }
+        if let kind = first(hints, in: name) { return kind }
         switch transport {
         case kAudioDeviceTransportTypeHDMI, kAudioDeviceTransportTypeDisplayPort: return "display"
         case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return "headphones"
@@ -232,7 +243,7 @@ final class AudioFeature: Feature {
     func check() -> [String] {
         let bt = kAudioDeviceTransportTypeBluetooth, usb = kAudioDeviceTransportTypeUSB, mac = kAudioDeviceTransportTypeBuiltIn
         var wrong: [String] = []
-        for (name, transport, want) in [("Ann's AirPods Pro", bt, "earbuds"), ("AirPods Max", bt, "headphones"), ("Beats Studio Buds", bt, "earbuds"),
+        for (name, transport, want) in [("Ann's AirPods Pro", bt, "earbuds"), ("AirPods Max", bt, "headphones"), ("Bose QuietComfort Earbuds II", bt, "earbuds"), ("Bose QuietComfort 45", bt, "headphones"), ("Beats Studio Buds", bt, "earbuds"),
                                         ("Beats Studio3", bt, "headphones"), ("WH-1000XM5", bt, "headphones"), ("Studio Display Speakers", usb, "display"), ("Samsung Soundbar", bt, "soundbar"),
                                         ("Car Stereo", bt, "car"), ("Sound Blaster", usb, "speaker"), ("MacBook Pro Speakers", mac, "mac")] {
             let got = Self.kind(name, transport, 0, "")

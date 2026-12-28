@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-/// `TheNotch --selftest` checks every feature's logic and the page itself; `--shots <folder>` photographs every tool.
+/// `TheNotch --selftest` checks every feature's logic and the page itself.
 @MainActor
 enum SelfTest {
     static func run(_ features: [Feature], _ bridge: Bridge) async {
@@ -36,25 +36,5 @@ enum SelfTest {
         print(problems.isEmpty ? "✓ \(features.count) features and every tool passed" : "\(problems.count) problems")
         fflush(stdout)
         exit(problems.isEmpty ? 0 : 1)
-    }
-
-    static func shots(_ folder: URL, _ window: NotchWindow) async {
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? await Task.sleep(for: .seconds(2))
-        func js(_ s: String) async -> Any? { try? await window.web.callAsyncJavaScript(s, arguments: [:], contentWorld: .page) }
-        func snap(_ name: String) async {
-            guard let image = try? await window.web.takeSnapshot(configuration: nil), let tiff = image.tiffRepresentation,
-                  let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return print("no picture of \(name)") }
-            try? png.write(to: folder.appendingPathComponent(name + ".png"))
-        }
-        await snap("closed")
-        let ids = await js("return Notch.tools.map(t=>t.id)") as? [String] ?? []
-        for id in ids {
-            _ = await js("Notch.open('\(id)');await new Promise(r=>setTimeout(r,1100))")
-            await snap(id)
-        }
-        print("\(ids.count) tools photographed")
-        fflush(stdout)
-        exit(0)
     }
 }

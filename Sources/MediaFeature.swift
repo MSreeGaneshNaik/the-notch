@@ -212,7 +212,7 @@ final class MediaFeature: Feature {
         defer { looking = false }
         var found: [Tab] = [], allowed = false, denied = false, unasked: [Browser] = []
         for browser in Self.browsers where !NSRunningApplication.runningApplications(withBundleIdentifier: browser.id).isEmpty {
-            switch await Self.permission(browser.id) {
+            switch await Script.permission(browser.id) {
             case noErr: allowed = true; found += await read(browser)
             case -1743: denied = true                   // errAEEventNotPermitted
             case -1744: unasked.append(browser)         // errAEEventWouldRequireUserConsent
@@ -220,7 +220,7 @@ final class MediaFeature: Feature {
             }
         }
         if ask, let next = unasked.first(where: { $0.id == browser?.id }) ?? unasked.first {
-            switch await Self.permission(next.id, ask: true) {   // not by a script: one that waits for the answer holds up all others
+            switch await Script.permission(next.id, ask: true) {   // not by a script: one that waits for the answer holds up all others
             case noErr: allowed = true; found += await read(next); unasked.removeAll { $0.id == next.id }
             case -1743: denied = true; unasked.removeAll { $0.id == next.id }
             default: break                              // no answer yet
@@ -245,16 +245,6 @@ final class MediaFeature: Feature {
         if done?.booleanValue != true {
             await look(ask: false)
             throw BridgeError("That tab is closed or has moved on.")
-        }
-    }
-
-    /// With `ask`, waits for as long as the question is on the screen.
-    private nonisolated static func permission(_ bundle: String, ask: Bool = false) async -> OSStatus {
-        await withCheckedContinuation { done in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let app = NSAppleEventDescriptor(bundleIdentifier: bundle)
-                done.resume(returning: withExtendedLifetime(app) { AEDeterminePermissionToAutomateTarget(app.aeDesc, typeWildCard, typeWildCard, ask) })
-            }
         }
     }
 

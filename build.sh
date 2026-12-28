@@ -12,6 +12,8 @@ APP="build/The Notch.app"
 DEST="/Applications/The Notch.app"
 RES="$APP/Contents/Resources"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"    # the tool behind macOS's list of apps
+STAY=5    # seconds a newly installed app must stay open before the one it replaced is deleted
+OLD=""
 MODE="${1:-}"
 case "$MODE" in
   ""|--install|--check) ;;
@@ -106,7 +108,6 @@ if [ "$MODE" = --install ]; then
   trap '' INT TERM HUP PIPE
   if [ -d "$DEST" ]; then mv "$DEST" "$OLD" || { rm -rf "$NEW"; die "Could not replace the app in /Applications. What you had is untouched."; }; fi
   mv "$NEW" "$DEST" || { if [ -d "$OLD" ]; then mv "$OLD" "$DEST"; fi; die "Could not replace the app in /Applications."; }
-  rm -rf "$OLD" || true
 else
   step "Opening it from ./build" "A trial run, nothing is installed"
   DEST="$PWD/$APP"
@@ -122,4 +123,18 @@ until open "$DEST" 2>/dev/null; do
   n=$((n + 1)); if [ "$n" -ge 10 ]; then said="Open The Notch from Applications"; break; fi
   sleep 1
 done
+# The self-test reaches no real devices, so a build can pass it and still crash at start. Until this one has stayed open, the old one is kept.
+if [ "$MODE" = --install ] && [ "$n" -lt 10 ]; then
+  up() { pgrep -x -U "$(id -u)" TheNotch >/dev/null; }
+  n=0; until up || [ "$n" -ge 40 ]; do n=$((n + 1)); sleep 0.25; done
+  n=0; while up && [ "$n" -lt "$STAY" ]; do n=$((n + 1)); sleep 1; done
+  if ! up; then
+    [ -d "$OLD" ] || die "The Notch closed right after it opened. Try Applications, or run the same line again when there is a newer version."
+    mv "$DEST" "$NEW" && mv "$OLD" "$DEST" || die "The new version closed right after it opened. Your earlier one is at $OLD"
+    rm -rf "$NEW" || true
+    open "$DEST" 2>/dev/null || true
+    die "The new version closed right after it opened, so your earlier one is back."
+  fi
+fi
+[ -z "$OLD" ] || rm -rf "$OLD" || true
 ok "$said" || true

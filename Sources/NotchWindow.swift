@@ -254,6 +254,7 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
             },
         ].compactMap { $0 }
     }
+    private var over = false
     @objc func mouseMoved(_ event: NSEvent) { track() }
     @objc func mouseEntered(_ event: NSEvent) { track() }
     @objc func mouseExited(_ event: NSEvent) { track() }
@@ -265,7 +266,7 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
         let on = hot.contains(NSPoint(x: p.x - f.minX, y: f.maxY - p.y))
         if NSEvent.pressedMouseButtons & 1 == 0 { pressing = false }
         if on || dragging || !pressing, panel.ignoresMouseEvents == on { panel.ignoresMouseEvents = !on }
-        bridge.emit("hover", ["over": on && !open])
+        if over != (on && !open) { over.toggle(); bridge.emit("hover", ["over": over]) }   // this runs for every move of the mouse
     }
 
     // MARK: Frame rate

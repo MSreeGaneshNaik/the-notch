@@ -12,7 +12,6 @@ enum Main {
         let app = NSApplication.shared
         let delegate = AppDelegate()
         if args.contains("--selftest") { delegate.mode = .selfTest }
-        if let i = args.firstIndex(of: "--shots"), i + 1 < args.count { delegate.mode = .shots(URL(fileURLWithPath: args[i + 1])) }
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
         withExtendedLifetime(delegate) { app.run() }
@@ -24,7 +23,7 @@ private func doNothing(_: Int32) {}
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    enum Mode { case normal, selfTest, shots(URL) }
+    enum Mode { case normal, selfTest }
     var mode = Mode.normal
     let bridge = Bridge()
     private(set) var features: [Feature] = []
@@ -43,7 +42,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             terminated.resume()
         }
         if case .selfTest = mode { bridge.dryRun = true }
-        if case .shots = mode { bridge.dryRun = true }
         NSApp.mainMenu = Self.editMenu()
         features = Features.all.map { $0.init(bridge) }
         bridge.onPanel = { [weak self] open in self?.features.forEach { $0.panel(open: open) } }
@@ -55,7 +53,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switch mode {
             case .normal: break
             case .selfTest: Task { await SelfTest.run(self.features, self.bridge) }
-            case .shots(let folder): Task { await SelfTest.shots(folder, window) }
             }
         }
         window.load()

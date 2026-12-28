@@ -22,7 +22,10 @@ stub mdfind <<<'find "$HOME" "$FAKE/Applications" -name "*.app"'
 stub lsregister <<<'echo "$2" >>"$FAKE/unlisted"'
 stub iconutil <<<'touch "$5"'
 for c in sips codesign tccutil pkill; do stub $c <<<'exit 0'; done
-stub pgrep <<<'exit 1'
+stub pgrep <<'STUB'
+[ "$2" = -U ] || exit 1                                  # closing the old one: gone at once
+[ ! -e "$FAKE/dies" ] || [ "$(tail -1 "$OPENED")" != "$FAKE/Applications/The Notch.app" ]
+STUB
 stub xcode-select <<<'exit "${ASKED:-0}"'
 stub open <<<'[ ! -e "$FAKE/shy" ] || { rm "$FAKE/shy"; exit 1; }; echo "$1" >>"$OPENED"'
 stub curl <<'STUB'
@@ -41,7 +44,7 @@ esac
 STUB
 mkdir "$t/the-notch-x"; cp -R "$root"/{web,Sources,Resources} "$t/the-notch-x/"
 sed "s|\"/Applications/|\"$t/Applications/|;s|\"/private/etc|\"$t/etc|;/^LSREGISTER=/s|\"/.*/lsregister|\"lsregister|" "$root/install.sh" >"$t/install.sh"
-sed "s|\"/Applications/|\"$t/Applications/|;/^LSREGISTER=/s|\"/.*/lsregister|\"lsregister|" "$root/build.sh" >"$t/the-notch-x/build.sh"
+sed "s|\"/Applications/|\"$t/Applications/|;/^LSREGISTER=/s|\"/.*/lsregister|\"lsregister|;s/^STAY=5/STAY=0/;s/-ge 40/-ge 2/" "$root/build.sh" >"$t/the-notch-x/build.sh"
 if grep '"/Applications/' "$t/install.sh" "$t/the-notch-x/build.sh"; then exit 1; fi
 
 run() { "$B" "$t/install.sh" "$@" >"$t/out" 2>&1 </dev/null; }
@@ -88,6 +91,8 @@ LAG=1 TEST=1 NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty col
 if grep -q "No such file" "$t/out"; then echo "✗ noise in the log"; exit 1; fi
 echo "✓ a slow download leaves no noise in it"
 grep -q "Stopped: The self-test failed" "$HOME/Library/Logs/The Notch install.log"; echo "✓ and keeps it with the reason"
+touch "$t/dies"; before="$(stamp)"; release 1.2.1; SHA=6666666666666666666666666666666666666666 run && exit 1; is "a new version that crashes at start is taken back" "your earlier one is back"
+[[ "$(stamp)" = "$before" && "$(ls "$t/Applications")" = "The Notch.app" ]]; rm "$t/dies"; release 1.2.0
 touch "$t/shy"; NOTCH_FORCE=1 run; is "a Mac that opens it on the second try is fine" "The Notch is updated"
 mkdir -p "$HOME/Library/Application Support/The Notch" "$HOME/Downloads" "$HOME/.Trash"
 cp -R "$APP" "$HOME/Downloads/The Notch 2.app"; cp -R "$APP" "$HOME/.Trash/The Notch.app"

@@ -52,4 +52,13 @@ await open('calendar');{const call=(id,from,to)=>({id,title:id,date:'',allDay:fa
 await page('timer');await ev(()=>{const d=new Date;Notch.set('alarms',[{at:d.getHours()*60+d.getMinutes(),name:'Tea',on:true}]);Native.receive('clock.fired',{kind:'alarm',name:'Tea',at:Date.now()})});await w(200);
 is(await ev(()=>{const was=Notch.get('ringing');document.querySelector('.t-timer .alarms [role=switch]').click();return[was,Notch.get('ringing')]}),['alarm',''],'switching a ringing alarm off silences it');
 is(await ev(()=>[Notch.time(75),Notch.time(36103)]),['1:15','10:01:43'],'long podcasts show hours');
+/* a scan can make a call stutter: only the Wi-Fi list asks for one, and only while it shows */
+await page('', "{const t=setTimeout;window.setTimeout=(f,ms,...a)=>t(f,ms===20000?300:ms,...a)}");for(const t of['home','volume','switches'])await open(t);const scans=async()=>(await sent('wifi.scan')).length;
+is(await scans(),0,'opening the notch does not scan for Wi-Fi');await p.click('.opener[aria-label="Wi-Fi networks"]');await w(1000);is(await scans()>=3,true,'the Wi-Fi list keeps looking');
+await ev(()=>Notch.open('home'));let n=await scans();await w(700);is(await scans(),n,'not on another tab');await open('switches');await ev(()=>Notch.close());await w(100);n=await scans();await w(700);is(await scans(),n,'and not when closed');
+
+/* the clock text wakes nobody while the notch is closed */
+await page('', "{let t=setInterval,c=clearInterval;window.ticking=new Set;window.setInterval=(f,ms,...a)=>{const i=t(f,ms,...a);if(String(f).includes('#status'))ticking.add(i);return i};window.clearInterval=i=>{ticking.delete(i);c(i)}}");
+const idle=await ev(()=>ticking.size);await open('home');const busy=await ev(()=>ticking.size);await ev(()=>Notch.close());is([busy-idle,await ev(()=>ticking.size)-idle],[1,0],'the clock ticks only while open');
+
 await end(bad);

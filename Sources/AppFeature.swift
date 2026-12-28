@@ -125,22 +125,13 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
         }
     }
 
-    /// Null when macOS cannot tell, which is whenever Spotify is not running. Can block, so it stays off the main thread.
+    /// Null when macOS cannot tell, which is whenever Spotify is not running.
     private static func spotifyPermission() async -> String? {
-        if NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty { return nil }
-        return await withCheckedContinuation { done in
-            DispatchQueue.global(qos: .utility).async {
-                let spotify = NSAppleEventDescriptor(bundleIdentifier: "com.spotify.client")
-                let status = withExtendedLifetime(spotify) {
-                    AEDeterminePermissionToAutomateTarget(spotify.aeDesc, typeWildCard, typeWildCard, false)
-                }
-                switch Int(status) {
-                case 0: done.resume(returning: "ok")
-                case -1743: done.resume(returning: "denied")   // errAEEventNotPermitted
-                case -1744: done.resume(returning: "ask")      // errAEEventWouldRequireUserConsent
-                default: done.resume(returning: nil)
-                }
-            }
+        switch await Script.permission("com.spotify.client") {
+        case 0: return "ok"
+        case -1743: return "denied"
+        case -1744: return "ask"
+        default: return nil
         }
     }
 

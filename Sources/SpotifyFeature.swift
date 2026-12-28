@@ -49,7 +49,7 @@ final class SpotifyFeature: NSObject, Feature {
         bridge.handle("spotify.allow") { [unowned self] _ in
             guard !self.bridge.dryRun else { return nil }
             guard running else { throw BridgeError("Open Spotify first.") }
-            _ = await Self.permission(ask: true)
+            _ = await Script.permission(spotifyID, ask: true)
             await refresh()
             return nil
         }
@@ -112,7 +112,7 @@ final class SpotifyFeature: NSObject, Feature {
 
     private func refresh() async {
         if running {
-            switch await Self.permission(ask: false) {
+            switch await Script.permission(spotifyID, ask: false) {
             case 0: status = "ok"
             case -1743: status = "denied"
             case -600: status = "closed"
@@ -127,17 +127,6 @@ final class SpotifyFeature: NSObject, Feature {
         }
         // The first answer waits for the song, so the page never flashes "nothing is playing".
         if status == "ok" { settle(0) } else { send() }
-    }
-
-    /// 0 allowed, -1743 refused, -1744 not asked yet, -600 not running. Blocks while macOS asks, so never on the main thread.
-    private nonisolated static func permission(ask: Bool) async -> OSStatus {
-        await withCheckedContinuation { done in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let target = NSAppleEventDescriptor(bundleIdentifier: spotifyID)
-                let answer = withExtendedLifetime(target) { AEDeterminePermissionToAutomateTarget(target.aeDesc, typeWildCard, typeWildCard, ask) }
-                done.resume(returning: answer)
-            }
-        }
     }
 
     private func settle(_ seconds: Double) {

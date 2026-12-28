@@ -8,8 +8,6 @@ final class WifiFeature: NSObject, Feature, CWEventDelegate {
     /// The last networks seen. Kept when Wi-Fi goes off or macOS briefly empties its list.
     private var found: [CWNetwork] = []
     private var needsPassword: Set<String> = []
-    private var lastScan = Date.distantPast
-    private var poll: Task<Void, Never>?
     private var reading = false, readAgain = false
     /// Scans and joins take seconds and must not overlap.
     private let radio = DispatchQueue(label: "notch.wifi", qos: .userInitiated)
@@ -36,21 +34,7 @@ final class WifiFeature: NSObject, Feature, CWEventDelegate {
         refresh()
     }
 
-    func panel(open: Bool) {
-        poll?.cancel()
-        poll = nil
-        guard open else { return }
-        refresh()
-        poll = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let last = self?.lastScan else { return }
-                let wait = 20 + last.timeIntervalSinceNow
-                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-                if Task.isCancelled { return }
-                await self?.scan()
-            }
-        }
-    }
+    func panel(open: Bool) { if open { refresh() } }   // scanning is up to the page, while its list shows
 
     func stop() { try? client.stopMonitoringAllEvents() }
 
@@ -130,14 +114,12 @@ final class WifiFeature: NSObject, Feature, CWEventDelegate {
     }
 
     private func scan() async {
-        lastScan = Date()
         // Without Location every name comes back empty, so a scan would be wasted.
         guard !bridge.dryRun, LocationAccess.shared.status == "ok" else { return }
         let seen = await Self.run(radio) { () -> [CWNetwork] in
             guard let wifi = CWWiFiClient.shared().interface(), wifi.powerOn() else { return [] }
             return Array((try? wifi.scanForNetworks(withSSID: nil)) ?? [])
         }
-        lastScan = Date()
         if !seen.isEmpty { found = seen }
         refresh()
     }

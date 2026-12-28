@@ -236,7 +236,7 @@ final class BluetoothFeature: NSObject, Feature, CBCentralManagerDelegate {
         let n = name.lowercased()
         func has(_ words: String...) -> Bool { words.contains { n.contains($0) } }
         if major == 2 { return "phone" }
-        if major == 1 { return "other" }
+        if major == 1 || major == 6 { return "other" }   // computers, printers and cameras
         if major != 4 {   // peripherals, and low-energy devices that give no class
             if has("trackpad") { return "trackpad" }
             if has("controller", "gamepad", "dualsense", "dualshock", "xbox", "joy-con") { return "gamepad" }
@@ -250,9 +250,7 @@ final class BluetoothFeature: NSObject, Feature, CBCentralManagerDelegate {
             }
             if has("iphone") { return "phone" }
         }
-        if has("airpods max", "headphone") { return "headphones" }
-        if has("airpods", "buds", "powerbeats", "beats fit") { return "earbuds" }
-        if has("soundbar", "sound bar") { return "soundbar" }
+        if let kind = AudioFeature.worn(name) { return kind }
         guard major == 4 else { return has("speaker") ? "speaker" : "other" }
         switch minor {
         case 1, 6: return "headphones"
@@ -288,6 +286,7 @@ final class BluetoothFeature: NSObject, Feature, CBCentralManagerDelegate {
         if Self.address("a4-c6") != nil || Self.address(nil) != nil { bad.append("a broken address was accepted") }
         let kinds: [(Int, Int, String, String)] = [
             (4, 6, "Sam's AirPods Pro", "earbuds"), (4, 6, "AirPods Max", "headphones"), (4, 1, "WH-1000XM5", "headphones"),
+            (4, 1, "WF-1000XM5", "earbuds"), (4, 6, "Beats Flex", "earbuds"), (4, 6, "Bose QuietComfort Earbuds II", "earbuds"), (6, 0x20, "EPSON WF-2860", "other"),
             (4, 5, "JBL Flip 6", "speaker"), (4, 8, "My Golf", "car"), (4, 5, "Samsung Soundbar", "soundbar"),
             (5, 0x20, "Magic Mouse", "mouse"), (5, 0x20, "Magic Trackpad", "trackpad"), (5, 0x10, "K380", "keyboard"),
             (5, 2, "Wireless Controller", "gamepad"), (2, 3, "Sam's iPhone", "phone"), (0, 0, "MX Master 3", "mouse"), (1, 3, "MacBook Air", "other"),

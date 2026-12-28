@@ -14,6 +14,7 @@ final class RemindersFeature: Feature {
     private let store = EKEventStore()
     private var watcher: NSObjectProtocol?
     private var turn = 0
+    private var pending: Task<Void, Never>?
     private var hadAccess = false
 
     init(_ bridge: Bridge) {
@@ -54,7 +55,7 @@ final class RemindersFeature: Feature {
 
     func start() {
         watcher = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
-            Task { @MainActor in await self?.refresh() }
+            MainActor.assumeIsolated { self?.refreshSoon() }
         }
         Task { await refresh() }
     }
@@ -77,6 +78,15 @@ final class RemindersFeature: Feature {
 
     private func find(_ args: [String: Any]) -> EKReminder? {
         args.string("id").flatMap { store.calendarItem(withIdentifier: $0) as? EKReminder }
+    }
+
+    /// Syncing sends a burst of changes: wait for it to end.
+    private func refreshSoon() {
+        pending?.cancel()
+        pending = Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            if !Task.isCancelled { await refresh() }
+        }
     }
 
     private func refresh() async {

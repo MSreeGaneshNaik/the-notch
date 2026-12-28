@@ -106,7 +106,7 @@ const slider=({label,min=0,max=100,step=1,value=0,thin,text=v=>Math.round(v)+'%'
 // 75 is 1:15, 3675 is 1:01:15
 const time=s=>{s=Math.max(0,s|0);const h=s/3600|0,m=(s/60|0)%60;return`${h?h+':'+String(m).padStart(2,'0'):m}:${String(s%60).padStart(2,'0')}`};
 const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(sp);
- const clock=()=>$('#status').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});on('open',o=>{if(o)clock()});setInterval(()=>open&&clock(),5000);
+ const clock=()=>$('#status').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});let tick;on('open',o=>{clearInterval(tick);if(o){clock();tick=setInterval(clock,5000)}});
  // only a click opens it. Under the pointer the closed notch just swells a little and glows
  hit.onclick=()=>open?close():openTo();
  const over=v=>{if(near!==v){near=v;layout()}};Native.on('hover',h=>over(h.over));
