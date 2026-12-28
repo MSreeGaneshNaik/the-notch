@@ -23,13 +23,13 @@
 .t-stats .big{font-size:34px;line-height:1;font-weight:300;letter-spacing:-.03em}
 /* chart: the canvas slides, the past sinks into the well, the newest point glows */
 .t-stats .plot{grid-area:plot;position:relative;border-radius:22px;overflow:hidden}
-.t-stats .win{position:absolute;inset:6px 22px 6px 6px;overflow:hidden;-webkit-mask:linear-gradient(90deg,#0000 15%,#000 62%);mask:linear-gradient(90deg,#0000 15%,#000 62%)}
+.t-stats .win{position:absolute;inset:6px 12px 6px 22%;overflow:hidden;-webkit-mask:linear-gradient(90deg,#0000,#000 32%);mask:linear-gradient(90deg,#0000,#000 32%)}
 .t-stats canvas{display:block;height:100%;will-change:transform}
 .t-stats .plot .dim{position:absolute;left:16px;top:10px}
-.t-stats .tip{position:absolute;right:22px;top:6px;width:0;height:0;will-change:transform}
+.t-stats .tip{position:absolute;right:12px;top:6px;width:0;height:0;will-change:transform}
 .t-stats .tip::before,.t-stats .tip::after{content:"";position:absolute;border-radius:50%}
-.t-stats .tip::before{inset:-20px;background:radial-gradient(#f15f5f99,#f15f5f00 68%)}
-.t-stats .tip::after{inset:-5px;background:radial-gradient(circle at 35% 30%,#fff,var(--hot-soft) 35%,var(--hot))}
+.t-stats .tip::before{inset:-12px;background:radial-gradient(#f15f5f99,#f15f5f00 68%)}
+.t-stats .tip::after{inset:-4px;background:radial-gradient(circle at 35% 30%,#fff,var(--hot-soft) 35%,var(--hot))}
 .tool.on .tip::before{animation:st-beat 2s infinite var(--smooth)}@keyframes st-beat{0%,100%{transform:scale(.8)}35%{transform:scale(1.15)}}
 /* memory: 32 cells, each a 32nd of what this Mac has, in a glass tube */
 .t-stats .mem{grid-area:mem;display:grid;align-content:space-between}

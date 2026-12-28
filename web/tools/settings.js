@@ -58,7 +58,7 @@ fresh.onclick=async()=>{fresh.disabled=true;fresh.textContent='Opening';await Na
 const offer=()=>{const v=Native.last('app')?.update?.version;fresh.hidden=!v;if(!fresh.disabled)fresh.textContent='Update';fresh.title=`Version ${v} is out`};
 Native.on('app',()=>{draw();offer()});Native.on('keys',()=>draw());
 /* The guide after a first start: a card under the gear leads into Settings, then one beside the switches says what they are for */
-const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('role','status');
+const tip=document.createElement('div');tip.className='guide';tip.hidden=true;tip.setAttribute('role','status');
 tip.innerHTML='<i></i><b>There is more in the box</b><span>Every other tool is in Settings. Open it with this gear and pick yours.</span><p><button class="btn skip">Not now</button><button class="btn main">Open Settings</button></p>';
 document.querySelector('#panel').append(tip);
 const guide=()=>{const on=!!Native.load('guide')&&Notch.isOpen()&&!shown&&Notch.get('tab')==='home';tip.hidden=!on;gear.classList.toggle('call',on);if(on)tip.style.setProperty('--x',tip.offsetLeft+tip.offsetWidth-gear.offsetLeft-gear.offsetWidth/2+'px')};

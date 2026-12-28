@@ -60,4 +60,9 @@ const write=async(p,title,date)=>{await p.click(cal+'.add');await p.fill(cal+'[n
  same(await p.evaluate(()=>[...document.querySelectorAll('.t-shelf li:not([inert]) .name')].map(n=>[...n.children].map(s=>s.textContent))),[['דוח שנתי 2026.pdf',''],['Caf','e\u0301.pages'],['Tax return 2','026.pdf']],'file names are not cut inside a letter or a right-to-left word');await done(p)}
 {const p=await page('shelf'),focus=()=>p.evaluate(()=>document.activeElement.title||document.activeElement.className);await p.locator('.t-shelf li .x').first().focus();await p.keyboard.press('Enter');await wait(p,900);same(await focus(),'btn undo','removing a file by keyboard goes to Undo');
  await p.locator('.t-shelf li').last().focus();await p.keyboard.press('Enter');await wait(p,150);same(await focus(),'Tax 2026','an error leaves the focus on its card');await done(p)}
+// A part's plain class name must not restyle something inside a tool: the guide's .tip once blew up the point on the System graph.
+{const p=await page('stats');same(await p.evaluate(()=>{const n=document.querySelector('.t-stats .tip'),dot=getComputedStyle(n,'::after');return [n.offsetWidth,n.offsetHeight,dot.width]}),[0,0,'8px'],'the point on the graph keeps its size');await done(p)}
+{const p=await page('stats',{extra:`Mock.handle('stats.watch',({on})=>on?Array.from({length:34},(_,i)=>({cpu:i*2,gpu:null,ram:70,mem:{apps:9,system:3,total:24}})):null);`});
+ same(await p.evaluate(()=>{const c=document.querySelector('.t-stats canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,has=x=>{for(let y=0;y<c.height;y++)if(d[(y*c.width+x)*4+3])return true;return false};
+  return [has(Math.round(c.width*.1)),has(Math.round(c.width*.9)),document.querySelector('.t-stats .mem .dim').textContent,document.querySelector('.t-stats .net b').textContent]}),[true,true,'12.0 of 24 GB','–'],'the graph is full as soon as the tab opens');await done(p)}
 await end(bad);

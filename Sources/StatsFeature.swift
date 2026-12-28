@@ -2,28 +2,38 @@ import AppKit
 import Darwin
 import IOKit
 
-/// Processor, graphics, memory, network and the busiest apps, once a second while the System tab is on screen.
+/// Processor, graphics and memory once a second all the time, so the graph is never empty; network and the busiest apps,
+/// which cost far more to read, only while the System tab is on screen.
 @MainActor
 final class StatsFeature: Feature {
     private let bridge: Bridge
     private let sampler = StatsSampler()
-    private var watching = false, running = false
+    private var watching = false, running: Bool?   // nil: off, false: quietly in the background, true: on screen
 
     init(_ bridge: Bridge) {
         self.bridge = bridge
-        bridge.handle("stats.watch") { [unowned self] a in watching = a.bool("on"); update(); return nil }
+        bridge.handle("stats.watch") { [unowned self] a in
+            let past = sampler.past
+            watching = a.bool("on"); update()
+            return watching ? past : nil
+        }
     }
 
     // Forced, because a quiet Mac can give two equal samples and the graph still has to move on.
-    func start() { sampler.onSample = { [weak self] s in if let self, running { bridge.emit("stats", s, force: true) } } }
+    func start() {
+        sampler.onSample = { [weak self] s in if let self, running == true { bridge.emit("stats", s, force: true) } }
+        update()
+    }
     func panel(open: Bool) { if !open { watching = false }; update() }   // a page that crashed never said it stopped; an opening one asks again
     func stop() { sampler.stop() }
 
     private func update() {
-        let on = watching && bridge.isOpen
-        if on == running { return }
-        running = on
-        if on { sampler.start() } else { sampler.stop() }
+        // Nobody can open a System tab that is hidden in Settings, so nothing is measured for it.
+        let hidden = (UserDefaults.standard.dictionary(forKey: "page")?["hidden"] as? String)?.contains("\"stats\"") ?? false
+        let next: Bool? = watching && bridge.isOpen ? true : hidden ? nil : false
+        if next == running { return }
+        running = next
+        if let next { sampler.start(watched: next) } else { sampler.stop() }
     }
 
     func check() -> [String] {
@@ -59,18 +69,28 @@ final class StatsSampler: @unchecked Sendable {
     }()
 
     private struct Proc { var began: UInt64, time: UInt64, name: String }
+    private var watched = false, history: [[String: Any]] = [], last = Date.distantPast
     private var ticks: [UInt32] = [], links: [UInt16: (down: UInt64, up: UInt64)] = [:], procs: [pid_t: Proc] = [:], at: UInt64 = 0
 
-    func start() {
-        stop()
-        let t = DispatchSource.makeTimerSource(queue: queue)
+    /// The last half minute, oldest first; empty when the measuring was interrupted, for example by sleep.
+    var past: [[String: Any]] { queue.sync { Date().timeIntervalSince(last) < 5 ? history : [] } }
+
+    func start(watched on: Bool) {
+        let t = timer ?? DispatchSource.makeTimerSource(queue: queue), new = timer == nil
+        queue.async { [weak self] in   // the starting points: a load is a difference between two looks
+            guard let self else { return }
+            if new { _ = cpu() }
+            if on { _ = details() }
+            watched = on
+        }
+        // In the background macOS may move the reading by half a second, to do it when the Mac is awake for something else anyway.
+        t.schedule(deadline: .now() + (on ? 0.6 : 1), repeating: 1, leeway: .milliseconds(on ? 30 : 500))
+        guard new else { return }
         t.setEventHandler { [weak self] in
             guard let self else { return }
             let s = sample()
-            DispatchQueue.main.async { MainActor.assumeIsolated { self.onSample(s) } }
+            if watched { DispatchQueue.main.async { MainActor.assumeIsolated { self.onSample(s) } } }
         }
-        queue.async { [weak self] in _ = self?.sample() }   // the starting point: every load is a difference between two looks
-        t.schedule(deadline: .now() + 0.6, repeating: 1, leeway: .milliseconds(30))
         t.resume()
         timer = t
     }
@@ -78,12 +98,22 @@ final class StatsSampler: @unchecked Sendable {
     func stop() { timer?.cancel(); timer = nil }
 
     private func sample() -> [String: Any] {
-        let now = DispatchTime.now().uptimeNanoseconds, ns = Double(max(1, now - at))
-        at = now
-        let mem = memory(), net = network(), gb = 1_073_741_824.0
-        return [
+        let mem = memory(), gb = 1_073_741_824.0
+        let s: [String: Any] = [
             "cpu": round2(cpu()), "gpu": gpu().map { $0 as Any } ?? NSNull(), "ram": round2((mem.apps + mem.system) / total * 100),
             "mem": ["apps": round2(mem.apps / gb), "system": round2(mem.system / gb), "total": round2(total / gb)],
+        ]
+        if Date().timeIntervalSince(last) > 5 { history = [] }
+        last = Date()
+        history = history.suffix(33) + [s]   // the page draws 34
+        return watched ? s.merging(details()) { $1 } : s
+    }
+
+    /// Network and apps since the last look at them.
+    private func details() -> [String: Any] {
+        let now = DispatchTime.now().uptimeNanoseconds, ns = Double(max(1, now - at)), net = network()
+        at = now
+        return [
             "down": round2(Double(net.down) / ns * 1e3, 1000), "up": round2(Double(net.up) / ns * 1e3, 1000),   // bytes per ns to MB/s
             "procs": apps(ns),
         ]

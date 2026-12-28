@@ -33,11 +33,11 @@
 .st [aria-checked=false] .sw i:first-child{transform:scale(0)}.st [aria-checked=false] .sw i+i{transform:none}.st button:active .sw i+i{scale:1.15 .9}
 .st .every{justify-self:end;align-self:center;padding:0 18px}
 /* the guide after a first start */
-.tip{position:absolute;z-index:2;top:52px;right:24px;width:290px;padding:14px 16px;border-radius:20px;animation:tip .5s .35s var(--spring) backwards;transform-origin:calc(100% - var(--x)) 0}.tip[hidden]{display:none}
-.tip>i{position:absolute;top:-6px;right:calc(var(--x) - 8px);width:16px;height:16px;rotate:45deg;border-radius:4px 0 0;background:#cf2323}
-.tip,.teach{background:var(--coral);color:var(--on-hot)}
-.tip b,.teach b{display:block;font-size:15px}.tip span,.teach span{display:block;margin-top:4px;font-size:13px;line-height:18px}
-.tip p{display:flex;justify-content:flex-end;gap:10px;margin:12px 0 0}.tip .btn,.teach .btn{min-height:30px;padding:0 14px;border-radius:15px;font-size:13px;box-shadow:none;background:#0000}.tip .main,.teach .main{background:#fff5f5;color:#7f1d1d}.tip .main::before,.teach .main::before{background:#fee2e2}.tip .skip::before{background:#7f1d1d55}
+.guide{position:absolute;z-index:2;top:52px;right:24px;width:290px;padding:14px 16px;border-radius:20px;animation:tip .5s .35s var(--spring) backwards;transform-origin:calc(100% - var(--x)) 0}.guide[hidden]{display:none}
+.guide>i{position:absolute;top:-6px;right:calc(var(--x) - 8px);width:16px;height:16px;rotate:45deg;border-radius:4px 0 0;background:#cf2323}
+.guide,.teach{background:var(--coral);color:var(--on-hot)}
+.guide b,.teach b{display:block;font-size:15px}.guide span,.teach span{display:block;margin-top:4px;font-size:13px;line-height:18px}
+.guide p{display:flex;justify-content:flex-end;gap:10px;margin:12px 0 0}.guide .btn,.teach .btn{min-height:30px;padding:0 14px;border-radius:15px;font-size:13px;box-shadow:none;background:#0000}.guide .main,.teach .main{background:#fff5f5;color:#7f1d1d}.guide .main::before,.teach .main::before{background:#fee2e2}.guide .skip::before{background:#7f1d1d55}
 .gear.call{color:var(--hot-text)}.gear.call::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--coral);animation:call 1.6s infinite var(--smooth)}
 .teach{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:18px 18px 16px;border-radius:inherit;animation:tip .45s .2s var(--spring) backwards}.teach .btn{margin:auto 0 0;align-self:flex-start}
 .st.wave [aria-checked=false] .sw{animation:wave .7s calc(.5s + var(--i)*.11s) 3 var(--smooth)}
