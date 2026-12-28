@@ -21,7 +21,7 @@ final class SystemFeature: Feature {
     private var look: NSKeyValueObservation?
     private var awake: IOPMAssertionID?
     private var lid = false             // we made macOS ignore the lid, so it is ours to undo
-    private var matching = false, matchAgain = false
+    private var matching = false, matchAgain = false, disallowing = false
     private var lidWatch: Task<Void, Never>?, guardian: Process?
     private static let lidOn = [Admin.pmset, "-a", "disablesleep", "1"], lidOff = [Admin.pmset, "-a", "disablesleep", "0"]
     private static let lidLeft = "lidAwake", lidRefused = "lidRefused"
@@ -48,7 +48,9 @@ final class SystemFeature: Feature {
         }
         bridge.handle("system.disallow") { [unowned self] a in
             guard !bridge.dryRun else { return nil }
-            UserDefaults.standard.set(true, forKey: Self.lidRefused)   // before the rest: this also makes the lid count again
+            UserDefaults.standard.set(true, forKey: Self.lidRefused)
+            disallowing = true   // makes the lid count again, while the rule for it still exists
+            defer { disallowing = false }
             await matchLid()
             guard !lid else { throw BridgeError("macOS did not switch the lid back. Try again.") }
             try await Admin.remove()
@@ -140,7 +142,7 @@ final class SystemFeature: Feature {
         matching = true
         repeat {
             matchAgain = false
-            let on = awake != nil && !Self.batteryLow && !UserDefaults.standard.bool(forKey: Self.lidRefused)
+            let on = awake != nil && !Self.batteryLow && !disallowing
             if on, Admin.allowed, !Admin.ignoresLid {   // ignored already: ours, or another app's doing and not ours to undo
                 UserDefaults.standard.set(true, forKey: Self.lidLeft)
                 if guardian == nil { guardLid() }   // first, so that quitting halfway is covered too

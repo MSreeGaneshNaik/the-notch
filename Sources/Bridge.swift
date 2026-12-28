@@ -67,7 +67,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
               let json = String(data: data, encoding: .utf8)
         else { return assertionFailure("\(event) is not JSON") }
         if !force, last[event] == json { return }
-        if !["open", "drag", "outside", "hover", "keypress", "clock.fired"].contains(event) { last[event] = json }   // moments, not states: a reloaded page must not replay them
+        if !["open", "drag", "outside", "keypress", "clock.fired"].contains(event) { last[event] = json }   // moments, not states: a reloaded page must not replay them
         web?.evaluateJavaScript("Native.receive(...\(json))", completionHandler: nil)
     }
 

@@ -1,6 +1,4 @@
 import AppKit
-import AudioToolbox
-import CoreAudio
 
 /// Takes the volume, brightness and keyboard light keys before macOS does, so the notch shows the change instead of Apple's pop-up.
 /// Off until asked for. Needs Accessibility.
@@ -94,12 +92,12 @@ final class KeysFeature: Feature {
         let kind: String
         switch key {
         case .volumeUp, .volumeDown:
-            guard let audio = AudioFeature.shared, Self.outputAllows(mute: false) else { return false }
+            guard let audio = AudioFeature.shared, audio.allows(mute: false) else { return false }
             audio.step(key == .volumeUp ? step : -step)
             kind = "volume"
         case .mute:
             if again { return taken.contains(key.rawValue) }
-            guard let audio = AudioFeature.shared, Self.outputAllows(mute: true) else { return false }
+            guard let audio = AudioFeature.shared, audio.allows(mute: true) else { return false }
             audio.toggleMute()
             kind = "mute"
         case .brightnessUp, .brightnessDown:
@@ -111,19 +109,6 @@ final class KeysFeature: Feature {
         }
         bridge.emit("keypress", ["kind": kind], force: true)
         return true
-    }
-
-    /// Many monitors and some audio boxes have no volume the Mac can move. AudioFeature mutes those with a volume but no mute by level.
-    private static func outputAllows(mute: Bool) -> Bool {
-        var at = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        var device = AudioObjectID(0), size = UInt32(MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &at, 0, nil, &size, &device) == noErr else { return false }
-        var knobs: [(AudioObjectPropertySelector, UInt32)] = [(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, 0)] + (0...2).map { (kAudioDevicePropertyVolumeScalar, $0) }
-        if mute { knobs.append((kAudioDevicePropertyMute, 0)) }
-        return knobs.contains { selector, element in
-            var knob = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeOutput, mElement: element), yes = DarwinBoolean(false)
-            return AudioObjectHasProperty(device, &knob) && AudioObjectIsPropertySettable(device, &knob, &yes) == noErr && yes.boolValue
-        }
     }
 
     private static func decode(_ data: Int) -> (key: Int, down: Bool, again: Bool) {

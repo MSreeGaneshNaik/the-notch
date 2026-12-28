@@ -52,6 +52,7 @@ The app also looks for a new version once a day and tells you in Settings and in
 pkill -x TheNotch                              # quit it
 rm -rf "/Applications/The Notch.app"           # delete the app
 defaults delete com.jericho.thenotch           # forget its settings, to-dos and note
+sudo rm -f /etc/sudoers.d/the-notch-$(id -u)   # remove the administrator rule, if you ever allowed it
 ```
 
 The shelf never moves your files, so they stay where they are. Pictures, links and text that you dropped without a file behind them are saved in `~/Library/Application Support/The Notch`. Keep that folder or delete it.

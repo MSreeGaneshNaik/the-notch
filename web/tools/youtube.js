@@ -1,9 +1,8 @@
 {
-const {get,set,on,patch,svg}=Notch,EMPTY={id:'',title:'',channel:'',art:'',len:0,pos:0,at:0,playing:false,rate:1,app:''};
+const {get,set,on,patch,pos,svg}=Notch,EMPTY={id:'',title:'',channel:'',art:'',len:0,pos:0,at:0,playing:false,rate:1,app:''};
 const mss=s=>{s=Math.max(0,s|0);const h=s/3600|0,m=(s/60|0)%60;return`${h?h+':'+String(m).padStart(2,'0'):m}:${String(s%60).padStart(2,'0')}`};
 const safe=u=>/^(https:|notch:|data:image\/)/.test(u||'')?u:'';
-// like Notch.pos, but a video at double speed runs twice as fast
-const where=()=>{const v=get('video');return Math.min(v.len,v.pos+(v.playing?(Date.now()-v.at)/1000*(v.rate||1):0))};
+const where=()=>pos('video');
 
 // The Mac is the truth. After a press its older reports are held back for a moment, then the newest one settles it.
 let state='none',held=0;

@@ -77,18 +77,29 @@ final class ShelfFeature: Feature {
         }])
     }
 
-    /// Finds every file again, off the main thread because a disk can be slow. Files that are gone drop off.
+    /// Finds every file again, off the main thread because a disk can be slow. Files that are gone drop off;
+    /// those on a disk that is not connected are only hidden until it is back.
     private func refresh() async {
         let asked = items
         let seen = await Task.detached { asked.reduce(into: [String: Found]()) { $0[$1.id] = Self.look($1) } }.value
+        let away = await Task.detached { Set(asked.filter { seen[$0.id] == nil && Self.unplugged(Self.path($0)) }.map(\.id)) }.value
         for item in asked {
             found[item.id] = seen[item.id]
             guard let i = items.firstIndex(where: { $0.id == item.id }) else { found[item.id] = nil; continue }
-            if seen[item.id] == nil { items.remove(at: i); forget(item.id) } else if let mark = seen[item.id]?.mark { items[i].mark = mark }
+            if seen[item.id] == nil {
+                forget(item.id)
+                if !away.contains(item.id) { items.remove(at: i) }
+            } else if let mark = seen[item.id]?.mark { items[i].mark = mark }
         }
         save()
         emit()
         if bridge.isOpen { drawThumbs() }   // reads the files, so only while someone is looking
+    }
+
+    nonisolated static func path(_ item: Item) -> String { URL.resourceValues(forKeys: [.pathKey], fromBookmarkData: item.mark)?.path ?? "" }
+    nonisolated static func unplugged(_ path: String) -> Bool {
+        let parts = path.split(separator: "/")
+        return parts.count > 1 && parts[0] == "Volumes" && !FileManager.default.fileExists(atPath: "/Volumes/" + parts[1])
     }
 
     nonisolated static func look(_ item: Item) -> Found? {
@@ -293,6 +304,8 @@ final class ShelfFeature: Feature {
         do {
             try Data("hi".utf8).write(to: a)
             let item = Item(mark: try a.bookmarkData(), made: false)
+            expect(Self.path(item).hasSuffix(a.lastPathComponent), "a bookmark does not say where the file was")
+            expect(Self.unplugged("/Volumes/\(UUID().uuidString)/a.txt") && !Self.unplugged(a.path), "a missing disk is not noticed")
             try files.moveItem(at: a, to: b)
             expect(Self.look(item)?.url.lastPathComponent == b.lastPathComponent, "a renamed file is lost")
             expect(Self.look(item)?.size == 2, "wrong size")

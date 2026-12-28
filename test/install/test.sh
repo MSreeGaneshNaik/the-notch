@@ -17,6 +17,7 @@ stub sysctl <<<'case "$2" in hw*) echo $ARM ;; *) echo "Apple M3" ;; esac'
 stub sw_vers <<<'echo $OS'
 stub defaults <<<'[ "$1" = read ] && grep -A1 "$3" "$2.plist" | sed -n "s/.*<string>\(.*\)<.*/\1/p" | grep .'
 stub plutil <<<'sed -i "/$2/{n;s/<string>.*</<string>$4</}" "$5"'
+stub sudo <<<'[ "$2" != /bin/rm ] || rm -f "$4"'
 stub iconutil <<<'touch "$5"'
 for c in sips codesign tccutil pkill; do stub $c <<<'exit 0'; done
 stub pgrep <<<'exit 1'
@@ -35,7 +36,7 @@ case "$1" in
 esac
 STUB
 mkdir "$t/the-notch-x"; cp -R "$root"/{web,Sources,Resources} "$t/the-notch-x/"
-sed "s|\"/Applications/|\"$t/Applications/|" "$root/install.sh" >"$t/install.sh"
+sed "s|\"/Applications/|\"$t/Applications/|;s|\"/private/etc|\"$t/etc|" "$root/install.sh" >"$t/install.sh"
 sed "s|\"/Applications/|\"$t/Applications/|" "$root/build.sh" >"$t/the-notch-x/build.sh"
 if grep '"/Applications/' "$t/install.sh" "$t/the-notch-x/build.sh"; then exit 1; fi
 
@@ -73,4 +74,8 @@ printf 'n\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; i
 printf 'y\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; is "yes removes it" "Removed"
 [[ ! -e "$APP" && ! -e "$HOME/Library/Application Support/The Notch" ]]
 "$B" "$t/install.sh" --uninstall >"$t/out"; is "nothing left to remove" "already gone"
+rule="$t/etc/sudoers.d/the-notch-$(id -u)"; mkdir -p "${rule%/*}"; touch "$rule"
+printf 'y\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; is "the administrator rule goes too, even alone" "Removed"
+[ ! -e "$rule" ]
+SHA='' run; is "installs when GitHub does not name the newest" "The Notch is ready"
 echo "All install checks passed"

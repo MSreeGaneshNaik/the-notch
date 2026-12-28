@@ -23,8 +23,6 @@ final class AudioFeature: Feature {
     init(_ bridge: Bridge) {
         self.bridge = bridge
         Self.shared = self
-        bridge.handle("audio.volume") { [unowned self] a in try setLevel(try now(), try percent(a)); return nil }
-        bridge.handle("audio.mute") { [unowned self] a in try setMute(try now(), a.bool("on")); return nil }
         bridge.handle("audio.deviceVolume") { [unowned self] a in try setLevel(try find(a), try percent(a)); return nil }
         bridge.handle("audio.deviceMute") { [unowned self] a in try setMute(try find(a), a.bool("on")); return nil }
         bridge.handle("audio.output") { [unowned self] a in try choose(try find(a)); return nil }
@@ -59,6 +57,11 @@ final class AudioFeature: Feature {
         guard let o = try? now() else { return }
         try? setLevel(o, Float(min(100, max(0, level + delta)) / 100))
         if isMuted(o) { try? setMute(o, false) }
+    }
+    /// Many monitors and some audio boxes have no volume the Mac can move. Those with a volume but no mute are muted by level.
+    func allows(mute: Bool) -> Bool {
+        guard let o = try? now() else { return false }
+        return !knobs(o.device, Self.out).isEmpty || mute && muteKnob(o.device, Self.out) != nil
     }
     func toggleMute() {
         guard let o = try? now() else { return }
