@@ -6,7 +6,7 @@
 /* Safari 17.0 and 17.1 have no linear() */
 @supports not (transition-timing-function:linear(0,1)){:root{--spring:cubic-bezier(.34,1.56,.64,1)}}
 :root[data-mode=dark]{color-scheme:dark;--bg:#1b1d21;--hi:#2a2d33;--lo:#0e0f12;--well:#17191c;--knob:#fee2e2;--ink:#fff5f5;--dim:#b8a2a4;--hot-text:#f87171}
-:root,#shell{--tile:var(--well);--tile2:var(--well);--line:var(--lo);
+:root,#shell{--line:var(--lo);
 --coral:linear-gradient(135deg,var(--hot),var(--hot-deep));
 --up:-4px -4px 10px var(--hi),5px 5px 12px var(--lo);--up-s:-2px -2px 5px var(--hi),3px 3px 6px var(--lo);
 --in:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi);--in-s:inset 2px 2px 5px var(--lo),inset -2px -2px 5px var(--hi)}

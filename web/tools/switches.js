@@ -47,7 +47,7 @@ const fly=(c,at)=>{c.src.querySelectorAll('i').forEach(i=>i.getAnimations().forE
  c.src.querySelectorAll('.wave').forEach((w,i)=>move(w,{opacity:[.8,0],transform:['none','scale(1.75)']},620,{delay:360+i*130,fill:'none'}));
  move(c.src.lastElementChild,{transform:['none','scale(.6) rotate(-14deg)','scale(1.2) rotate(8deg)','none']},420,{delay:340})};
 // A view that grows out of its tile: the tile's arrow opens it, Back and Escape return to the tiles.
-const views={};Notch.openBluetooth=()=>{Notch.open('switches');views.Bluetooth.reveal()};
+const views={};
 const view=(el,tiles,opener,root,title,{render,list,busy,enter,step})=>{let shown=false;const back=root.querySelector('.back');
  const reveal=()=>{if(shown)return;Object.values(views).forEach(v=>v.hide());shown=true;render();el.classList.add('view');root.classList.add('open');Notch.title(title);root.inert=false;tiles.inert=true;list.scrollTop=root.scrollTop=0;back.focus({preventScroll:true});enter?.();
   [...list.children].forEach((c,i)=>busy()||move(c,{opacity:[0,1],transform:['translateY(26px) scale(.94)','none']},480,{delay:70+i*60}))};

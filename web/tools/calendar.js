@@ -4,7 +4,7 @@
 const MIN=6e4,mk=(tag,cls,text='')=>Object.assign(document.createElement(tag),{className:cls,textContent:text});
 
 /* dates are local 'YYYY-MM-DD' and times 'HH:MM', exactly what the native inputs speak; both sort as text */
-const two=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`,hm=d=>two(d.getHours())+':'+two(d.getMinutes());
+const two=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`;
 const day=k=>{const[y,m,d]=k.split('-');return new Date(y,m-1,d)},shift=(k,n)=>{const d=day(k);d.setDate(d.getDate()+n);return key(d)};
 const stamp=(e,t)=>{const d=day(e.date),[h,m]=e[t].split(':');return+d.setHours(h,m)};
 const mins=t=>t.slice(0,2)*60+ +t.slice(3),time=m=>{m=Math.min(m,1439);return two(Math.floor(m/60))+':'+two(m%60)};
@@ -97,7 +97,7 @@ mount(el,ctx){
  $('.now').onclick=()=>{pick(today);show(today.slice(0,7));if(!calm.matches)spot.firstChild.animate({transform:['none','scale(1.3)','scale(.9)','none']},{duration:450})};
  // the grid may slide away under a double click: its first click chose the day
  panes.onclick=e=>{const b=e.target.closest('[data-date]');if(!b||e.detail>1)return;pick(b.dataset.date);if(narrow.matches){dayView=true;sync()}else focusDay()};
- panes.ondblclick=e=>{if(!open)edit(null,panes)};
+ panes.ondblclick=()=>{if(!open)edit(null,panes)};
  panes.onkeydown=e=>{const k=e.target.dataset.date;if(!k||e.metaKey||e.ctrlKey||e.altKey)return;const w=(day(k).getDay()-weekStart+7)%7;let to={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-w,End:6-w}[e.key];
   if(e.key==='Enter'){e.preventDefault();pick(k);return edit(null,e.target)}
   if(e.key==='PageUp'||e.key==='PageDown'){const m=day(k),d=m.getDate();m.setDate(1);m.setMonth(m.getMonth()+(e.key==='PageUp'?-1:1));const end=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();m.setDate(Math.min(d,end));to=Math.round((m-day(k))/864e5)}

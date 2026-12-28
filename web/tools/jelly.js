@@ -186,10 +186,10 @@ const jellyGL = (() => {
     const e = Math.log(r[0] / q(0)); out[0] = Math.exp(e > 0 ? .1 * Math.tanh(e / .1) : .26 * Math.tanh(e / .26)); out[1] = 1 + .14 * Math.tanh((r[1] / q(1) * (restLen / len) ** .25 - 1) / .14); out[2] = r[2] - q(2); return out; }
   /* smooth curve through the chain, evenly spaced along its length */
   const cx = new Float64Array(M), cy = new Float64Array(M), arc = new Float64Array(M), gx = new Float64Array(G), gy = new Float64Array(G), gu = new Float64Array(G), near = new Float64Array(POSES.length),
-    mid = (a, i, t) => { const p = a[Math.max(0, i - 1)], q = a[i], r = a[i + 1], s = a[Math.min(24, i + 2)]; return q + .5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p))); }, fx = [], fy = [], fs = [], look = {pool: [0, 0, 0]}; let len = 1, crest = 0, count = 0;
+    mid = (a, i, t) => { const p = a[Math.max(0, i - 1)], q = a[i], r = a[i + 1], s = a[Math.min(a.length - 1, i + 2)]; return q + .5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p))); }, fx = [], fy = [], fs = [], look = {pool: [0, 0, 0]}; let len = 1, crest = 0, count = 0;
   function curve(rub) {
-    const {x, y, N} = rub, F = 8; let n = 0; const at = (a, i) => a[Math.max(0, Math.min(N - 1, i))], cr = (a, i, t) => { const p = at(a, i - 1), q = at(a, i), r = at(a, i + 1), s = at(a, i + 2); return q + .5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p))); };
-    for (let i = 0; i < N - 1; i++) for (let k = 0; k < F; k++) { fx[n] = cr(x, i, k / F); fy[n++] = Math.max(0, cr(y, i, k / F)); } fx[n] = x[N - 1]; fy[n++] = y[N - 1];
+    const {x, y, N} = rub, F = 8; let n = 0;
+    for (let i = 0; i < N - 1; i++) for (let k = 0; k < F; k++) { fx[n] = mid(x, i, k / F); fy[n++] = Math.max(0, mid(y, i, k / F)); } fx[n] = x[N - 1]; fy[n++] = y[N - 1];
     fs[0] = 0; for (let i = 1; i < n; i++) fs[i] = fs[i - 1] + Math.hypot(fx[i] - fx[i - 1], fy[i] - fy[i - 1]); len = fs[n - 1];
     let j = 0; crest = 0; for (let i = 0; i < M; i++) { const s = len * i / (M - 1); while (j < n - 2 && fs[j + 1] < s) j++; const t = (s - fs[j]) / (fs[j + 1] - fs[j] || 1); cx[i] = fx[j] + (fx[j + 1] - fx[j]) * t; cy[i] = fy[j] + (fy[j + 1] - fy[j]) * t; if (cy[i] > cy[crest]) crest = i; }
     /* which measured poses is this shape nearest to? they set its last bit of bend */

@@ -1,6 +1,6 @@
 // Notch shell: spring-driven shape, store, shared frame loop, tool tray. Tools plug in with Notch.tool({...}).
 const Notch=(()=>{
-const $=s=>document.querySelector(s),root=$('#notch'),shell=$('#shell'),panel=$('#panel'),stage=$('#stage'),tray=$('#tray'),tabs=$('#tabs'),drop=$('#drop'),hit=$('#hit');
+const $=s=>document.querySelector(s),root=$('#notch'),shell=$('#shell'),panel=$('#panel'),stage=$('#stage'),tabs=$('#tabs'),drop=$('#drop'),hit=$('#hit');
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d[0]==='<'?d:`<path d="${d}"/>`}</svg>`;
 
