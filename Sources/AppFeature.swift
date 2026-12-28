@@ -102,6 +102,7 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
                 "reminders": Self.eventKit(.reminder),
                 "bluetooth": Self.bluetooth,
                 "notifications": notifications,
+                "admin": Admin.allowed ? "ok" : "ask",
             ],
             "update": newer.map { ["version": String($0.prefix(7))] as Any } ?? NSNull(),
         ])

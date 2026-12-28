@@ -151,6 +151,11 @@ uninstall() {
   case "$answer" in y|Y|yes|Yes|YES) ;; *) printf 'Kept. Nothing was removed.\n'; return ;; esac
   pkill -x TheNotch || true
   sleep 0.5
+  local rule; rule="/private/etc/sudoers.d/the-notch-$(id -u)"
+  if [ -e "$rule" ]; then    # its own rule lets it switch the lid back and then remove itself
+    sudo -n /usr/bin/pmset -a disablesleep 0 && sudo -n /bin/rm -f "$rule" \
+      || printf 'One file is left. Remove it with: sudo rm %s\n' "$rule"
+  fi
   tccutil reset All "$ID" >/dev/null 2>&1 || true    # the permissions it was given; needs the app still in place
   defaults delete "$ID" >/dev/null 2>&1 || true
   rm -rf "$@"

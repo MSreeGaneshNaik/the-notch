@@ -29,3 +29,4 @@
 .st .sw i{position:absolute;border-radius:50%}.st .sw i:first-child{width:96px;height:96px;left:-18px;top:-36px;background:var(--coral);transition:transform .45s var(--smooth)}
 .st .sw i+i{left:3px;top:3px;width:18px;height:18px;background:var(--knob);box-shadow:0 2px 5px #0004;transform:translateX(18px);transition:transform .45s var(--spring)}
 .st [aria-checked=false] .sw i:first-child{transform:scale(0)}.st [aria-checked=false] .sw i+i{transform:none}.st button:active .sw i+i{scale:1.15 .9}
+.st .every{justify-self:end;align-self:center;padding:0 18px}

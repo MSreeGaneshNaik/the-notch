@@ -21,7 +21,10 @@ final class BluetoothFeature: NSObject, Feature, CBCentralManagerDelegate {
         bridge.handle("bluetooth.allow") { [unowned self] _ in
             if bridge.dryRun { return nil }
             switch CBManager.authorization {
-            case .notDetermined: if central == nil { makeCentral() }
+            case .notDetermined:
+                if central == nil { makeCentral() }
+                // Answered when the person has, so that the next question can wait for this one.
+                for _ in 0..<120 where CBManager.authorization == .notDetermined { try? await Task.sleep(for: .milliseconds(500)) }
             case .allowedAlways: watch(); refresh()
             default:
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth") { NSWorkspace.shared.open(url) }

@@ -210,6 +210,7 @@ Notch.tool({id:'switches',warm:true,name:'Switches',
    b.classList.add('live');Notch.set(key,!Notch.get(key))};// the burst only plays for a real press
   Notch.on(key,v=>b.setAttribute('aria-pressed',!!v));if(cell){cell.append(b);tiles.append(cell)}else tiles.append(b);
   if(key==='focus')explain=mountFocus(cell,b);
+  if(key==='awake'){const on=b.querySelector('.sub').firstElementChild;Native.on('system',s=>put(on,s.lid?'Lid closed too':'Lid open only'))}
   if(mounts[key]){const o=document.createElement('button');o.className='opener';o.setAttribute('aria-label',key==='wifi'?'Wi-Fi networks':'Bluetooth devices');o.innerHTML=svg('M9.500 5.500L16 12l-6.500 6.500');cell.append(o);later.push(()=>mounts[key](el,tiles,o,b.querySelector('.sub')))}}
  later.forEach(f=>f());oops=node('oops','');oops.setAttribute('role','alert');el.append(oops)}});
 }

@@ -100,21 +100,17 @@ final class BatteryFeature: Feature {
         }
         asking = true
         defer { asking = false }
-        // Through osascript, not Script: the password dialog may stay up for minutes and must not hold up other scripts.
-        let script = "do shell script \"\(command)\" with prompt \"The Notch wants to change the power mode of this Mac.\" with administrator privileges"
-        do { _ = try await Shell.run("/usr/bin/osascript", ["-e", script], timeout: 300) } catch {
-            if error.localizedDescription.contains("-128") { return }   // cancelled
-            throw BridgeError("macOS did not change the power mode.")
-        }
+        if !Admin.allowed { bridge.emit("outside", true, force: true) }   // the notch would cover the password dialog
+        do { try await Admin.run(command) } catch Admin.Failure.cancelled { return } catch { throw BridgeError("macOS did not change the power mode.") }
         await readMode()
         if mode != wanted { throw BridgeError("macOS kept its power mode.") }
     }
 
-    /// The whole command, from fixed words only: it runs as an administrator.
+    /// One of Admin.commands.
     /// pmset calls the setting `powermode` (0, 1 low, 2 high) on Macs with high power and `lowpowermode` (0, 1) on the rest.
-    private static func command(_ mode: String, plugged: Bool, high: Bool) -> String? {
+    private static func command(_ mode: String, plugged: Bool, high: Bool) -> [String]? {
         guard let value = ["auto": "0", "low": "1", "high": "2"][mode] else { return nil }
-        return "/usr/bin/pmset \(plugged ? "-c" : "-b") \(high ? "powermode" : "lowpowermode") \(value)"
+        return [Admin.pmset, plugged ? "-c" : "-b", high ? "powermode" : "lowpowermode", value]
     }
 
     private static func modes(_ cap: String) -> [String] {
@@ -143,7 +139,7 @@ final class BatteryFeature: Feature {
         if Self.value(custom, plugged: true) != 2 || Self.value(custom, plugged: false) != 1 { bad.append("pmset -g custom misread") }
         if Self.value("AC Power:\n lowpowermode         0\n", plugged: true) != 0 || Self.value("AC Power:\n sleep 1\n", plugged: true) != nil { bad.append("pmset lowpowermode misread") }
         if Self.modes("Capabilities for AC Power:\n lowpowermode\n highpowermode\n") != ["low", "auto", "high"] || Self.modes(" lowpowermode\n") != ["low", "auto"] || Self.modes(" sleep\n") != ["auto"] { bad.append("pmset -g cap misread") }
-        if Self.command("high", plugged: true, high: true) != "/usr/bin/pmset -c powermode 2" || Self.command("low", plugged: false, high: false) != "/usr/bin/pmset -b lowpowermode 1" || Self.command("x; rm", plugged: true, high: true) != nil { bad.append("wrong pmset command") }
+        if Self.command("high", plugged: true, high: true) != ["/usr/bin/pmset", "-c", "powermode", "2"] || Self.command("low", plugged: false, high: false) != ["/usr/bin/pmset", "-b", "lowpowermode", "1"] || Self.command("x; rm", plugged: true, high: true) != nil { bad.append("wrong pmset command") }
         if Self.health(4000, 5000) != 80 || Self.health(5100, 5000) != 100 || Self.health(1, 0) != nil { bad.append("wrong battery health") }
         return bad
     }
