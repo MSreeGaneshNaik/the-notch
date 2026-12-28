@@ -12,15 +12,15 @@ Notch.tool({id:'stats',name:'System',icon:'M2.5 12h4l3-8 5 16 3-8h4',mount(el,ct
  el.innerHTML=`<div class="gauge up"><div class="face in"></div><svg class="ticks" viewBox="0 0 200 200" aria-hidden="true"><g>${ticks}</g><g class="lit">${ticks}</g></svg>
   <p class="hub up"><b class="num big"></b><span class="dim">CPU</span></p><div class="hand"><i></i><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 20l4 24h-8z"/></svg></div></div>
  <div class="pick" role="radiogroup" aria-label="Reading on the dial"><i></i>${read.map((r,i)=>`<label><input type="radio" name="stats-dial" value="${i}"${i?'':' checked'}><span>${r.name}</span></label>`).join('')}</div>
- <div class="plot in"><div class="win"><canvas role="img"></canvas></div><span class="dim"></span><i class="tip"></i></div>
+ <div class="plot in"><div class="win"><canvas role="img"></canvas></div><span class="dim"></span><i class="tip"><i></i></i></div>
  <div class="mem num"><p><b>Memory</b><span class="dim"></span></p><div class="tube in"><div>${'<i></i>'.repeat(CELLS)}</div></div>
   <p class="key dim"><span></span><span class="sys"></span><span class="free"></span></p></div>
  <ul class="num" aria-label="Busiest apps">${'<li><span></span><div class="bar"><i></i></div><b></b></li>'.repeat(3)}<li class="why dim" hidden>By CPU use (no GPU figures per app)</li></ul>
  <div class="net num">${['Down','Up'].map(n=>`<p class="${n}"><i class="port"><svg viewBox="0 0 18 28" aria-hidden="true"><g${n==='Up'?' transform="matrix(1 0 0 -1 0 28)"':''}>${wind}</g></svg></i><span class="dim">${n}</span><b></b></p>`).join('')}</div>`;
- const q=s=>el.querySelector(s),big=q('.big'),cv=q('canvas'),g=cv.getContext('2d'),hand=q('.hand'),trail=q('.hand i'),tip=q('.tip'),lit=[...q('.lit').children];
+ const q=s=>el.querySelector(s),big=q('.big'),cv=q('canvas'),g=cv.getContext('2d'),hand=q('.hand'),trail=q('.hand i'),tip=q('.tip'),glow=q('.tip i'),lit=[...q('.lit').children];
  const nets=[...el.querySelectorAll('.net p')].map((p,i)=>({key:['down','up'][i],b:p.querySelector('b'),art:p.querySelector('svg'),dir:i?-1:1,at:0,v:0}));
  const used=q('.mem p .dim'),cells=[...q('.tube div').children],key=el.querySelectorAll('.key span'),rows=[...el.querySelectorAll('li:not(.why)')].map(li=>({name:li.children[0],bar:li.querySelector('i'),pct:li.lastChild}));
- let from,mix=1,ink='',W=0,H=0,dpr=1,p=0,rate=1,seen=0,shown,turn=0,vel=0,level=0,watch=false;
+ let from,held=0,mix=1,ink='',W=0,H=0,dpr=1,p=0,rate=1,seen=0,shown,turn=0,vel=0,level=0,watch=false;
  const newest=()=>read[cur].S[LEN-1],first=()=>S.findIndex(v=>v!=null),gb=v=>v.toFixed(v<100?1:0);
  const y=v=>5+(H-10)*(1-v/100);
  // The chart is drawn once a second, one step wider than its window; frames only slide it.
@@ -33,7 +33,7 @@ Notch.tool({id:'stats',name:'System',icon:'M2.5 12h4l3-8 5 16 3-8h4',mount(el,ct
   g.globalAlpha=.2;g.lineWidth=7;g.stroke(line);g.globalAlpha=1;g.lineWidth=2.500;g.stroke(line)};
  const paint=dt=>{const goal=newest()??0,back=p<0?1:0,i=N+1-back,t=p+back; // the tip rides the curve, waiting at the first sample until the line starts
   let v=S[Math.max(0,first())]??0;if(S[i]!=null){const[a,b,c,e]=ctl(i),o=1-t;v=o*o*o*a+3*o*o*t*b+3*o*t*t*c+t*t*t*e}
-  if(calm.matches)turn=level=goal;else{level+=(goal-level)*Math.min(1,dt*6);vel+=(120*(goal-turn)-13*vel)*dt;turn+=vel*dt} // the needle has weight: it swings past, then settles
+  if(calm.matches)turn=level=goal;else{level+=(goal-level)*Math.min(1,dt*6);vel+=(120*(goal-turn)-13*vel)*dt;turn+=vel*dt;if(Math.abs(vel)<.05&&Math.abs(goal-turn)<.01){turn=goal;vel=0}} // the needle has weight: it swings past, then settles
   const s=newest()==null?'–':Math.round(level)+'%';if(s!==shown)big.textContent=shown=s;
   hand.style.transform=`rotate(${turn*2.7-135}deg)`;trail.style.opacity=Math.max(0,Math.min(1,turn/40));
   lit.forEach((t,i)=>{const on=turn>=i*100/T;if(t.on!==on)t.classList.toggle('on',t.on=on)});
@@ -69,8 +69,10 @@ Notch.tool({id:'stats',name:'System',icon:'M2.5 12h4l3-8 5 16 3-8h4',mount(el,ct
   if(!on||!watch||!past.length&&performance.now()-came<5000)return;
   now=past.at(-1)||null;p=now?1:0;mix=1;for(const r of read)r.S=[...Array(LEN).fill(null),...past.map(s=>s[r.key]??null)].slice(-LEN);blend();trace();render();paint(0)};
  Notch.on('tab',look);Notch.on('open',look);
- ctx.frame((t,dt)=>{if(t-seen>800)turn=vel=level=0;seen=t; // coming back to the tab sweeps the needle up from zero
+ ctx.frame((t,dt)=>{held+=dt;if(mix===1&&Math.abs(vel)<40&&t-seen<800&&!Notch.beat(t))return;dt=held;held=0; // every frame only while the needle swings or the curve changes over
+  if(t-seen>800)turn=vel=level=0;seen=t; // coming back to the tab sweeps the needle up from zero
   if(calm.matches)return;
+  const q=t/2000%1,u=q<.35?q/.35:(1-q)/.65;glow.style.transform=`scale(${.8+.35*u*u*(3-2*u)})`; // the point's slow beat
   if(now)p=Math.min(1,p+dt*rate);
   if(mix<1){mix=Math.min(1,mix+dt/.45);blend();trace()}
   paint(dt);blow(dt)});

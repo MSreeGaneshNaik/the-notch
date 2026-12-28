@@ -29,6 +29,8 @@ const loop=t=>{const dt=last?Math.min(.05,(t-last)/1000):1/60;last=t;
  for(const j of jobs)if(j(t,dt)===false)jobs.delete(j);
  raf=jobs.size?requestAnimationFrame(loop):(last=0)};
 const frame=f=>{jobs.add(f);raf||=requestAnimationFrame(loop);return()=>jobs.delete(f)};
+// Slow, endless motion runs only on frames where beat(t) is true: the same every second one of a 120 Hz screen for everybody, so the page rests in between. Up to 100 Hz that is every frame.
+let asked=0,ran=0,due=true;const beat=t=>{if(t!==asked){asked=t;if(due=t-ran>9)ran=t}return due};
 
 /* shape: springs [value, velocity, target, stiffness, damping] keep their velocity, so open/close can be reversed mid-flight.
    w,h,r,t are the black notch, W,H,R,T the panel, which starts out exactly behind the notch and never leaves it (t and T are their tops); y moves both.
@@ -126,5 +128,5 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  Native.call('ready').catch(()=>{})};
 // the closed notch as it is drawn at rest
 const size=()=>{const isle=data.shape==='island';return{w:nw,h:isle?nh-6:nh,top:isle?3:0,isle}};
-return{svg,size,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
+return{svg,size,get,set,on,patch,pos,frame,beat,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
 })();

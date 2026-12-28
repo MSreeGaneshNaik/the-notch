@@ -69,4 +69,5 @@ for(const status of ['ask','denied']){const p=await page('calendar',{extra:`Mock
  same(await free(),'No calendar access',`a calendar it may not read (${status}) is not called empty`);
  await p.click(cal+'.free');same(await p.evaluate(()=>sent.filter(c=>c[0]==='calendar.allow').length),1,'and a press there asks for access');await wait(p,900);
  await p.evaluate(()=>Native.receive('calendar',{status:'ok',events:[],weekStart:0}));await wait(p,100);same(await free(),'Nothing planned','with access an empty day is');await done(p)}
+{const p=await page('');same(await p.evaluate(()=>[60,90,120].map(hz=>{let n=0;for(let i=1;i<=hz;i++){const t=1e7*hz+i*1000/hz,on=Notch.beat(t);if(on!==Notch.beat(t))return'uneven';n+=on}return n})),[60,90,60],'slow motion runs at 60 a second on a 120 Hz screen and never below the screen elsewhere');await done(p)}
 await end(bad);
