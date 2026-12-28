@@ -62,7 +62,7 @@
 .t-battery .grip span{position:absolute;inset:0;display:grid;place-items:center;width:auto;opacity:0;transform:rotate(-60deg) scale(.4);transition:opacity .15s,transform .4s var(--spring)}
 .t-battery [data-at=low] .grip .low,.t-battery [data-at=auto] .grip .auto,.t-battery [data-at=high] .grip .high{opacity:1;transform:none}
 .t-battery .modes .ic{width:20px;height:20px}.t-battery .auto g{transform-origin:12px 13.500px;transform:rotate(38deg)}
-.t-battery .modes p{display:flex;justify-content:space-between;margin:-2px 0 0;font-size:12px;font-weight:600;line-height:14px;color:var(--dim)}
+.t-battery .modes p{display:flex;justify-content:space-between;margin:2px 0 0;font-size:12px;font-weight:600;line-height:14px;color:var(--dim)}
 .t-battery .modes p span{width:var(--k);text-align:center;transition:color .2s}
 .t-battery [data-at=low] p .low,.t-battery [data-at=auto] p .auto,.t-battery [data-at=high] p .high{color:var(--hot-text)}
 .t-battery .modes input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;touch-action:none;-webkit-appearance:none;appearance:none}
@@ -97,5 +97,5 @@
 .t-battery .acts{grid-area:2/2;gap:14px}.t-battery.mains .pct{font-size:30px;margin:0 0 4px}
 .t-battery .rack{padding:12px 14px 8px}
 .t-battery .ring{width:50px;height:50px}.t-battery .rack>.dev{grid-template-columns:38px 1fr auto;gap:12px}.t-battery .rack>.dev .ring{width:38px;height:38px}
-.t-battery .rows .dev{gap:1px 4px;grid-template-columns:auto auto;font-size:13px}.t-battery .rows .ring{grid-column:1/-1}
+.t-battery .rows{column-gap:8px}.t-battery .rows .dev{gap:1px 3px;grid-template-columns:auto auto;font-size:12px}.t-battery .rows .ring{grid-column:1/-1}
 }

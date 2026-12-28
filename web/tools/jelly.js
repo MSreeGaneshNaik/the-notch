@@ -174,7 +174,7 @@ const jellyGL = (() => {
   const [quadV] = lines(new Float32Array([[x, y], [x + w, y], [x, y + h], [x + w, y + h]].flatMap(p => [...p, 0, 0, 0, 0, 0, 0]))), [stripV, stripB] = lines(mesh);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index.byteLength, gl.DYNAMIC_DRAW);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  canvas.addEventListener('webglcontextlost', () => jellies.forEach(e => e.classList.add('plain')));
+  canvas.addEventListener('webglcontextlost', () => jellies.forEach(e => { e.classList.add('plain'); e.plain?.(); }));
 
   /* one lamp, high and a little to the left, as in the reel. For a point of the strip: the light it catches, the way
      light has to go through the rubber (longer when it slants, shorter when the strip is stretched thin), and the gloss */
@@ -296,8 +296,8 @@ function bindJelly(canvas, opt) {
 Notch.jelly=({label,min=0,max=100,value,on,out})=>{
  const id='jelly'+n++,e=document.createElement('label');e.className='jelly';e.innerHTML='<span></span><canvas></canvas><input type="range">';
  const [art,cv,i]=e.children;Object.assign(i,{min,max});i.setAttribute('aria-label',label);let s,v=value,txt='';
- const pct=()=>Math.max(0,(v-min)/(max-min)*100),plain=()=>{s=null;e.classList.add('plain')};
- const say=p=>{const t=Math.round(v<min&&p<1?v:min+(max-min)*p/100)+'%';if(t===txt)return;txt=t;art.querySelectorAll('[data-n]').forEach(x=>x.textContent=t);if(out){out.textContent=t;out.classList.toggle('on',p>68)}art.classList.toggle('hid',p>68)};
+ const pct=()=>Math.max(0,(v-min)/(max-min)*100),plain=e.plain=()=>{s=null;txt='';e.classList.add('plain');say(pct())};
+ const say=p=>{const t=Math.round(v<min&&p<1?v:min+(max-min)*p/100)+'%';if(t===txt)return;txt=t;art.querySelectorAll('[data-n]').forEach(x=>x.textContent=t);if(out){out.textContent=t;out.classList.toggle('on',p>68||s===null)}art.classList.toggle('hid',p>68)};
  Notch.on('dark',dark=>{art.innerHTML=jellyTrack(id,dark);txt='';
   if(s===undefined){s=bindJelly(cv,{value:pct(),dark,onValue:say});if(!s)plain()}else s?.theme(dark);say(pct())});
  e.set=x=>{if(x===v)return;v=x;i.value=x;i.setAttribute('aria-valuetext',Math.round(x)+'%');s?s.set(pct(),i.matches(':active')):say(pct())};

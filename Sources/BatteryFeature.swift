@@ -9,6 +9,7 @@ final class BatteryFeature: Feature {
     private var plugged = true
     private var modes = ["auto"], mode = "auto"
     private var asking = false
+    private var capacity: Int?, capacityRead = Date.distantPast
 
     init(_ bridge: Bridge) {
         self.bridge = bridge
@@ -32,11 +33,12 @@ final class BatteryFeature: Feature {
         }
         read()
         Task { await readMode() }
+        Task { await readCapacity() }
     }
 
     // Nothing announces a change to high power, so look again whenever the notch opens.
     func panel(open: Bool) {
-        if open { read(); Task { await readMode() } }
+        if open { read(); Task { await readMode() }; Task { await readCapacity() } }
     }
 
     private func read() {
@@ -76,9 +78,29 @@ final class BatteryFeature: Feature {
         func number(_ key: String) -> Int? { ((property(key) ?? data?[key]) as? NSNumber)?.intValue }
         var out: [String: Any] = [:]
         if let cycles = number("CycleCount") { out["cycles"] = cycles }
+        // What System Settings shows. The sum below can be a percent off, so it only stands in when macOS does not say.
+        if let capacity { out["health"] = capacity; return out }
         // "MaxCapacity" is always 100 on Apple silicon; these two are in mAh, like DesignCapacity.
         if let design = number("DesignCapacity"), let most = number("NominalChargeCapacity") ?? number("AppleRawMaxCapacity"), let h = Self.health(most, design) { out["health"] = h }
         return out
+    }
+
+    /// Takes most of a second and changes over months, so once a day is plenty.
+    private func readCapacity() async {
+        guard Date().timeIntervalSince(capacityRead) > 86400 else { return }
+        capacityRead = Date()
+        guard let text = try? await Shell.run("/usr/sbin/system_profiler", ["SPPowerDataType", "-json"]), let percent = Self.capacity(text) else { return }
+        capacity = percent
+        read()
+    }
+
+    private static func capacity(_ json: String) -> Int? {
+        let root = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
+        for part in root?["SPPowerDataType"] as? [[String: Any]] ?? [] {
+            let health = part["sppower_battery_health_info"] as? [String: Any]
+            if let text = health?["sppower_battery_health_maximum_capacity"] as? String, let n = Int(text.filter(\.isNumber)), (1...100).contains(n) { return n }
+        }
+        return nil
     }
 
     // MARK: Power mode
@@ -146,6 +168,7 @@ final class BatteryFeature: Feature {
         if Self.modes("Capabilities for AC Power:\n lowpowermode\n highpowermode\n") != ["low", "auto", "high"] || Self.modes(" lowpowermode\n") != ["low", "auto"] || Self.modes(" sleep\n") != ["auto"] { bad.append("pmset -g cap misread") }
         if Self.command("high", plugged: true, high: true) != ["/usr/bin/pmset", "-c", "powermode", "2"] || Self.command("low", plugged: false, high: false) != ["/usr/bin/pmset", "-b", "lowpowermode", "1"] || Self.command("x; rm", plugged: true, high: true) != nil { bad.append("wrong pmset command") }
         if Self.health(4000, 5000) != 80 || Self.health(5100, 5000) != 100 || Self.health(1, 0) != nil { bad.append("wrong battery health") }
+        if Self.capacity(#"{"SPPowerDataType":[{"sppower_battery_health_info":{"sppower_battery_health_maximum_capacity":"86%"}}]}"#) != 86 || Self.capacity("{}") != nil { bad.append("maximum capacity misread") }
         return bad
     }
 }

@@ -23,8 +23,10 @@ stub lsregister <<<'echo "$2" >>"$FAKE/unlisted"'
 stub iconutil <<<'touch "$5"'
 for c in sips codesign tccutil pkill; do stub $c <<<'exit 0'; done
 stub pgrep <<<'exit 1'
+stub xcode-select <<<'exit "${ASKED:-0}"'
 stub open <<<'[ ! -e "$FAKE/shy" ] || { rm "$FAKE/shy"; exit 1; }; echo "$1" >>"$OPENED"'
 stub curl <<'STUB'
+[ "${NET:-1}" != none ] || exit 6
 case "$*" in
   *api.github*) echo $SHA ;; *Info.plist) cat "$FAKE/the-notch-x/Resources/Info.plist" ;;
   *) [ "${NET:-1}" = 1 ] || exit 6; sleep "${LAG:-0}"; tar -czf "${@: -1}" -C "$FAKE" the-notch-x ;;
@@ -33,7 +35,7 @@ STUB
 release() { sed -i "/CFBundleShortVersionString/{n;s/<string>.*</<string>$1</}" "$t/the-notch-x/Resources/Info.plist"; }
 stub xcrun <<'STUB'
 case "$1" in
-  --find) exit 0 ;; --sdk) echo /sdk ;;
+  --find) [ "${TOOLS:-1}" = 1 ] || { echo "xcrun: error: invalid active developer path" >&2; exit 1; } ;; --sdk) echo /sdk ;;
   *) while [ $# -gt 1 ]; do [ "$1" = -o ] && { printf '#!/bin/bash\necho tested; exit %s\n' "$TEST" >"$2"; chmod +x "$2"; }; shift; done; echo "Apple Swift version 6.1" ;;
 esac
 STUB
@@ -67,6 +69,17 @@ release 1.1.0; SHA=2222222222222222222222222222222222222222 TEST=1 run && exit 1
 [ "$(stamp)" = $SHA ]
 SHA=3333333333333333333333333333333333333333
 NET=0 run && exit 1; is "no connection changes nothing" "Could not download"
+NET=none run && exit 1; is "no internet at all is said at once" "Could not reach GitHub"
+if grep -q "is out" "$t/out"; then echo "✗ promises a version it never saw"; exit 1; fi
+TOOLS=0 run && exit 1; is "missing tools: the window is explained" "Press Install in the window"
+TOOLS=0 ASKED=1 run && exit 1; is "tools macOS cannot use: how to mend it" "xcode-select --reset"
+if grep -q "Press Install" "$t/out"; then echo "✗ names a window that did not open"; exit 1; fi
+lock="${TMPDIR:-/tmp}/the-notch-install-$(id -u)"
+[ ! -e "$lock" ]; LAG=3 "$B" "$t/install.sh" >"$t/first" 2>&1 </dev/null & first=$!
+sleep 1; run && exit 1; is "a second one at the same time stops" "already being installed"
+wait $first; grep -q "The Notch is updated" "$t/first"; [ ! -e "$lock" ]; echo "✓ and leaves the first alone"
+mkdir "$lock"; echo 999999999 >"$lock/pid"; NOTCH_FORCE=1 run; is "a lock left by a killed one does not count" "The Notch is updated"; [ ! -e "$lock" ]
+sed -i 's/>1.1.0</>1.0.0</' "$APP/Contents/Info.plist"
 run; is "updates" "The Notch is updated"; is "in version numbers only" "1.0.0 here, 1.1.0 is out"; is "to the end" "Version 1.1.0"
 SHA=4444444444444444444444444444444444444444; release 1.2.0; run; is "compares versions" "You have 1.1.0, newest is 1.2.0"; is "sums it up" "1.1.0 to 1.2.0"
 [[ "$(stamp)" = "$SHA" && "$(ls "$t/Applications")" = "The Notch.app" ]]
@@ -88,7 +101,9 @@ run --uninstall && exit 1; is "uninstall needs an answer" "Nothing was removed"
 [ -d "$APP" ]
 printf 'n\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; is "no keeps it" "Kept"
 [ -d "$APP" ]
-printf 'y\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; is "yes removes it" "Removed"
+cp -R "$APP" "$HOME/Downloads/The Notch 3.app"
+printf 'y\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; is "yes removes it" "Removed"; is "and lists a second copy first" "Downloads/The Notch 3.app"
+[[ ! -e "$HOME/Downloads/The Notch 3.app" && -d "$HOME/Downloads/Other.app" ]]
 [[ ! -e "$APP" && ! -e "$HOME/Library/Application Support/The Notch" ]]
 "$B" "$t/install.sh" --uninstall >"$t/out"; is "nothing left to remove" "already gone"
 rule="$t/etc/sudoers.d/the-notch-$(id -u)"; mkdir -p "${rule%/*}"; touch "$rule"
