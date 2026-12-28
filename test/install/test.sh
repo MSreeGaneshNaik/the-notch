@@ -61,12 +61,14 @@ release 1.0.0; run; is "installs" "The Notch is ready"; is "names the version" "
 grep -q "/build/The Notch.app$" "$t/unlisted"; echo "✓ the build it was made from leaves macOS's list of apps"
 run; is "same version is left alone" "up to date"; is "and says which" "1.0.0, the newest"
 NOTCH_FORCE=1 run; is "NOTCH_FORCE rebuilds" "The Notch is updated"
-SHA=2222222222222222222222222222222222222222 TEST=1 run && exit 1; is "a failed self-test installs nothing" "not installed"
+SHA=2222222222222222222222222222222222222222 run; is "a new commit of the same version is no update" "1.0.0, the newest"
+if grep -q "[12]\{7\}" "$t/out"; then echo "✗ a commit code is shown"; exit 1; fi
+release 1.1.0; SHA=2222222222222222222222222222222222222222 TEST=1 run && exit 1; is "a failed self-test installs nothing" "not installed"
 [ "$(stamp)" = $SHA ]
 SHA=3333333333333333333333333333333333333333
 NET=0 run && exit 1; is "no connection changes nothing" "Could not download"
-run; is "updates" "The Notch is updated"; is "same version, other build" "You have 1111111, newest is 3333333"
-SHA=4444444444444444444444444444444444444444; release 1.2.0; run; is "compares versions" "You have 1.0.0, newest is 1.2.0"; is "sums it up" "1.0.0 to 1.2.0"
+run; is "updates" "The Notch is updated"; is "in version numbers only" "1.0.0 here, 1.1.0 is out"; is "to the end" "Version 1.1.0"
+SHA=4444444444444444444444444444444444444444; release 1.2.0; run; is "compares versions" "You have 1.1.0, newest is 1.2.0"; is "sums it up" "1.1.0 to 1.2.0"
 [[ "$(stamp)" = "$SHA" && "$(ls "$t/Applications")" = "The Notch.app" ]]
 NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty cols 80 rows 24; exec $B $t/install.sh" /dev/null >"$t/out"; is "the show runs the real work" "The Notch is updated"
 LAG=1 TEST=1 NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty cols 80 rows 24; exec $B $t/install.sh" /dev/null >"$t/out" && exit 1; is "a stop shows the log" "The end of the log"
@@ -77,7 +79,7 @@ touch "$t/shy"; NOTCH_FORCE=1 run; is "a Mac that opens it on the second try is 
 mkdir -p "$HOME/Library/Application Support/The Notch" "$HOME/Downloads" "$HOME/.Trash"
 cp -R "$APP" "$HOME/Downloads/The Notch 2.app"; cp -R "$APP" "$HOME/.Trash/The Notch.app"
 cp -R "$APP" "$HOME/Downloads/Other.app"; sed -i 's/com.jericho.thenotch/com.example.other/' "$HOME/Downloads/Other.app/Contents/Info.plist"
-SHA=5555555555555555555555555555555555555555 run; is "an update removes a second copy" "Extra copies of the app removed: 1"
+release 1.3.0; SHA=5555555555555555555555555555555555555555 run; is "an update removes a second copy" "Extra copies of the app removed: 1"
 [[ -d "$APP" && ! -e "$HOME/Downloads/The Notch 2.app" && -d "$HOME/Downloads/Other.app" && -d "$HOME/.Trash/The Notch.app" ]]
 cp -R "$APP" "$HOME/Downloads/The Notch.app"
 SHA=5555555555555555555555555555555555555555 run; is "so does the line when up to date" "Extra copies of the app removed: 1"
