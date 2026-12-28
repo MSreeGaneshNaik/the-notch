@@ -134,8 +134,8 @@ megabytes() {
 demo() {
   step "Checking this Mac" "It needs macOS 14 and Apple silicon"; sleep 0.4; ok "macOS 15.5, Apple M3"
   step "Checking the version" "This Mac's against the newest one"; sleep 0.6
-  if [ "$1" = current ]; then ok "You have the newest, 1.3.8"; compare current 1.3.8 1.3.8; emit finish current "$SPAN"; return; fi
-  if [ "$1" = update ]; then ok "1.3.7 here, 1.3.8 is out"; compare updated 1.3.7 1.3.8; else ok "1.3.8"; compare installed "" 1.3.8; fi
+  if [ "$1" = current ]; then ok "You have the newest, 1.3.9"; compare current 1.3.9 1.3.9; emit finish current "$SPAN"; return; fi
+  if [ "$1" = update ]; then ok "1.3.8 here, 1.3.9 is out"; compare updated 1.3.8 1.3.9; else ok "1.3.9"; compare installed "" 1.3.9; fi
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"; sleep 0.4; ok "Swift version 6.1"
   step "Downloading the source" "Into a folder that is deleted after"
   local i; for i in 0.2 0.5 0.7 1.0 1.2 1.5 1.7; do sleep 0.25; emit tell "$i MB has arrived"; done; ok "1.7 MB from GitHub"
@@ -147,7 +147,7 @@ demo() {
     die "The app did not compile. If Software Update offers newer Command Line Tools, install them and try again."
   fi
   ok "Built for Apple silicon"
-  step "Putting the app together" "Its page, its icon, its signature"; sleep 0.8; ok "Version 1.3.8"
+  step "Putting the app together" "Its page, its icon, its signature"; sleep 0.8; ok "Version 1.3.9"
   step "Running the self-test" "A build that fails is not installed"; sleep 1.2; ok "Every tool passed"
   step "Installing and opening" "Your settings stay as they are"; sleep 0.6; ok "Look at the top of your screen"
   if [ "$1" = update ]; then emit finish updated "$SPAN"; else emit finish installed "$SPAN"; fi
