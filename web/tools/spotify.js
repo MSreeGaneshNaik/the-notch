@@ -50,9 +50,10 @@ Notch.tool({id:'spotify',name:'Spotify',icon:'M9 18V6l11-2.5V15.5M9 18a3 3 0 1 1
   <div class="art"></div>
   <svg class="arm" viewBox="-20 -20 40 130"><path class="shade" d="M3 4V70l-4 16"/><path class="tube" d="M0-13V66l-5 17"/><path class="weight" d="M-5-17h10v9H-5z"/><path class="head" d="M-7.500 74l7 2-4 15-7-2z"/><circle r="10"/><circle class="cap" r="4"/></svg></div></div>
  <div class="name"></div>
+ <div class="modes">${btn('shuf','Shuffle','<g><path d="M3 7h3.500c5 0 6 10 11 10H21M18.500 14.500 21 17l-2.500 2.500"/></g><g><path d="M3 17h3.500c5 0 6-10 11-10H21M18.500 4.500 21 7l-2.500 2.500"/></g>')}${btn('rep','Repeat','<g><path d="M17 2.500 20 5.500l-3 3M4 11V9.500a4 4 0 0 1 4-4h12M7 21.500l-3-3 3-3M20 13v1.500a4 4 0 0 1-4 4H4"/></g>')}</div>
  <div class="seek num dim"><span></span><span></span></div>
- <div class="keys">${btn('shuf','Shuffle','<g><path d="M3 7h3.500c5 0 6 10 11 10H21M18.500 14.500 21 17l-2.500 2.500"/></g><g><path d="M3 17h3.500c5 0 6-10 11-10H21M18.500 4.500 21 7l-2.500 2.500"/></g>')}${btn('solid prev','Previous','M19 5.500v13L9 12zM6 5.500v13')}${btn('rew','Back 10 seconds',Notch.ten())}${btn('main play','Pause','<path class="tri" d="M8 6l10 6-10 6z"/><path d="M8 6v12"/><path class="up2" d="M16 6v6"/><path class="dn2" d="M16 12v6"/>')}${btn('fwd','Forward 10 seconds',Notch.ten(1))}${btn('solid next','Next','M5 5.500v13L15 12zM18 5.500v13')}${btn('rep','Repeat','<g><path d="M17 2.500 20 5.500l-3 3M4 11V9.500a4 4 0 0 1 4-4h12M7 21.500l-3-3 3-3M20 13v1.500a4 4 0 0 1-4 4H4"/></g>')}</div>
- <div class="queue in"><span class="dim">Played before</span><div class="soon"></div><div class="thumbs"></div></div>
+ <div class="keys">${btn('solid prev','Previous','M19 5.500v13L9 12zM6 5.500v13')}${btn('rew','Back 10 seconds',Notch.ten())}${btn('main play','Pause','<path class="tri" d="M8 6l10 6-10 6z"/><path d="M8 6v12"/><path class="up2" d="M16 6v6"/><path class="dn2" d="M16 12v6"/>')}${btn('fwd','Forward 10 seconds',Notch.ten(1))}${btn('solid next','Next','M5 5.500v13L15 12zM18 5.500v13')}</div>
+ <div class="queue"><span class="dim">Played before</span><div class="soon"></div><div class="thumbs"></div></div>
  <div class="note"><b></b><span class="dim"></span><button class="btn main"></button></div>`;
  const $=s=>el.querySelector(s),playB=$('.play'),[gone,left]=$('.seek').children,thumbs=new Map,note=$('.note'),[noteT,noteS,noteB]=note.children;
  const len=()=>get('track').len;
@@ -114,7 +115,7 @@ Notch.tool({id:'spotify',name:'Spotify',icon:'M9 18V6l11-2.5V15.5M9 18a3 3 0 1 1
  let said=null;
  modes=s=>{if(s){press('.shuf',s.shuffle);press('.rep',s.repeat)}
   const k=status==='ok'?(get('track').id?'':'none'):status;if(k===said)return;said=k;const n=NOTES[k];
-  el.classList.toggle('off',!!n||!status);note.inert=!n;for(const c of['.name','.seek','.keys','.queue'])$(c).inert=!!n;
+  el.classList.toggle('off',!!n||!status);note.inert=!n;for(const c of['.name','.modes','.seek','.keys','.queue'])$(c).inert=!!n;
   if(n){noteT.textContent=n[0];noteS.textContent=n[1];noteB.textContent=n[2];noteB.disabled=false;
    noteB.onclick=async()=>{noteB.disabled=true;try{await n[3]()}catch(e){if(said===k)noteS.textContent=e.message}noteB.disabled=false}}};
  modes();take();
