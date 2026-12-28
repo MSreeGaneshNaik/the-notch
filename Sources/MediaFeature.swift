@@ -34,6 +34,8 @@ final class MediaFeature: Feature {
         self.bridge = bridge
         bridge.handle("media.play") { [unowned self] _ in try await send("send", "0", "--force") }
         bridge.handle("media.pause") { [unowned self] _ in try await send("send", "1", "--force") }
+        bridge.handle("media.next") { [unowned self] _ in try await send("send", "4", "--force") }
+        bridge.handle("media.prev") { [unowned self] _ in try await send("send", "5", "--force") }
         bridge.handle("media.seek") { [unowned self] a in try await seek(a.double("pos") ?? 0) }
         bridge.handle("media.show") { [unowned self] _ in try await show() }
         bridge.handle("media.tabs") { [unowned self] _ in await look(ask: true); return nil }
@@ -211,16 +213,15 @@ final class MediaFeature: Feature {
         var found: [Tab] = [], allowed = false, denied = false, unasked: [Browser] = []
         for browser in Self.browsers where !NSRunningApplication.runningApplications(withBundleIdentifier: browser.id).isEmpty {
             switch await Self.permission(browser.id) {
-            case noErr: allowed = true; found += await read(browser, patience: 5)
+            case noErr: allowed = true; found += await read(browser)
             case -1743: denied = true                   // errAEEventNotPermitted
             case -1744: unasked.append(browser)         // errAEEventWouldRequireUserConsent
             default: break
             }
         }
         if ask, let next = unasked.first(where: { $0.id == browser?.id }) ?? unasked.first {
-            let tabs = await read(next, patience: 90)
-            switch await Self.permission(next.id) {
-            case noErr: allowed = true; found += tabs; unasked.removeAll { $0.id == next.id }
+            switch await Self.permission(next.id, ask: true) {   // not by a script: one that waits for the answer holds up all others
+            case noErr: allowed = true; found += await read(next); unasked.removeAll { $0.id == next.id }
             case -1743: denied = true; unasked.removeAll { $0.id == next.id }
             default: break                              // no answer yet
             }
@@ -233,30 +234,33 @@ final class MediaFeature: Feature {
         publish()
     }
 
-    private func read(_ browser: Browser, patience: Int) async -> [Tab] {
-        guard let windows = try? await Script.run(Self.listScript(browser.id, patience: patience)) else { return [] }
+    private func read(_ browser: Browser) async -> [Tab] {
+        guard let windows = try? await Script.run(Self.listScript(browser.id), app: browser.id) else { return [] }
         return Self.read(windows, browser.id)
     }
 
     private func focus(_ tab: Tab) async throws {
         guard !bridge.dryRun else { return }
-        let done = try? await Script.run(Self.focusScript(tab.browser, tab.url))
+        let done = try? await Script.run(Self.focusScript(tab.browser, tab.url), app: tab.browser)
         if done?.booleanValue != true {
             await look(ask: false)
             throw BridgeError("That tab is closed or has moved on.")
         }
     }
 
-    private nonisolated static func permission(_ bundle: String) async -> OSStatus {
-        await Task.detached {
-            let app = NSAppleEventDescriptor(bundleIdentifier: bundle)
-            return withExtendedLifetime(app) { AEDeterminePermissionToAutomateTarget(app.aeDesc, typeWildCard, typeWildCard, false) }
-        }.value
+    /// With `ask`, waits for as long as the question is on the screen.
+    private nonisolated static func permission(_ bundle: String, ask: Bool = false) async -> OSStatus {
+        await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let app = NSAppleEventDescriptor(bundleIdentifier: bundle)
+                done.resume(returning: withExtendedLifetime(app) { AEDeterminePermissionToAutomateTarget(app.aeDesc, typeWildCard, typeWildCard, ask) })
+            }
+        }
     }
 
-    private static func listScript(_ id: String, patience: Int) -> String {
+    private static func listScript(_ id: String) -> String {
         """
-        with timeout of \(patience) seconds
+        with timeout of 5 seconds
         tell application id "\(id)"
         set found to {}
         repeat with w in windows

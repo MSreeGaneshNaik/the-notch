@@ -8,8 +8,11 @@ const here=()=>m.playing?m.pos+(Date.now()-m.at)/1000*m.rate:m.pos,play=on=>medi
 Mock.start(()=>{media({at:Date.now()});tabs('ok',list)});
 Mock.handle('media.play',()=>play(true));Mock.handle('media.pause',()=>play(false));
 Mock.handle('media.seek',a=>media({pos:a.pos,at:Date.now()}));
+const go=t=>media({title:t.title,art:t.thumb,url:t.url,videoId:t.videoId,pos:0,at:Date.now()});
+const step=d=>go(list[(list.findIndex(t=>t.url===m.url)+d+list.length)%list.length]);
+Mock.handle('media.next',()=>step(1));Mock.handle('media.prev',()=>step(-1));
 Mock.handle('media.show',()=>null);Mock.handle('media.tabs',()=>tabs('ok',list));
-Mock.handle('media.tab',a=>{const t=list.find(t=>t.id===a.id);media({title:t.title,art:t.thumb,url:t.url,videoId:t.videoId,pos:0,at:Date.now()})});
+Mock.handle('media.tab',a=>{go(list.find(t=>t.id===a.id))});
 const quiet=status=>{m={status,playing:false};Native.receive('media',m)};
 Mock.variant('media-none',()=>{quiet('none');tabs('ask')});
 Mock.variant('media-unavailable',()=>{quiet('unavailable');tabs('denied')});

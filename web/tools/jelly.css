@@ -9,7 +9,8 @@
 .jelly input::-webkit-slider-thumb{appearance:none;width:36px;height:200px}
 .jelly input::-moz-range-thumb{border:0;width:36px;height:100%}
 .jelly.plain canvas{display:none}.jelly.plain input{opacity:1;appearance:auto;accent-color:var(--hot);left:8%;width:66%}
-.jelly:has(:focus-visible){outline:2px solid var(--hot-text);outline-offset:4px;border-radius:18px}
+/* the ring follows the slot, the lower 29 of the box's 57 units: the numbers above it stay clear */
+.jelly:has(:focus-visible)::after{content:"";position:absolute;inset:49.1% 0 0;border-radius:99px;outline:2px solid var(--hot-text);outline-offset:4px;pointer-events:none}
 .jelly-n{color:var(--hot-text);opacity:0;transform:translateX(-6px);transition:opacity .2s,transform .3s var(--smooth)}.jelly-n.on{opacity:1;transform:none}
 /* once the grip covers the engraved number, the one beside the label takes over */
 .jelly g{transition:opacity .2s}.jelly .hid g{opacity:0}

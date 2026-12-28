@@ -21,9 +21,8 @@ const row=(at,name)=>{const n=document.createElement('div');n.className='hd-row'
 Native.on('clock.fired',({kind,name,at})=>{
  if(kind==='timer'){const t=get('timer');if(!t.running||t.end>at+500)return;// an old message, repeated after a reload
   patch('timer',{running:false,left:0,end:0});if(ringing?.kind==='alarm')return}// the alarm goes on
- else if(!Native.settled()&&Date.now()-at>6e4)return;
  quiet();ringing={kind,name};Notch.set('ringing',kind);bell=setTimeout(over,kind==='alarm'?6e4:15e3,quiet);
- if(kind==='alarm'){const d=new Date(at),m=d.getHours()*60+d.getMinutes();pickAt=m;
+ if(kind==='alarm'){const d=new Date(at),m=d.getHours()*60+d.getMinutes();pickAt=ringing.at=m;
   if(!Notch.isOpen()){const show=()=>Notch.hud(row(m,name));show();again=setInterval(show,5000)}}
  if(Notch.isOpen()&&!(kind==='timer'&&get('tab')==='home')){view=kind==='alarm'?'Alarm':'Timer';Notch.open('timer')}
  draw?.()});
@@ -46,7 +45,7 @@ Notch.clock={toggle:()=>ringing?.kind==='timer'?over(hush):just('timer')||toggle
 on('alarms',l=>{Native.save('alarms',l);sync()});
 
 /* stopwatch */
-const sw=Native.load('stopwatch',{run:false,from:0,acc:0,laps:[]}),spent=()=>sw.acc+(sw.run?Date.now()-sw.from:0);
+const sw=Native.load('stopwatch',{run:false,from:0,acc:0,laps:[]}),spent=()=>sw.acc+(sw.run?Math.max(0,Date.now()-sw.from):0);// the Mac's clock can be set back
 
 let pickAt=450;
 let view='Timer',draw;
@@ -98,7 +97,7 @@ Notch.tool({id:'timer',warm:true,name:'Clock',icon:'M12 21a8 8 0 1 0 0-16 8 8 0 
   r.innerHTML=`<button class="num"></button><input class="dim" maxlength="24" spellcheck="false"><button role="switch"><i class="${sun?'day':'night'}"><svg viewBox="0 0 52 28" aria-hidden="true"><g class="far">${sun?'<path d="M7 9h9M11 13h9"/>':'<path d="M9 8v.01M17 13v.01M23 6v.01"/>'}</g><g class="go-x"><g class="go-y">${sun?'<path class="beam" d="M0-11.500V-10M8.130-8.130l-1 1M11.500 0H10M8.130 8.130l-1-1M0 11.500V10M-8.130 8.130l1-1M-11.500 0H-10M-8.130-8.130l1 1"/>':''}<circle class="disc" r="8"/>${sun?'':'<circle class="bite" cx="4" cy="-3" r="6.500"/>'}</g></g><path class="hill" d="M-1 23q13-6 27-1.500T53 20v9H-1z"/></svg></i></button>`;
   const [time,name,flip]=r.children,store=()=>Notch.set('alarms',[...get('alarms')]);
   time.textContent=hm(a.at);time.setAttribute('aria-label','Choose '+hm(a.at));flip.setAttribute('aria-label','Alarm at '+hm(a.at));name.setAttribute('aria-label','Name of the '+hm(a.at)+' alarm');name.value=a.name;
-  time.onclick=()=>set(a.at);flip.onclick=()=>{a.on=!a.on;store();if(a.on)allow()};
+  time.onclick=()=>set(a.at);flip.onclick=()=>{a.on=!a.on;store();if(a.on)allow();else if(ringing?.kind==='alarm'&&ringing.at===a.at)over(hush)};
   name.onchange=()=>{a.name=name.value=name.value.trim()||'Alarm';store()};name.onkeydown=e=>{if(e.key==='Enter')name.blur()};return r};
  let rows=new Map;
  const alarms=l=>{const old=[...rows.keys()],next=new Map(l.map(a=>[a,rows.get(a)||line(a)])),changed=old.length!==l.length||old.some((a,i)=>a!==l[i]);rows=next;

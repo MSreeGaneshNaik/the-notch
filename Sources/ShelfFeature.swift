@@ -77,7 +77,7 @@ final class ShelfFeature: Feature {
     private func emit() {
         bridge.emit("shelf", ["files": items.filter { $0.removed == nil }.compactMap { item -> [String: Any]? in
             guard let f = found[item.id] else { return nil }
-            return ["id": item.id, "name": f.url.lastPathComponent, "kind": f.kind, "size": f.size ?? NSNull(), "thumb": thumbs[item.id]?.url ?? NSNull()]
+            return ["id": item.id, "name": f.url.lastPathComponent.replacingOccurrences(of: ":", with: "/"), "kind": f.kind, "size": f.size ?? NSNull(), "thumb": thumbs[item.id]?.url ?? NSNull()]
         }])
     }
 
@@ -190,13 +190,13 @@ final class ShelfFeature: Feature {
         emit()
     }
 
-    /// Forgets what left the shelf before then, and deletes it only if we made it and it is still in our folder.
+    /// Forgets what left the shelf before then, and puts it in the Trash if we made it and it is still in our folder.
     private func purge(before: Date) {
         let old = items.filter { $0.removed.map { $0 <= before } ?? false }
         if old.isEmpty { return }
         for item in old {
             if item.made, let url = Self.look(item)?.url, url.standardizedFileURL.path.hasPrefix(Self.home.standardizedFileURL.path + "/") {
-                try? FileManager.default.removeItem(at: url)
+                try? FileManager.default.trashItem(at: url, resultingItemURL: nil)   // it may have been edited since: this is the only copy
                 rmdir(url.deletingLastPathComponent().path)   // only succeeds when empty
             }
             forget(item.id)
@@ -229,7 +229,8 @@ final class ShelfFeature: Feature {
         guard !bridge.dryRun, drag == nil else { return false }
         let got = board.readObjects(forClasses: [NSURL.self, NSFilePromiseReceiver.self], options: [.urlReadingFileURLsOnly: true]) ?? []
         let urls = got.compactMap { ($0 as? NSURL)?.filePathURL }
-        let brief = urls.filter { url in ["/var/folders/", "/private/var/folders/", "/tmp/", "/private/tmp/"].contains { url.path.hasPrefix($0) } }
+        let brief = urls.filter { url in ["/var/folders/", "/private/var/folders/", "/tmp/", "/private/tmp/"].contains { url.path.hasPrefix($0) }
+            || url.path.contains("/Library/Containers/") && url.path.contains("/Data/tmp/") }   // a sandboxed app has its own
         if urls.count > brief.count { add(urls.filter { !brief.contains($0) }) }
         for url in brief { keep(url) }
         for case let promise as NSFilePromiseReceiver in got {

@@ -4,7 +4,7 @@ import CoreLocation
 /// Weather from Open-Meteo.com (CC BY 4.0, free for apps without ads or subscriptions, credited in the tab).
 @MainActor
 final class WeatherFeature: Feature {
-    private struct Place: Codable { var id, name: String; var lat, lon: Double; var forecast: Forecast? }
+    private struct Place: Codable { var id, name: String; var detail: String?; var lat, lon: Double; var forecast: Forecast? }
     private struct Hit: Decodable { let id: Int; let name: String; let latitude, longitude: Double; let admin1, country: String? }
     private struct Hits: Decodable { let results: [Hit]? }
 
@@ -131,8 +131,9 @@ final class WeatherFeature: Feature {
         } catch { throw BridgeError("Could not search. Check your connection.") }
         return hits.map { h in
             let id = String(h.id)
-            found[id] = Place(id: id, name: h.name, lat: Self.round2(h.latitude), lon: Self.round2(h.longitude))
-            return ["id": id, "name": h.name, "detail": [h.admin1, h.country].compactMap { $0 }.filter { $0 != h.name }.joined(separator: ", ")]
+            let detail = [h.admin1, h.country].compactMap { $0 }.filter { $0 != h.name }.joined(separator: ", ")
+            found[id] = Place(id: id, name: h.name, detail: detail, lat: Self.round2(h.latitude), lon: Self.round2(h.longitude))
+            return ["id": id, "name": h.name, "detail": detail]
         }
     }
 
@@ -165,6 +166,7 @@ final class WeatherFeature: Feature {
             var o = p.forecast?.snapshot(now) ?? ["now": NSNull(), "hours": [Any]()]
             o["id"] = p.id
             o["name"] = p.name
+            o["detail"] = p.detail
             o["here"] = p.id == "here"
             return o
         }

@@ -34,7 +34,7 @@
 .t-spotify :is(.art,.name,.soon)>div{position:absolute;inset:0;opacity:0;transform:translateX(calc(var(--x,1)*var(--far)));transition:transform .5s var(--smooth),opacity .32s var(--quick)}
 .t-spotify .art{--far:100%}.t-spotify .name{--far:32px}.t-spotify .soon{--far:14px}
 .t-spotify :is(.art,.name,.soon)>.on{opacity:1;transform:none}
-.t-spotify .name{position:relative;height:50px;overflow:hidden}
+.t-spotify .name{grid-area:1/2;position:relative;height:50px;margin-right:88px;overflow:hidden}
 .t-spotify .name b{display:block;font-size:24px;line-height:29px;font-weight:700;letter-spacing:-.02em}
 .t-spotify .name span{font-size:15px;line-height:20px;display:block}
 .t-spotify .name :is(b,span),.t-spotify .soon div{unicode-bidi:plaintext;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -58,8 +58,11 @@
 .t-spotify :is(.fill,.run,.back){transition:transform .3s var(--smooth)}
 .t-spotify .held :is(.fill,.run,.back){transition:none}
 
-.t-spotify .keys{display:flex;align-items:center;justify-content:space-between}
+.t-spotify .keys{display:flex;align-items:center;justify-content:space-between;padding:0 14px}
 .t-spotify .keys .round{box-shadow:var(--up-s)}
+/* shuffle and repeat sit beside the title, flat until they are on */
+.t-spotify .modes{grid-area:1/2;justify-self:end;display:flex;gap:4px}.t-spotify .modes .round{width:36px;height:36px;background:none;box-shadow:none}
+.t-spotify :is(.rew,.fwd) .ic{width:26px;height:26px}
 .t-spotify .solid .ic{fill:currentColor}
 .t-spotify .keys .ic{overflow:visible;transition:transform .45s var(--spring)}
 .t-spotify .prev:active .ic{transform:translateX(-5px)}.t-spotify .next:active .ic{transform:translateX(5px)}
@@ -81,11 +84,11 @@
 .t-spotify .rep[aria-pressed=true] g{transform:rotate(360deg)}
 
 /* played before: the latest cover sits large beside its name, the rest line up on the right */
-.t-spotify .queue{--s:44px;--p:6px;position:relative;container-type:inline-size;height:56px;border-radius:18px;font-size:13px;line-height:18px;padding-top:10px}
-.t-spotify .queue>span{margin-left:calc(var(--s) + 16px)}
-.t-spotify .soon{position:absolute;left:calc(var(--s) + 16px);right:120px;letter-spacing:-.015em;bottom:10px;height:18px;overflow:hidden;font-weight:600}
-.t-spotify .thumbs button{position:absolute;left:0;top:var(--p);width:var(--s);height:var(--s);transform-origin:0 50%;transform:translateX(calc(100cqw - (var(--n) - var(--slot))*38px)) scale(calc(32/44));transition:transform .5s var(--smooth),opacity .25s .12s}
-.t-spotify .thumbs .first{transform:translateX(var(--p))}
+.t-spotify .queue{--s:40px;position:relative;container-type:inline-size;height:40px;font-size:13px;line-height:18px;padding-top:2px}
+.t-spotify .queue>span{margin-left:calc(var(--s) + 12px)}
+.t-spotify .soon{position:absolute;left:calc(var(--s) + 12px);right:120px;letter-spacing:-.015em;bottom:2px;height:18px;overflow:hidden;font-weight:600}
+.t-spotify .thumbs button{position:absolute;left:0;top:0;width:var(--s);height:var(--s);transform-origin:0 50%;transform:translateX(calc(100cqw - (var(--n) - var(--slot))*36px + 6px)) scale(.75);transition:transform .5s var(--smooth),opacity .25s .12s}
+.t-spotify .thumbs .first{transform:none}
 .t-spotify .thumbs button{border-radius:12px;overflow:hidden;box-shadow:2px 3px 6px #0004}
 .t-spotify .thumbs :is(svg,img){transition:transform .35s var(--spring),opacity .25s}
 .t-spotify .thumbs button:hover :is(svg,img){transform:scale(1.07)}
@@ -100,5 +103,5 @@
 .t-spotify .note .btn{margin-top:12px}.t-spotify .note .btn:disabled{opacity:.6}
 .t-spotify.off .note{opacity:1;transform:none}
 .t-spotify.on.off .note{visibility:visible;transition-delay:0s}
-.t-spotify :is(.name,.seek,.keys,.queue){transition:opacity .2s}
-.t-spotify.off :is(.name,.seek,.keys,.queue){opacity:0;pointer-events:none}
+.t-spotify :is(.name,.modes,.seek,.keys,.queue){transition:opacity .2s}
+.t-spotify.off :is(.name,.modes,.seek,.keys,.queue){opacity:0;pointer-events:none}

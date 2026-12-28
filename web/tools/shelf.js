@@ -16,7 +16,7 @@ const KINDS={
  archive:[sheet('#d9b283','#b98a55',`<path d="M31 0h14v58H31z" fill="#b98a55"/><path d="M38 2v46" stroke="${cream}" stroke-width="8" stroke-dasharray="4 4"/><rect x="30" y="48" width="16" height="24" rx="5" fill="#5c5f66"/><rect x="35" y="59" width="6" height="8" rx="3" fill="${cream}"/>`)],
  code:[sheet('#34373e','#5c5f66',`${line('M20 15l-8 7 8 7M32 15l8 7-8 7','#f87171',4)}${line('M12 44h18M22 64h16M12 74h10',gold)}${line('M38 44h22M22 54h34','#8fc3cc')}${line('M46 64h12',cream)}`)],
  text:[sheet(cream,grey,`${line('M11 15h26','#3c3b3e',4)}${line('M11 30h34M11 40h54M11 50h48M11 60h54M11 70h30',grey)}`)]};
-const fmt=b=>{const i=b<1000?0:Math.min(4,Math.floor(Math.log10(b)/3)),v=b/1000**i;return(i&&v<9.95?v.toFixed(1):Math.round(v))+' '+['bytes','KB','MB','GB','TB'][i]};
+const fmt=b=>{let i=0,v=b;while(i<4&&Math.round(v)>=1000){v/=1000;i++}return(i&&v<9.95?v.toFixed(1):Math.round(v))+' '+[b===1?'byte':'bytes','KB','MB','GB','TB'][i]};
 
 let undo=null,undoT,note='',own=false,ui=()=>{},say=()=>{};
 const mac=(verb,args)=>Native.call('shelf.'+verb,args).catch(e=>say(e.message));
@@ -26,14 +26,14 @@ Native.on('shelf',s=>set('shelf',s.files));
 
 // the end of a long name stays in sight; one with right-to-left letters cannot be cut in two
 const fill=(li,f)=>{const k=JSON.stringify(f);if(li.key===k)return;li.key=k;
- const kind=KINDS[f.kind]||KINDS.text,chars=[...new Intl.Segmenter().segment(f.name)].map(s=>s.segment),cut=/[\u0590-\u08ff\ufb1d-\ufefc]/.test(f.name)?chars.length:Math.max(0,chars.length-7),[a,b]=li.querySelectorAll('.name span'),page=document.createElement('span'),wide=v=>li.classList.toggle('wide',!!v);
+ const kind=KINDS[f.kind]||KINDS.text,chars=[...new Intl.Segmenter().segment(f.name)].map(s=>s.segment),cut=/[\u0590-\u08ff\ufb1d-\ufefc]/.test(f.name)?chars.length:Math.max(0,chars.length-7),[a,b]=li.querySelectorAll('.name span'),page=document.createElement('span'),wide=(v,w=v?104:76,h=v?78:92)=>{li.classList.toggle('wide',!!v);for(const b of li.querySelectorAll('button'))b.style.cssText=`--w:${w}px;--h:${h}px`};// its buttons sit on its upper corners
  li.title=f.name;a.textContent=chars.slice(0,cut).join('');b.textContent=chars.slice(cut).join('');
  li.querySelector('.dim').textContent=f.size!==null?fmt(f.size):f.kind==='folder'?'Folder':/\.app$/i.test(f.name)?'App':'Document';
  li.querySelector('.x').setAttribute('aria-label','Remove '+f.name);li.querySelector('.find').setAttribute('aria-label',`Show ${f.name} in Finder`);
  page.className='page';page.innerHTML=`<svg viewBox="0 0 ${kind[1]?'104 78':'76 92'}" aria-hidden="true">${kind[0]}</svg>`;
  const art=li.querySelector('.art');if(!art.firstChild||!f.thumb){art.replaceChildren(page);wide(kind[1])}
  if(/^(notch:|data:image\/)/.test(f.thumb||'')){const img=new Image;img.alt='';img.draggable=false; // the drawing stays until the thumbnail is ready
-  img.onload=()=>{if(li.key!==k)return;art.replaceChildren(img);wide(img.naturalWidth>img.naturalHeight)};img.src=f.thumb}};
+  img.onload=()=>{if(li.key!==k)return;art.replaceChildren(img);const w=img.naturalWidth,h=img.naturalHeight,s=Math.min(1,94/w,82/h);wide(w>h,w*s+10,h*s+10)};img.src=f.thumb}};
 const card=f=>{const li=document.createElement('li'),id=f.id;li.tabIndex=0;
  li.innerHTML=`<i class="shade"></i><div class="card"><div class="art"></div></div><div class="tag"><div class="name"><span dir="auto"></span><span></span></div><div class="dim num"></div></div><button class="find" title="Show in Finder">${svg('M11 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 15l4 4')}</button><button class="x">${svg('M8 8l8 8M16 8l-8 8')}</button>`;
  li.querySelector('.x').onclick=()=>remove([id],'Undo remove');

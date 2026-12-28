@@ -7,6 +7,8 @@ final class CalendarFeature: Feature {
     private struct Day: Equatable, Sendable { var date: String, allDay: Bool, from: String, to: String }
     private struct Item: Sendable { var id: String, title: String, color: String, calendar: String, url: String?, editable: Bool, start: Date, days: [Day] }
 
+    nonisolated private static let untitled = "Untitled"
+
     private let bridge: Bridge
     private let store = EKEventStore()
     private var starts: [String: Date] = [:]             // where to look an occurrence up again
@@ -100,7 +102,7 @@ final class CalendarFeature: Feature {
             if event.status == .canceled { return nil }
             if event.attendees?.contains(where: { $0.isCurrentUser && $0.participantStatus == .declined }) == true { return nil }
             let title = event.title ?? ""
-            return Item(id: id(event), title: title.isEmpty ? "Untitled" : title, color: hex(event.calendar?.cgColor),
+            return Item(id: id(event), title: title.isEmpty ? untitled : title, color: hex(event.calendar?.cgColor),
                         calendar: event.calendar?.title ?? "", url: link(in: [event.url?.absoluteString, event.location, event.notes]),
                         editable: event.calendar?.allowsContentModifications ?? false, start: event.startDate,
                         days: split(event.startDate, event.endDate, allDay: event.isAllDay, cal, low, high))
@@ -162,7 +164,7 @@ final class CalendarFeature: Feature {
             event.startDate = start
             event.endDate = end
         }
-        event.title = title
+        if id == nil || title != Self.untitled || !(event.title ?? "").isEmpty { event.title = title }   // a nameless event stays nameless
         do { try store.save(event, span: .thisEvent, commit: true) } catch { event.rollback(); throw error }
         return event
     }

@@ -68,6 +68,7 @@ function bindToggle(svg, opt) {
   function frame(now) {
     raf = 0; const dt = Math.min(50, now - last) / MS; last = now; p = goal > p ? Math.min(goal, p + dt) : Math.max(goal, p - dt);
     draw(); if (p !== goal) raf = requestAnimationFrame(frame);
+    else if (opt.onFlip) opt.onFlip(side);   // turned round before the flip: the other button may have switched meanwhile
   }
   draw();
   return {

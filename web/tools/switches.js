@@ -114,6 +114,7 @@ const mountBluetooth=(el,tiles,opener,sub)=>{
     if(c.told!==d.kind+d.name){c.told=d.kind+d.name;put(c.querySelector('b'),d.name);c.setAttribute('aria-label',d.name);c.src.setAttribute('aria-label','Play on '+d.name);c.off.setAttribute('aria-label','Disconnect '+d.name);
      c.jelly?.querySelector('input').setAttribute('aria-label',d.name+' volume');c.src.lastElementChild.outerHTML=svg(kinds[d.kind]||Notch.outputIcon(d.kind))}
     if(vol&&!c.jelly){c.jelly=Notch.jelly({label:d.name+' volume',value:heard(o),out:c.num,on:v=>{const o=sink(d);if(o)louder(o,v)}});c.num.before(c.jelly)}
+    if(vol&&!c.classList.contains('vol'))put(c.num,Math.round(heard(o))+'%');// it may show the battery still
     c.classList.toggle('vol',vol);c.classList.toggle('power-only',!vol&&b!==null);
     if(vol){if(panel?.shown())c.jelly.set(heard(o))}/* hidden rubber costs frames; reveal catches up */
     else{put(c.num,b===null?'':b+'%');if(b!==null){c.juice.firstElementChild.firstElementChild.style.transform=`translateX(${b-100}%)`;c.juice.setAttribute('aria-label',`Battery ${b}%`)}}

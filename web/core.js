@@ -3,6 +3,8 @@ const Notch=(()=>{
 const $=s=>document.querySelector(s),root=$('#notch'),shell=$('#shell'),panel=$('#panel'),stage=$('#stage'),tabs=$('#tabs'),drop=$('#drop'),hit=$('#hit');
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d[0]==='<'?d:`<path d="${d}"/>`}</svg>`;
+// the arrow round a 10 of the ten second skips; flip: forwards
+const ten=flip=>`<g${flip?' transform="matrix(-1 0 0 1 24 0)"':''}><path class="ring" d="M4 3.500v5h5M4.5 8.500a8.6 8.6 0 1 1-1 5"/></g><text class="ten" x="12" y="15.5">10</text>`;
 
 /* store */
 // Neutral until macOS reports: nothing here may look like a real reading. Each tool fills its own keys from Native.on(...).
@@ -101,6 +103,8 @@ const slider=({label,min=0,max=100,step=1,value=0,thin,text=v=>Math.round(v)+'%'
  e.set=v=>{i.value=v;const p=(v-min)/(max-min)*100;f.style.transform=`translateX(${p-100}%)`;k.style.transform=`translateX(${p}%)`;const s=text(+v);i.setAttribute('aria-valuetext',s);if(n)n.textContent=s};
  i.oninput=()=>{e.set(+i.value);cb?.(+i.value)};e.set(value);return e};
 
+// 75 is 1:15, 3675 is 1:01:15
+const time=s=>{s=Math.max(0,s|0);const h=s/3600|0,m=(s/60|0)%60;return`${h?h+':'+String(m).padStart(2,'0'):m}:${String(s%60).padStart(2,'0')}`};
 const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(sp);
  const clock=()=>$('#status').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});on('open',o=>{if(o)clock()});setInterval(()=>open&&clock(),5000);
  // only a click opens it. Under the pointer the closed notch just swells a little and glows
@@ -110,15 +114,16 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  addEventListener('pointerdown',e=>{if(open&&!root.contains(e.target))close()});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&e.keyCode!==229)close()});
  // macOS tells when a file is dragged onto the notch (Sources/ShelfFeature.swift), when someone clicks elsewhere, and what the notch measures
- Native.on('drag',d=>{if(d.over&&(!open||cur.id!=='shelf'))openTo('shelf')});
+ let lent=false;// opened by a drag that may only be passing by
+ Native.on('drag',d=>{if(d.over){if(!open)lent=true;if(!open||cur.id!=='shelf')openTo('shelf')}else{if(lent&&!d.dropped)close();lent=false}});
  Native.on('outside',()=>close());Native.on('open',o=>openTo(o.tool));
  Native.on('screen',c=>{const isle=c.shape==='island',v=(k,n)=>root.style.setProperty(k,n);
   nw=Math.ceil(c.width);nh=isle?Math.max(24,Math.floor(c.height)):Math.ceil(c.height);// a menu bar that hides itself measures 0
   v('--nh',(isle?nh-6:nh)+'px');v('--ht',(isle?nh-1:nh)+'px');v('--ls',isle?Math.min(1,(nh-6)/26):1);
   if(data.shape!==c.shape)set('shape',c.shape);else layout();
   if(!open)for(const a of Object.values(s))a[0]=a[2],a[1]=0;draw();root.classList.add('placed')});
- addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
- addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
+ addEventListener('contextmenu',e=>{if(!e.target.closest('textarea,input:not([type=range],[type=radio],[type=checkbox])'))e.preventDefault()});// elsewhere it offers Reload
+ for(const n of['dragstart','dragover'])addEventListener(n,e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
  addEventListener('resize',()=>{vw=innerWidth;if(cur)show(cur.id);layout()});
  on('shape',layout);draw();
  if(tools[0]){show(tools[0].id);
@@ -127,5 +132,5 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  Native.call('ready').catch(()=>{})};
 // the closed notch as it is drawn at rest
 const size=()=>{const isle=data.shape==='island';return{w:nw,h:isle?nh-6:nh,top:isle?3:0,isle}};
-return{svg,size,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
+return{svg,ten,time,size,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
 })();

@@ -5,7 +5,7 @@
 .t-weather .bar{position:absolute;z-index:3;top:20px;left:34px;right:34px;height:34px;display:flex;gap:8px;pointer-events:none}
 .t-weather .bar>*{pointer-events:auto;border-radius:17px;background:#0b1830a6;box-shadow:inset 1px 2px 4px #0006,inset 0 -1px #ffffff1f;color:#e6ecf4;font-weight:600}
 .t-weather .tabs{display:flex;isolation:isolate;padding:3px}
-.t-weather .tabs button{position:relative;padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:14px;flex:none;max-width:120px;transition:color .2s,transform .2s var(--smooth)}
+.t-weather .tabs button{position:relative;unicode-bidi:plaintext;padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:14px;flex:none;max-width:120px;transition:color .2s,transform .2s var(--smooth)}
 .t-weather .tabs button::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:14px;background:var(--coral);opacity:0;transform:scale(.7);transition:opacity .2s,transform .45s var(--spring)}
 .t-weather .tabs [aria-pressed=true]{color:var(--on-hot)}
 .t-weather .tabs [aria-pressed=true]::before{opacity:1;transform:none}
@@ -43,7 +43,7 @@
 .t-weather .pop{position:absolute;z-index:3;top:60px;left:34px;width:300px;padding:5px;border-radius:19px;background:#0b1830f2;box-shadow:0 8px 22px #0006,inset 0 -1px #ffffff1f;color:#e6ecf4}
 .t-weather .pop[hidden]{display:none}
 .t-weather .pop button{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 10px;border-radius:14px;white-space:nowrap;text-align:left}
-.t-weather .pop b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.t-weather .pop span{flex:1;color:#b4c1d2;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.t-weather .pop b{unicode-bidi:plaintext;font-weight:600;overflow:hidden;text-overflow:ellipsis}.t-weather .pop span{flex:1;color:#b4c1d2;font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .t-weather .pop .ic{flex:none;width:15px;height:15px}.t-weather .pop button:hover{background:#ffffff1a}
 .t-weather .pop :focus-visible{outline-color:#fff;outline-offset:-2px}.t-weather .pop p{margin:0;padding:8px 10px}
 /* nothing to draw yet */
@@ -59,8 +59,8 @@
 
 /* sky, back to front */
 .t-weather .scene,.t-weather .scene>*{position:absolute;inset:0;pointer-events:none}
-.t-weather .scene *{animation-play-state:paused}
-.t-weather.on.open .city.on .scene *{animation-play-state:running}
+/* !important: each `animation` below would start itself again */
+.t-weather:not(.on.open) .scene *,.t-weather .city:not(.on) .scene *{animation-play-state:paused!important}
 .t-weather .sky.day{background:linear-gradient(#1b62a6,#3b86c4 45%,#a9cfe6)}
 .t-weather .dusk{background:linear-gradient(#3c3a72,#94507e 38%,#ee7a50 66%,#ffc27a)}
 .t-weather .gloom{background:linear-gradient(#3c4b5a,#5e7182 50%,#93a3ae)}
@@ -117,7 +117,7 @@
 .t-weather .crest{fill:none;stroke:var(--hot-soft);stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .t-weather .hr{position:relative;grid-row:1;align-self:end;display:grid;justify-items:center;padding-bottom:6px;font-size:12px;line-height:15px;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity .1s .32s,transform .1s .42s}
 .t-weather .on .hr{opacity:1;transform:none;transition:opacity .25s calc(.36s + var(--i)*25ms),transform .5s calc(.34s + var(--i)*25ms) var(--smooth)}
-.t-weather .hr .roll{font-size:13px;font-weight:600}
+.t-weather .hr .roll{justify-items:center;font-size:13px;font-weight:600}
 .t-weather .hr>span:last-child{color:#c9d5e4}
 .t-weather .mark{position:absolute;left:0;top:0;bottom:0;width:12.5%;will-change:transform;opacity:0;transition:opacity .1s .32s}
 .t-weather .on .mark{opacity:1;transition:opacity .25s .6s}

@@ -83,8 +83,8 @@ While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd
 | Tab | What it does |
 |---|---|
 | **Home** | What is playing, volume, brightness, the timer and the shelf at a glance |
-| **Spotify** | The song and its cover, play, skip, seek, shuffle and repeat, for the Spotify app on this Mac |
-| **YouTube** | Play, pause and move around in the video playing in your browser, and jump to any open YouTube tab |
+| **Spotify** | The song and its cover, play, next and previous, skip 10 seconds, seek, shuffle and repeat, for the Spotify app on this Mac |
+| **YouTube** | Play, pause, skip 10 seconds and move around in the video playing in your browser, go to the next or previous one, and jump to any open YouTube tab |
 | **Volume** | A rubber slider for the sound. Pick an output and the sound moves there |
 | **Brightness** | The screen and the keyboard light, with settings for day, evening and night |
 | **Clock** | Alarm, timer (up to 60 minutes) and stopwatch. Drag the sun across the sky to set the time |

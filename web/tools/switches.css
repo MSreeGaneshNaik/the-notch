@@ -8,10 +8,10 @@
 .t-switches .tile[aria-pressed=true] .flood i{transform:scale(1.15);transition:transform .6s var(--smooth)}
 .t-switches .tile[aria-pressed=true]{color:var(--on-hot)}
 .t-switches .disc{position:relative}
-.t-switches .txt{display:grid}
+.t-switches .txt{display:grid;grid-template-columns:minmax(0,1fr);box-sizing:border-box;max-width:100%;padding:0 12px}
 .t-switches .ic{width:38px;height:38px;overflow:visible}
-.t-switches .sub{display:grid;font-size:13px;font-weight:400;opacity:.8}
-.t-switches .sub span{grid-area:1/1;transition:opacity .2s,transform .35s var(--smooth)}
+.t-switches .sub{display:grid;grid-template-columns:minmax(0,1fr);font-size:13px;font-weight:400;opacity:.8}
+.t-switches .sub span{grid-area:1/1;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;transition:opacity .2s,transform .35s var(--smooth)}
 .t-switches .tile[aria-pressed=true] .sub span:last-child{opacity:0;transform:translateY(6px)}
 .t-switches .tile[aria-pressed=false] .sub span:first-child{opacity:0;transform:translateY(-6px)}
 /* glyph parts: each has an off pose, and springs to its on pose with its own delay */
@@ -146,7 +146,7 @@
 .how p{margin:0 24px 0 0;font-size:12px;line-height:1.3}.how .btn{min-height:28px;font-size:12.500px;align-self:flex-start;padding:0 14px}
 .how .cut-off{position:absolute;right:4px;top:4px;width:28px;height:28px;display:grid;place-items:center;color:var(--dim)}.t-switches .how .ic{width:15px;height:15px}
 /* what macOS refused, in its own words */
-.t-switches .oops{position:absolute;z-index:5;left:50%;bottom:14px;max-width:92%;padding:7px 16px;border-radius:18px;background:var(--coral);color:var(--on-hot);font-size:13px;font-weight:600;box-shadow:0 4px 14px #0005;pointer-events:none;opacity:0;transform:translate(-50%,10px);transition:opacity .2s,transform .4s var(--spring)}
+.t-switches .oops{position:absolute;z-index:5;left:50%;bottom:14px;box-sizing:border-box;width:max-content;max-width:92%;padding:7px 16px;border-radius:18px;background:var(--bg);color:var(--hot-text);font-size:13px;font-weight:600;box-shadow:0 0 0 1.5px var(--hot-text),0 4px 14px #0007;pointer-events:none;opacity:0;transform:translate(-50%,10px);transition:opacity .2s,transform .4s var(--spring)}
 .t-switches .oops.on{opacity:1;transform:translate(-50%,0)}
 /* phones: a fixed bar on top, three slim cards, the nearby devices below them in one scroll */
 @media(max-width:600px){.t-switches .opener{right:5px;top:5px;width:28px;height:28px}

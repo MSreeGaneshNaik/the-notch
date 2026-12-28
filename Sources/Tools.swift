@@ -39,9 +39,11 @@ enum Script {
     private static let queue = DispatchQueue(label: "notch.script", qos: .userInitiated)
     private static var cache: [String: NSAppleScript] = [:]   // only touched on the queue
 
-    static func run(_ source: String) async throws -> NSAppleEventDescriptor {
+    /// With `app`, only while that app is running at its turn: a script would start it again.
+    static func run(_ source: String, app: String? = nil) async throws -> NSAppleEventDescriptor {
         try await withCheckedThrowingContinuation { done in
             queue.async {
+                if let app, NSRunningApplication.runningApplications(withBundleIdentifier: app).isEmpty { return done.resume(throwing: Failure.notRunning) }
                 let script = cache[source] ?? NSAppleScript(source: source)!
                 if cache.count > 40 { cache.removeAll() }
                 cache[source] = script
