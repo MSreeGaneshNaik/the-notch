@@ -103,6 +103,8 @@ const slider=({label,min=0,max=100,step=1,value=0,thin,text=v=>Math.round(v)+'%'
  e.set=v=>{i.value=v;const p=(v-min)/(max-min)*100;f.style.transform=`translateX(${p-100}%)`;k.style.transform=`translateX(${p}%)`;const s=text(+v);i.setAttribute('aria-valuetext',s);if(n)n.textContent=s};
  i.oninput=()=>{e.set(+i.value);cb?.(+i.value)};e.set(value);return e};
 
+// 75 is 1:15, 3675 is 1:01:15
+const time=s=>{s=Math.max(0,s|0);const h=s/3600|0,m=(s/60|0)%60;return`${h?h+':'+String(m).padStart(2,'0'):m}:${String(s%60).padStart(2,'0')}`};
 const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(sp);
  const clock=()=>$('#status').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});on('open',o=>{if(o)clock()});setInterval(()=>open&&clock(),5000);
  // only a click opens it. Under the pointer the closed notch just swells a little and glows
@@ -130,5 +132,5 @@ const start=()=>{const sp=document.createElement('i');sp.id='spot';tabs.prepend(
  Native.call('ready').catch(()=>{})};
 // the closed notch as it is drawn at rest
 const size=()=>{const isle=data.shape==='island';return{w:nw,h:isle?nh-6:nh,top:isle?3:0,isle}};
-return{svg,ten,size,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
+return{svg,ten,time,size,get,set,on,patch,pos,frame,tool,slider,activity,hud,hide,open:openTo,close,title,start,isOpen:()=>open,tools}
 })();

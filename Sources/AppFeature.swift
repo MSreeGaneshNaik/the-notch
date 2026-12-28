@@ -127,6 +127,7 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
 
     /// Null when macOS cannot tell, which is whenever Spotify is not running. Can block, so it stays off the main thread.
     private static func spotifyPermission() async -> String? {
+        if NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty { return nil }
         await withCheckedContinuation { done in
             DispatchQueue.global(qos: .utility).async {
                 let spotify = NSAppleEventDescriptor(bundleIdentifier: "com.spotify.client")
@@ -155,7 +156,7 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
         await refresh()
         if on, service.status == .requiresApproval {
             SMAppService.openSystemSettingsLoginItems()
-            throw BridgeError("Turn on The Notch in the Login Items list.")
+            throw BridgeError("Allow it in Login Items.")
         }
     }
 

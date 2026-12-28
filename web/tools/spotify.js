@@ -1,6 +1,5 @@
 {
-const {get,set,patch,on,pos,svg}=Notch;
-const time=s=>`${s/60|0}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const {get,set,patch,on,pos,svg,time}=Notch;
 let status='',dir=1,held=false,quiet=0,later=0,heard=false,recent=[],last=get('track'),modes=()=>{};
 
 /* Spotify is the truth. A press shows at once; for a moment after it, or during a drag, what the Mac says waits. */

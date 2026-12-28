@@ -46,7 +46,7 @@
 .t-timer .alarms>div{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;height:38px}
 .t-timer .alarms :is(button,input){height:30px;min-width:0;border-radius:15px;text-align:left}
 .t-timer .alarms :is(.num,input){transition:opacity .25s,color .2s}.t-timer .alarms .num{font-size:16px;font-weight:600}
-.t-timer .alarms input{width:calc(100% - 6px);margin:0;padding:0 6px;border:0;background:none;font-size:13px;text-overflow:ellipsis}.t-timer .alarms input:focus{color:inherit;outline:2px solid var(--hot-text);outline-offset:-2px}
+.t-timer .alarms input{width:calc(100% - 6px);margin:0;padding:0 6px;border:0;background:none;font-size:13px;text-overflow:ellipsis;unicode-bidi:plaintext}.t-timer .alarms input:focus{color:inherit;outline:2px solid var(--hot-text);outline-offset:-2px}
 .t-timer .alarms :has([aria-checked=false]) .num{opacity:.7}.t-timer .alarms .pick .num{color:var(--hot-text)}
 .t-timer .alarms [role=switch]{height:28px;border-radius:14px}
 .t-timer .alarms i{display:block;position:relative;width:52px;height:28px;border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:var(--in-s);transition:transform .2s var(--smooth)}

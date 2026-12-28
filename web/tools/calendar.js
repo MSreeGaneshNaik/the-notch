@@ -7,7 +7,7 @@ const MIN=6e4,mk=(tag,cls,text='')=>Object.assign(document.createElement(tag),{c
 const two=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`;
 const day=k=>{const[y,m,d]=k.split('-');return new Date(y,m-1,d)},shift=(k,n)=>{const d=day(k);d.setDate(d.getDate()+n);return key(d)};
 const stamp=(e,t)=>{const d=day(e.date),[h,m]=e[t].split(':');return+d.setHours(h,m)};
-const mins=t=>t.slice(0,2)*60+ +t.slice(3),time=m=>{m=Math.min(m,1439);return two(Math.floor(m/60))+':'+two(m%60)};
+const mins=t=>t.slice(0,2)*60+ +t.slice(3),end=t=>t==='23:59'?1440:mins(t),time=m=>{m=Math.min(m,1439);return two(Math.floor(m/60))+':'+two(m%60)};
 const isDate=k=>/^\d{4}-\d\d-\d\d$/.test(k)&&key(day(k))===k,isTime=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const clean=e=>e&&typeof e.id==='string'&&typeof e.title==='string'&&e.title.trim()&&isDate(e.date)&&(e.allDay===true||isTime(e.from)&&isTime(e.to)&&e.to>e.from)
  ?{id:e.id,title:e.title.trim().slice(0,200),date:e.date,allDay:e.allDay===true,from:isTime(e.from)?e.from:'09:00',to:isTime(e.to)?e.to:'10:00',color:[0,1,2,3].includes(e.color)?e.color:1}:null;
@@ -21,7 +21,7 @@ Native.on('calendar',settle);
 Notch.on('events',()=>Native.save('calendar',local()));
 
 // the grid counts Gregorian days, so the month names must too; these calendars only count the years differently
-const own=/^(buddhist|roc|japanese)$/.test(new Intl.DateTimeFormat().resolvedOptions().calendar),fmt=o=>new Intl.DateTimeFormat([],own?o:{calendar:'gregory',...o}),clock=fmt({hour:'numeric',minute:'2-digit'}),full=fmt({weekday:'long',year:'numeric',month:'long',day:'numeric'}),long=fmt({weekday:'long'}),month=fmt({month:'long'}),short=fmt({weekday:'short'}),named=fmt({month:'long',year:'numeric'}),md=fmt({month:'long',day:'numeric'});
+const own=/^(buddhist|roc|japanese)$/.test(new Intl.DateTimeFormat().resolvedOptions().calendar),fmt=o=>new Intl.DateTimeFormat([],own?o:{calendar:'gregory',...o}),clock=fmt({hour:'numeric',minute:'2-digit'}),full=fmt({weekday:'long',year:'numeric',month:'long',day:'numeric'}),long=fmt({weekday:'long'}),month=fmt({month:'long'}),short=fmt({weekday:'short'}),letter=fmt({weekday:'narrow'}),named=fmt({month:'long',year:'numeric'}),md=fmt({month:'long',day:'numeric'});
 weekStart??=(()=>{try{const l=new Intl.Locale(clock.resolvedOptions().locale);return(l.getWeekInfo?.()??l.weekInfo).firstDay%7}catch{return 1}})();
 const until=ms=>{const m=Math.ceil(ms/MIN),h=Math.floor(m/60),d=Math.round(h/24);return m<=0?'now':m<60?`in ${m} min`:h<24?`in ${h}:${two(m%60)} hr`:`in ${d} day${d>1?'s':''}`};
 const COLORS=['Ink','Red','Coral','Blush'],SMOOTH='cubic-bezier(.22,1,.36,1)',phone='M20.500 16.300v2.500a1.800 1.800 0 0 1-2 1.800C10.500 20 4 13.500 3.400 5.500a1.800 1.800 0 0 1 1.800-2h2.500a1.800 1.800 0 0 1 1.800 1.500l.5 2.600a1.800 1.800 0 0 1-.5 1.600L8.200 10.500a14 14 0 0 0 5.300 5.300l1.300-1.300a1.800 1.800 0 0 1 1.600-.5l2.600.5a1.800 1.800 0 0 1 1.500 1.800z';
@@ -76,7 +76,8 @@ mount(el,ctx){
 
  /* the month */
  const on=k=>get('events').filter(e=>e.date===k).sort(order);
- const names=()=>{$('.names').replaceChildren();for(let i=0;i<7;i++){const d=new Date(2026,1,1+weekStart+i),n=mk('span','',short.format(d));n.setAttribute('role','columnheader');n.setAttribute('aria-label',long.format(d));$('.names').append(n)}};
+ const names=(f=short)=>{const row=$('.names'),r=new Range;row.replaceChildren();for(let i=0;i<7;i++){const d=new Date(2026,1,1+weekStart+i),n=mk('span','',f.format(d));n.setAttribute('role','columnheader');n.setAttribute('aria-label',long.format(d));row.append(n)}
+  if(f===short&&[...row.children].some(n=>{r.selectNodeContents(n);return r.getBoundingClientRect().width>n.offsetWidth-4}))names(letter)};// Persian and Thai have no short ones
  const dots=pop=>cells.forEach(c=>{const l=on(c.k),s=l.slice(0,3).map(e=>e.color).join();c.b.setAttribute('aria-label',full.format(day(c.k))+(l.length?`, ${l.length} event${l.length>1?'s':''}`:''));
   if(s===c.s)return;c.s=s;c.dots.replaceChildren(...l.slice(0,3).map(e=>tint(mk('i',''),e.color)));if(pop)move(c.dots,{transform:['scale(0) translateY(-8px)','none']},{duration:600,easing:spring})});
  const mark=()=>{const i=cells.findIndex(c=>c.k===sel),stop=i<0?cells.findIndex(c=>c.k===view+'-01'):i;spot.classList.toggle('off',i<0);if(i>=0)spot.style.transform=`translate(${i%7*100}%,${Math.floor(i/7)*100}%)`;
@@ -138,7 +139,7 @@ mount(el,ctx){
  const fault=(msg='',...bad)=>{put($('.err'),msg);for(const n of['title','date','from','to']){const b=bad.includes(n);f[n].toggleAttribute('aria-invalid',b);if(b){f[n].setAttribute('aria-invalid','true');f[n].setAttribute('aria-describedby','cal-err')}else f[n].removeAttribute('aria-describedby')}
   if(!bad.length)return;f[bad[0]].focus();bad.forEach(n=>move(f[n].closest('.field'),{transform:['none','translateX(-7px)','translateX(6px)','translateX(-3px)','none']},{duration:320}))};
  const edit=(e,from,draft)=>{hush();editing=e;opener=from;const hour=sel===today?Math.min(new Date().getHours()+1,23):9,v=e||{title:'',date:sel,allDay:false,from:time(hour*60),to:time(hour*60+60),color:1,...draft};many=!!e&&get('events').filter(o=>o.id===e.id).length>1;sheet.classList.toggle('mac',e?!!e.mac:status==='ok');
-  f.title.value=v.title;f.date.value=v.date;f.from.value=v.allDay?'09:00':v.from;f.to.value=v.allDay?'10:00':v.to;f.allDay.checked=v.allDay;f.color.value=v.color;span=mins(f.to.value)-mins(f.from.value);times();fault(many?'Change the dates in Calendar':'');sheet.setAttribute('aria-label',e?'Edit event':'New event');
+  f.title.value=v.title;f.date.value=v.date;f.from.value=v.allDay?'09:00':v.from;f.to.value=v.allDay?'10:00':v.to;f.allDay.checked=v.allDay;f.color.value=v.color;span=end(f.to.value)-mins(f.from.value);times();fault(many?'Change the dates in Calendar':'');sheet.setAttribute('aria-label',e?'Edit event':'New event');
   const r=(from===panes?add:from).getBoundingClientRect(),o=el.getBoundingClientRect();sheet.style.transformOrigin=`${r.left+r.width/2-o.left-sheet.offsetLeft}px ${r.top+r.height/2-o.top-sheet.offsetTop}px`;
   open=true;sync();f.title.focus({preventScroll:true})};
  const shut=()=>{open=false;sync();if(opener===panes||panes.contains(opener))return $('.month').inert?add.focus({preventScroll:true}):focusDay();const back=opener?.dataset?.id&&[...ul.children].find(l=>l.dataset.id===opener.dataset.id)?.firstChild;(back||add).focus({preventScroll:true})};
@@ -154,9 +155,9 @@ mount(el,ctx){
    if(no){if(!was&&!open){edit(null,add,{title,date,allDay,from,to});fault(no)}}// give back what was typed
    else if(far)set('events',get('events').filter(o=>o.id!==made.id))});// the Mac does not send it, so nothing would ever replace this row
   if(far)say('Saved. Only the next year shows here')};
- sheet.oninput=e=>{const n=e.target.name;if(n==='from'&&f.from.value)f.to.value=time(mins(f.from.value)+span);if(n==='to'&&f.to.value>f.from.value)span=mins(f.to.value)-mins(f.from.value);times();if($('.err').textContent&&!many)fault()};
+ sheet.oninput=e=>{const n=e.target.name;if(n==='from'&&f.from.value)f.to.value=time(mins(f.from.value)+span);if(n==='to'&&f.to.value>f.from.value)span=end(f.to.value)-mins(f.from.value);times();if($('.err').textContent&&!many)fault()};
  $('.cancel').onclick=shut;add.onclick=()=>edit(null,add);free.onclick=()=>status==='ask'||status==='denied'?call.click():edit(null,free);flip.onclick=()=>{dayView=!dayView;sync()};narrow.addEventListener('change',sync);
- addEventListener('keydown',e=>{if(e.key==='Escape'&&open&&ctx.visible()){e.stopImmediatePropagation();e.preventDefault();shut()}},true); // before the shell's Escape, which closes the notch
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&e.keyCode!==229&&open&&ctx.visible()){e.stopImmediatePropagation();e.preventDefault();shut()}},true); // before the shell's Escape, which closes the notch
 
  /* the next video call; until Calendar is connected, the button that connects it */
  const tick=()=>{clearTimeout(timer);const now=Date.now(),off=status==='ask'||status==='denied';
@@ -167,7 +168,7 @@ mount(el,ctx){
   const ms=ev?stamp(ev,'from')-now:0;el.classList.toggle('soon',!!ev&&ms<15*MIN);
   if(ev||off){const[top,sub,label]=!off?['Join',until(ms),`Join ${ev.title}, ${until(ms)}`]:status==='ask'?['Connect','Calendar','Connect Calendar']:['Turn on','Calendar','Calendar access is off. Open Settings to turn it on'];
    put($('.say b'),top);put($('.say span'),sub);if(call.getAttribute('aria-label')!==label){call.setAttribute('aria-label',label);call.title=label}
-   $('.ring').style.strokeDashoffset=off?1:Math.min(1,Math.max(0,ms/(60*MIN)))}
+   $('.ring').style.strokeDashoffset=1.05*(off?1:Math.min(1,Math.max(0,ms/(60*MIN))))}
   [...ul.children].forEach((li,i)=>{const e=shown[i];li.classList.toggle('past',e.allDay?e.date<today:stamp(e,'to')<=now);li.classList.toggle('next',!!ev&&e.id===ev.id)});
   timer=setTimeout(()=>{check(0);tick()},MIN-now%MIN+20)};
  call.onclick=()=>{if(status!=='ok')return ask('calendar.allow');ask('app.url',{url:ev.url});el.classList.add('calling');setTimeout(()=>el.classList.remove('calling'),1600)};

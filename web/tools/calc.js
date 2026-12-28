@@ -11,8 +11,8 @@ Object.entries({
 const unit=w=>{w=w.replace('metre','meter');return Object.hasOwn(U,w)?U[w]:Object.hasOwn(U,w=w.replace(/s$/,''))?U[w]:null};
 const MORE='Not quite finished',UNIT='Try a unit pair, like 5 km in miles';
 
-// Adds, then drops the digits a float cannot hold at the size of the larger number: 0.3-0.1*3 is 0, not -5.5e-17
-const add=(a,b)=>{const v=a+b,d=14-Math.floor(Math.log10(Math.max(Math.abs(a),Math.abs(b))));return d<=100?+v.toFixed(Math.max(0,d)):v};
+// Drops the digits a float cannot hold at the size of the largest number added: 0.3-0.1*3 is 0, not -5.5e-17
+const trim=(v,top)=>{const d=14-Math.floor(Math.log10(top));return d<=100?+v.toFixed(Math.max(0,d)):v},add=(a,b)=>trim(a+b,Math.max(Math.abs(a),Math.abs(b)));
 const tidy=v=>Number.isSafeInteger(v)?v:+v.toPrecision(15);
 
 /* recursive descent: sum > product > unary > power > percent > number. Throws a friendly string. */
@@ -20,7 +20,7 @@ const evaluate=src=>{
  const re=/\s*(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|of\b|[-+*/^%()×x÷−–])/y,t=[];src=src.trim();
  for(let i=0,m;i<src.length;i=re.lastIndex){re.lastIndex=i;if(!(m=re.exec(src)))throw /^\s*[a-z°]/.test(src.slice(i))?UNIT:MORE;t.push({'×':'*',x:'*',of:'*','÷':'/','−':'-','–':'-'}[m[1]]||m[1])}
  let p=0,pct=false;const eat=c=>t[p]===c&&++p;
- const sum=()=>{let v=product(),plus;while((plus=eat('+'))||eat('-')){const r=product(),d=pct?v*r:r;v=add(v,plus?d:-d)}return v};
+ const sum=()=>{let v=product(),top=Math.abs(v),plus,more;while((plus=eat('+'))||eat('-')){const r=product(),d=pct?v*r:r;v+=plus?d:-d;top=Math.max(top,Math.abs(d),Math.abs(v));more=true}return more?trim(v,top):v}; // once, at the end: rounding every step adds up
  const product=()=>{let v=unary();for(;;){
   if(eat('*'))v*=unary();
   else if(eat('/')){const d=unary();if(!d)throw 'Can’t divide by zero';v/=d}
@@ -40,7 +40,7 @@ const calc=q=>{
  const a=unit(m[2]),b=unit(m[3]);if(!a||!b)throw UNIT;if(a.kind!==b.kind)throw 'Those units don’t match';
  return{v:add(evaluate(m[1])*a.f[0],(a.f[1]||0)-(b.f[1]||0))/b.f[0],u:b.kind==='temp'?'°'+m[3].replace('°','')[0].toUpperCase():m[3]}};
 const show=({v,u})=>{v=tidy(v)||0;const a=Math.abs(v);
- const n=a&&(a<1e-6||a>=1e15&&!Number.isSafeInteger(v))?(+v.toPrecision(8)).toExponential().replace('e+','e'):v.toLocaleString('en-US',a<1?{maximumSignificantDigits:u?6:10}:{maximumFractionDigits:u?4:8});
+ const n=a&&(a<1e-6||a>=1e15&&!Number.isSafeInteger(v))?(+v.toPrecision(8)).toExponential().replace('e+','e'):v.toLocaleString('en-US',a<1?{maximumSignificantDigits:u?6:10}:{maximumFractionDigits:u?4:9});
  return n+(u?(u[0]==='°'?'':' ')+(u==='°K'?' K':u):'')};
 
 Notch.tool({id:'calc',name:'Calculator',
@@ -51,12 +51,12 @@ mount(el,ctx){
 <div class="out"><output class="num"><b class="on"></b><b aria-hidden="true"></b></output><button class="copy" aria-label="Copy result">${Notch.svg('M9 9h10v11H9ZM5 15V4h10')}${Notch.svg('m5 12.5 4.5 4.5L19 7.5')}</button></div></div>
 <div class="keys"></div>`;
  const $=s=>el.querySelector(s),q=$('.q'),out=$('output'),hint=$('p'),copy=$('.copy'),hist=$('.hist');
- let faces=[...out.children],ans='',num=0,rows=[],copied;
+ let faces=[...out.children],ans='',num=0,rows=[],copied,equal=false;
  const paint=s=>{if(faces[0].textContent===s)return;faces.reverse();faces[0].textContent=s;faces[0].style.setProperty('--s',Math.min(1,(out.clientWidth-30)/faces[0].offsetWidth||1)); // 30: the copy button
  
   faces.forEach((f,i)=>{f.classList.toggle('on',!i);f.ariaHidden=!!i})};
  const say=s=>{if(s)hint.textContent=s;hint.classList.toggle('on',!!s)};
- const update=()=>{ans='';let msg='';
+ const update=()=>{ans='';equal=false;let msg='';
   if(!q.value.trim())paint('0');else try{const r=calc(q.value);num=r.v;paint(ans=show(r))}catch(e){if(typeof e!=='string')throw e;msg=e}
   say(msg);out.classList.toggle('stale',!ans);copy.disabled=!ans};
  const place=()=>rows.forEach((r,i)=>{r.style.transform=`translateY(${i*-26}px)`;r.style.opacity=i>2?0:1-i*.25;r.inert=i>2});
@@ -68,7 +68,7 @@ mount(el,ctx){
    place()};
  const save=()=>{if(!ans)return;const text=q.value.trim();
   if(rows[0]?.firstChild.textContent!==text){log(text,ans);Native.save('calc',rows.map(r=>[...r.children].map(c=>c.textContent)))}
-  q.select()};
+  q.select();equal=true};
  q.oninput=update;
  const carries=k=>ans&&/^[÷×−+%^]$/.test(k)&&!q.selectionStart&&q.selectionEnd===q.value.length; // an operator after a result goes on from it
  const K={},press=k=>{const f=K[k];if(!f)return;f.classList.add('hit');setTimeout(()=>f.classList.remove('hit'),110)};
@@ -87,8 +87,11 @@ mount(el,ctx){
   if(k==='⌫')b.innerHTML=Notch.svg('M9 5h11v14H9l-6-7ZM12 9.5l5 5M17 9.5l-5 5');else b.textContent=k;
   b.onmousedown=e=>e.preventDefault(); // keeps the caret where it was
   b.onclick=()=>type(k);$('.keys').append(b)}
+ const bare=()=>ans.replace(/,/g,'');
+ // after =, the marked sum stands for its answer
+ q.oncopy=e=>{if(equal&&!q.selectionStart&&q.selectionEnd===q.value.length){e.preventDefault();e.clipboardData.setData('text/plain',bare())}};
  copy.onclick=async()=>{
-  try{await Native.call('app.copy',{text:ans.replace(/,/g,'')})}catch{return say('That could not be copied')}
+  try{await Native.call('app.copy',{text:bare()})}catch{return say('That could not be copied')}
   copy.classList.add('done');copy.setAttribute('aria-label','Copied');clearTimeout(copied);copied=setTimeout(()=>{copy.classList.remove('done');copy.setAttribute('aria-label','Copy result')},1300)};
  // Keys work anywhere in the tool. The field types for itself, except where the pad knows better.
  const MAC={'/':'÷','*':'×','-':'−',Enter:'=',Backspace:'⌫',Clear:'AC'};

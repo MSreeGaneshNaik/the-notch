@@ -8,6 +8,7 @@ private let spotifyID = "com.spotify.client"
 final class SpotifyFeature: NSObject, Feature {
     private static let silence: [String: Any] = ["playing": false, "id": "", "title": "", "artist": "", "album": "", "len": 0, "pos": 0, "at": 0]
     private static let question = """
+    with timeout of 5 seconds
     tell application id "\(spotifyID)"
         if player state is stopped then return {shuffling, repeating, sound volume}
         set theArt to ""
@@ -16,6 +17,7 @@ final class SpotifyFeature: NSObject, Feature {
         end try
         return {shuffling, repeating, sound volume, player state is playing, id of current track, name of current track, artist of current track, album of current track, duration of current track, player position, theArt}
     end tell
+    end timeout
     """
 
     private let bridge: Bridge
@@ -72,7 +74,9 @@ final class SpotifyFeature: NSObject, Feature {
 
     // MARK: listening
 
-    @objc private func heard(_ n: Notification) {
+    // macOS does not promise the main thread for these
+    @objc private nonisolated func heard(_ n: Notification) { Task { @MainActor in self.hear(n) } }
+    private func hear(_ n: Notification) {
         news += 1
         let now = Self.parse(n.userInfo ?? [:], at: Self.now)
         if now["id"] as? String != song["id"] as? String { song["art"] = NSNull() }
@@ -81,7 +85,8 @@ final class SpotifyFeature: NSObject, Feature {
         if status == "ok" { settle(0.1) } else if status != "ask" { Task { await refresh() } }
     }
 
-    @objc private func appChanged(_ n: Notification) {
+    @objc private nonisolated func appChanged(_ n: Notification) { Task { @MainActor in self.change(n) } }
+    private func change(_ n: Notification) {
         guard (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier == spotifyID else { return }
         let launched = n.name == NSWorkspace.didLaunchApplicationNotification
         Task {
@@ -147,7 +152,7 @@ final class SpotifyFeature: NSObject, Feature {
         guard status == "ok", running else { return }   // a script would start Spotify again
         let before = news
         do {
-            let r = try await Script.run(Self.question)
+            let r = try await Script.run(Self.question, app: spotifyID)
             if Task.isCancelled { return }
             if news != before { return settle(0.2) }
             song["shuffle"] = r.atIndex(1)?.booleanValue ?? false
@@ -173,11 +178,14 @@ final class SpotifyFeature: NSObject, Feature {
         guard running else { await refresh(); throw BridgeError("Spotify is closed.") }
         // Only the Allow button may bring up the macOS question.
         guard status == "ok" else { throw BridgeError("Allow The Notch to control Spotify first.") }
-        do { _ = try await Script.run("tell application id \"\(spotifyID)\" to \(line)") } catch Script.Failure.notAllowed {
+        do { _ = try await Script.run("with timeout of 5 seconds\ntell application id \"\(spotifyID)\" to \(line)\nend timeout", app: spotifyID) } catch Script.Failure.notAllowed {
             status = "denied"
             send()
             throw BridgeError("The Notch is not allowed to control Spotify.")
-        } catch { throw BridgeError("Spotify did not answer. Try again.") }
+        } catch {
+            settle(0.6)   // what it is really doing
+            throw BridgeError("Spotify did not answer. Try again.")
+        }
         settle(0.6)   // Spotify reports the old song for a moment after a command
     }
 

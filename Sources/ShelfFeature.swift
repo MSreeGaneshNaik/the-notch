@@ -77,7 +77,7 @@ final class ShelfFeature: Feature {
     private func emit() {
         bridge.emit("shelf", ["files": items.filter { $0.removed == nil }.compactMap { item -> [String: Any]? in
             guard let f = found[item.id] else { return nil }
-            return ["id": item.id, "name": f.url.lastPathComponent, "kind": f.kind, "size": f.size ?? NSNull(), "thumb": thumbs[item.id]?.url ?? NSNull()]
+            return ["id": item.id, "name": f.url.lastPathComponent.replacingOccurrences(of: ":", with: "/"), "kind": f.kind, "size": f.size ?? NSNull(), "thumb": thumbs[item.id]?.url ?? NSNull()]
         }])
     }
 
@@ -229,7 +229,8 @@ final class ShelfFeature: Feature {
         guard !bridge.dryRun, drag == nil else { return false }
         let got = board.readObjects(forClasses: [NSURL.self, NSFilePromiseReceiver.self], options: [.urlReadingFileURLsOnly: true]) ?? []
         let urls = got.compactMap { ($0 as? NSURL)?.filePathURL }
-        let brief = urls.filter { url in ["/var/folders/", "/private/var/folders/", "/tmp/", "/private/tmp/"].contains { url.path.hasPrefix($0) } }
+        let brief = urls.filter { url in ["/var/folders/", "/private/var/folders/", "/tmp/", "/private/tmp/"].contains { url.path.hasPrefix($0) }
+            || url.path.contains("/Library/Containers/") && url.path.contains("/Data/tmp/") }   // a sandboxed app has its own
         if urls.count > brief.count { add(urls.filter { !brief.contains($0) }) }
         for url in brief { keep(url) }
         for case let promise as NSFilePromiseReceiver in got {

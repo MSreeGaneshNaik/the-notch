@@ -46,7 +46,7 @@
 /* busiest apps */
 .t-stats ul{grid-area:top;display:grid;grid-template-rows:repeat(3,1fr)}
 .t-stats li{display:grid;grid-template-columns:90px 1fr 34px;align-items:center;gap:10px;white-space:nowrap}
-.t-stats li span{overflow:hidden;text-overflow:ellipsis}
+.t-stats li span{unicode-bidi:plaintext;overflow:hidden;text-overflow:ellipsis}
 .t-stats li b{text-align:right}
 /* on the GPU dial a small line above the names says they are ranked by CPU */
 .t-stats .why{order:-1;display:block;font-size:11px;line-height:14px}.t-stats .why[hidden]{display:none}

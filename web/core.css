@@ -27,8 +27,7 @@ button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulati
 /* at rest the shape is exactly the real notch: the flared top corners come in only as it swells */
 [data-shape=island] .ear,[data-state=closed]:not(.near) .ear{opacity:0}
 #notch:not(.placed)>*{opacity:0}
-#hit{inset:0;width:100%;z-index:1;outline-offset:-4px}
-[data-state=open] #hit{outline:none}/* the panel covers it, and its top edge would show as a red line */
+#hit{inset:0;width:100%;z-index:1;outline:none}/* a closed notch never has the keyboard, and the ring's top edge would show as a red line */
 #live{inset:0 0 auto;height:var(--nh);transition:opacity .2s}
 .side{position:absolute;left:50%;top:0;width:56px;height:var(--nh);display:grid;place-items:center;place-content:center;will-change:transform}
 .side.r{margin-left:-56px}
@@ -37,7 +36,7 @@ button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulati
 /* the lens is real glass where there is one, so it is never drawn */
 #cam{display:none}
 [data-shape=island] #shell{top:-2px}[data-shape=island] #live{top:2px}
-[data-shape=island] .side.l{margin-left:-9px}[data-shape=island] .side.r{margin-left:-47px}
+[data-shape=island] .side.l{margin-left:-9px}[data-shape=island] .side.r{margin-left:-47px;padding-right:17px;place-items:center end;place-content:center end}/* long times grow away from the edge */
 [data-state=hud] #hud{opacity:1;transform:none}
 [data-shape=island][data-state=hud] #live,[data-state=open] #live{opacity:0}
 /* the panel is one shape with the notch: flush with the screen top, its clip-path springs out from behind the notch */
@@ -62,7 +61,7 @@ button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulati
 [data-state=open] #tray{opacity:1;transform:none;transition:transform .55s .22s var(--spring),opacity .2s .22s}
 #tabs{position:relative;height:100%;display:flex;align-items:center;padding:0 6px;overflow-x:auto;scrollbar-width:none;border-radius:inherit}
 #tabs button{flex:none;margin-inline:auto;width:40px;height:44px;display:grid;place-items:center;color:var(--dim);position:relative;border-radius:50%;transition:color .15s,transform .2s var(--smooth)}
-#tabs button[hidden]{display:none}#tabs button:hover{color:var(--ink)}#tabs button:active{transform:scale(.88)}#tabs [aria-current=true],#tabs [aria-current=true]:hover{color:var(--hot-text)}
+#tabs button:focus-visible{outline-offset:-4px}#tabs button[hidden]{display:none}#tabs button:hover{color:var(--ink)}#tabs button:active{transform:scale(.88)}#tabs [aria-current=true],#tabs [aria-current=true]:hover{color:var(--hot-text)}
 #spot{position:absolute;left:0;top:6px;width:40px;height:40px;border-radius:50%;background:var(--bg);box-shadow:var(--up-s);transition:transform .45s var(--smooth),opacity .2s;pointer-events:none}
 .veil{position:absolute;inset:0;z-index:3;border-radius:inherit;opacity:0;pointer-events:none;will-change:opacity}
 /* shared pieces for tools. Raised = touchable, sunken = holds something. Shadows are static; press cross-fades a sunken layer. */

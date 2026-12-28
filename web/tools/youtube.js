@@ -1,6 +1,5 @@
 {
-const {get,set,on,patch,pos,svg}=Notch,EMPTY={id:'',title:'',channel:'',art:'',len:0,pos:0,at:0,playing:false,rate:1,app:''};
-const mss=s=>{s=Math.max(0,s|0);const h=s/3600|0,m=(s/60|0)%60;return`${h?h+':'+String(m).padStart(2,'0'):m}:${String(s%60).padStart(2,'0')}`};
+const {get,set,on,patch,pos,svg,time}=Notch,EMPTY={id:'',title:'',channel:'',art:'',len:0,pos:0,at:0,playing:false,rate:1,app:''};
 const safe=u=>/^(https:|notch:|data:image\/)/.test(u||'')?u:'';
 const where=()=>pos('video');
 
@@ -36,7 +35,7 @@ mount(el,ctx){
  const screen=$('.screen'),spills=all('.spill i'),meta=$('.meta'),caption=$('.now'),say=$('.say'),queue=$('.queue');
  const [before,back,main,fwd,after,go]=all('.ctl button'),[t0,t1]=all('.seek>span'),calm=matchMedia('(prefers-reduced-motion:reduce)');
  let shown=0,drawn=-1,drag=false,label='',cam=null,clock=0,speed=0,side=0,pic=null;
- const line=Notch.slider({label:'Seek',thin:true,max:1,step:.001,text:f=>{const n=get('video').len;return`${mss(f*n)} of ${mss(n)}`},
+ const line=Notch.slider({label:'Seek',thin:true,max:1,step:.001,text:f=>{const n=get('video').len;return`${time(f*n)} of ${time(n)}`},
   on:f=>{shown=f;if(!drag)seek(f*get('video').len)}});
  const input=line.querySelector('input');t0.after(line);
  // a drag only moves the knob; letting go seeks, unless another video has begun
@@ -74,20 +73,23 @@ mount(el,ctx){
   meta.children[1].textContent=idle?'':v.channel||v.app;
   say.textContent=idle?(state==='unavailable'?'This Mac does not let The Notch see what is playing. Your YouTube tabs still work.':'Play something in a browser or any other app and it shows up here.'):'';
   caption.textContent=idle?'':`Playing in ${v.app}`.replace(/^Playing/,v.playing?'Playing':'Paused');
-  t1.textContent=v.len?mss(v.len):'Live';show(v.art);mark()});
+  t1.textContent=v.len?time(v.len):'Live';show(v.art);mark()});
 
  // the open YouTube tabs, or the one thing that gets them here
  const note=(text,button,run)=>{const b=document.createElement('button');b.className='btn';b.textContent=button;b.onclick=async()=>{b.disabled=true;await run().catch(()=>{});b.disabled=false};
   if(text){const p=document.createElement('span');p.className='dim';p.textContent=text;queue.append(p)}queue.append(b)};
  const look=()=>Native.call('media.tabs');
- const tabs=t=>{const at=queue.scrollLeft;queue.replaceChildren();queue.classList.toggle('empty',!t.tabs?.length);
+ let tiles=new Map;
+ const tabs=t=>{const at=queue.scrollLeft,was=tiles;tiles=new Map;queue.classList.toggle('empty',!t.tabs?.length);
+  // a tile that stays keeps its element, so a press on it is not lost
+  const keep=(t.tabs||[]).map(x=>was.get(JSON.stringify(x)));for(const e of[...queue.children])if(!keep.includes(e))e.remove();
   if(t.status==='ask')note('','Show my YouTube tabs',look);
   else if(t.status==='denied')note('Not allowed to see your tabs.','Open settings',()=>Native.call('app.settings',{pane:'automation'}));
   else if(!t.tabs?.length)note(t.status==='none'?'No browser is open whose tabs can be shown.':'No YouTube tabs are open.','Look again',look);
-  else for(const x of t.tabs){const b=document.createElement('button'),n=document.createElement('b'),src=safe(x.thumb);b.className='tile';b.dataset.url=x.url;b.title=x.title;b.setAttribute('aria-label',`Go to ${x.title} in ${x.app}`);
+  else for(const x of t.tabs){const k=JSON.stringify(x),old=was.get(k),there=queue.children[tiles.size];if(old){tiles.set(k,old);if(there!==old)queue.insertBefore(old,there||null);continue}const b=document.createElement('button'),n=document.createElement('b'),src=safe(x.thumb);b.className='tile';b.dataset.url=x.url;b.title=x.title;b.setAttribute('aria-label',`Go to ${x.title} in ${x.app}`);
    b.innerHTML=`<span class="thumb">${svg(TV)}<span class="eq"><i></i><i></i><i></i></span></span>`;n.textContent=x.title;b.append(n);
    if(src){const i=new Image;i.alt='';i.draggable=false;i.onerror=()=>i.remove();i.src=src;b.firstChild.children[0].after(i)}
-   b.onclick=()=>Native.call('media.tab',{id:x.id}).catch(()=>{});queue.append(b)}
+   b.onclick=()=>Native.call('media.tab',{id:x.id}).catch(()=>{});queue.insertBefore(b,there||null);tiles.set(k,b)}
   if(t.more&&t.tabs?.length)note('','Another browser',look);
   queue.scrollLeft=at;mark()};
  tabs({status:'ask'});Native.on('tabs',tabs);
@@ -106,6 +108,6 @@ mount(el,ctx){
   if(shown!==drawn){drawn=shown;if(!drag)line.set(shown)}
   let tilt=0;for(const a of lean){a[1]+=((a[2]-a[0])*170-a[1]*20)*dt;a[0]+=a[1]*dt;tilt+=Math.abs(a[2]-a[0])+Math.abs(a[1])}
   if(tilt>.01)screen.style.transform=`perspective(900px) rotateY(${lean[0][0]}deg) rotateX(${lean[1][0]}deg)`;
-  const t=v.len?mss(drag?shown*v.len:p):'';if(t!==label)t0.textContent=label=t});
+  const t=v.len?time(drag?shown*v.len:p):'';if(t!==label)t0.textContent=label=t});
 }});
 }

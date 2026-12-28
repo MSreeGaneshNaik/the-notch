@@ -182,7 +182,8 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
         return CGDisplayIsBuiltin(id.uint32Value) != 0
     }
 
-    @objc private func screensChanged() {
+    @objc private nonisolated func screensChanged() { Task { @MainActor in self.rearrange() } }   // macOS does not promise the main thread
+    private func rearrange() {
         place()
         panel.orderFrontRegardless()
         // macOS reports a new arrangement before its measurements have settled
