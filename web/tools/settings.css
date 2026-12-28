@@ -2,7 +2,8 @@
 .gear::after{content:"";position:absolute;inset:-8px -5px}.gear .ic{width:18px;height:18px;transition:transform .7s var(--spring)}
 .gear:hover .ic{transform:rotate(60deg)}.gear:active{transform:scale(.88)}
 .gear.gone{opacity:0;transform:scale(.4) rotate(120deg);visibility:hidden;transition:opacity .15s,transform .3s var(--smooth),visibility 0s .3s}
-.t-home .card{transition:opacity .2s,transform .4s var(--smooth)}.t-home.set .card{opacity:0;transform:scale(.95)}
+/* the cards never fade: on a Mac, Home once stayed at the 40% it had been dimmed to */
+.t-home .card{transition:transform .4s var(--smooth)}.t-home.set .card{opacity:0;transform:scale(.95)}
 .btn.fresh{min-height:28px;margin:0 auto 0 14px;padding:0 13px;border-radius:14px;font-size:13px;box-shadow:var(--up-s)}
 /* the view opens out of the gear, top right */
 .st{position:absolute;inset:10px 24px 20px;display:grid;grid-template-columns:226px 1fr;gap:18px;opacity:0;visibility:hidden;transform:translateY(-10px) scale(.9);transform-origin:88% 0;transition:opacity .15s,transform .3s var(--smooth),visibility 0s .3s}
@@ -34,7 +35,7 @@
 /* the guide after a first start */
 .tip{position:absolute;z-index:2;top:52px;right:24px;width:290px;padding:14px 16px;border-radius:20px;animation:tip .5s .35s var(--spring) backwards;transform-origin:calc(100% - var(--x)) 0}.tip[hidden]{display:none}
 .tip>i{position:absolute;top:-6px;right:calc(var(--x) - 8px);width:16px;height:16px;rotate:45deg;border-radius:4px 0 0;background:#cf2323}
-.tip,.teach{background:var(--coral);color:var(--on-hot)}#panel.guided .card{opacity:.4}
+.tip,.teach{background:var(--coral);color:var(--on-hot)}
 .tip b,.teach b{display:block;font-size:15px}.tip span,.teach span{display:block;margin-top:4px;font-size:13px;line-height:18px}
 .tip p{display:flex;justify-content:flex-end;gap:10px;margin:12px 0 0}.tip .btn,.teach .btn{min-height:30px;padding:0 14px;border-radius:15px;font-size:13px;box-shadow:none;background:#0000}.tip .main,.teach .main{background:#fff5f5;color:#7f1d1d}.tip .main::before,.teach .main::before{background:#fee2e2}.tip .skip::before{background:#7f1d1d55}
 .gear.call{color:var(--hot-text)}.gear.call::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--coral);animation:call 1.6s infinite var(--smooth)}

@@ -8,13 +8,8 @@ enum SelfTest {
         var problems = features.flatMap { f in f.check().map { "\(type(of: f)): \($0)" } }
         try? await Task.sleep(for: .seconds(2))
         let script = """
-        const out=[...Native.errors],wait=ms=>new Promise(r=>setTimeout(r,ms));
-        // The first-start guide dims Home. Only Safari's engine ever left it dim, so this is checked here and not in test/.
-        const dim=()=>getComputedStyle(document.querySelector('.t-home .card')).opacity;
-        Native.save('welcomed',true);Native.save('guide',true);Notch.open('home');await wait(800);
-        if(dim()!=='0.4')out.push('the guide does not dim Home');
-        document.querySelector('.tip .skip').click();await wait(800);if(dim()!=='1')out.push('Home stays dim after the guide');
-        for(const t of Notch.tools){Notch.open(t.id);await wait(350);if(!t.el||!t.el.children.length)out.push(t.id+' is empty')}
+        const out=[...Native.errors];
+        for(const t of Notch.tools){Notch.open(t.id);await new Promise(r=>setTimeout(r,350));if(!t.el||!t.el.children.length)out.push(t.id+' is empty')}
         Notch.close();return {errors:out,tools:Notch.tools.length,calls:Native.used};
         """
         do {

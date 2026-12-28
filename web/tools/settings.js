@@ -57,12 +57,11 @@ const fresh=document.createElement('button');fresh.className='btn main fresh';fr
 fresh.onclick=async()=>{fresh.disabled=true;fresh.textContent='Opening';await Native.call('app.update').catch(e=>console.warn(e.message));setTimeout(()=>{fresh.disabled=false;offer()},4000)};
 const offer=()=>{const v=Native.last('app')?.update?.version;fresh.hidden=!v;if(!fresh.disabled)fresh.textContent='Update';fresh.title=`Version ${v} is out`};
 Native.on('app',()=>{draw();offer()});Native.on('keys',()=>draw());
-/* The card dims Home through a class: with :has() the dimming stayed on a Mac after the card had gone.
-   The guide after a first start: a card under the gear leads into Settings, then one beside the switches says what they are for */
+/* The guide after a first start: a card under the gear leads into Settings, then one beside the switches says what they are for */
 const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('role','status');
 tip.innerHTML='<i></i><b>There is more in the box</b><span>Every other tool is in Settings. Open it with this gear and pick yours.</span><p><button class="btn skip">Not now</button><button class="btn main">Open Settings</button></p>';
 document.querySelector('#panel').append(tip);
-const guide=()=>{const on=!!Native.load('guide')&&Notch.isOpen()&&!shown&&Notch.get('tab')==='home';tip.hidden=!on;gear.classList.toggle('call',on);tip.parentNode.classList.toggle('guided',on);if(on)tip.style.setProperty('--x',tip.offsetLeft+tip.offsetWidth-gear.offsetLeft-gear.offsetWidth/2+'px')};
+const guide=()=>{const on=!!Native.load('guide')&&Notch.isOpen()&&!shown&&Notch.get('tab')==='home';tip.hidden=!on;gear.classList.toggle('call',on);if(on)tip.style.setProperty('--x',tip.offsetLeft+tip.offsetWidth-gear.offsetLeft-gear.offsetWidth/2+'px')};
 tip.querySelector('.skip').onclick=()=>{Native.save('guide',false);guide();gear.focus({preventScroll:true})};
 tip.querySelector('.main').onclick=()=>show();
 const teach=()=>{Native.save('guide',false);const more=unasked().length>1,e=document.createElement('div');e.className='teach';e.setAttribute('role','status');
