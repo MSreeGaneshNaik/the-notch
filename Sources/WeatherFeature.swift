@@ -18,7 +18,7 @@ final class WeatherFeature: Feature {
         c.timeoutIntervalForRequest = 15
         return URLSession(configuration: c)
     }()
-    private static let limit = 5, key = "weather.places"
+    private static let limit = 5, key = "weather.places", unnamed = "My location"
 
     init(_ bridge: Bridge) {
         self.bridge = bridge
@@ -86,9 +86,13 @@ final class WeatherFeature: Feature {
     private func follow() {
         guard !bridge.dryRun, let old = places.first(where: { $0.id == "here" }), LocationAccess.shared.status == "ok" else { return }
         Task {
-            guard let new = await locate(), places.contains(where: { $0.id == "here" }),
-                  abs(new.lat - old.lat) > 0.05 || abs(new.lon - old.lon) > 0.05 else { return }
-            try? put(new)
+            guard let new = await locate(), let i = places.firstIndex(where: { $0.id == "here" }) else { return }
+            if abs(new.lat - old.lat) > 0.05 || abs(new.lon - old.lon) > 0.05 { try? put(new) }
+            else if places[i].name == Self.unnamed, new.name != Self.unnamed {   // the name could not be looked up before
+                places[i].name = new.name
+                save()
+                emit()
+            }
         }
     }
 
@@ -97,7 +101,7 @@ final class WeatherFeature: Feature {
         // about a kilometre: enough for weather, and the exact place never leaves the Mac
         let lat = Self.round2(spot.latitude), lon = Self.round2(spot.longitude)
         let mark = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: lat, longitude: lon)).first
-        return Place(id: "here", name: mark?.locality ?? mark?.administrativeArea ?? "My location", lat: lat, lon: lon)
+        return Place(id: "here", name: mark?.locality ?? mark?.administrativeArea ?? Self.unnamed, lat: lat, lon: lon)
     }
 
     private static func round2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
@@ -167,7 +171,7 @@ final class WeatherFeature: Feature {
         let blank = list.contains { $0["now"] is NSNull }
         let unit = UserDefaults.standard.string(forKey: "AppleTemperatureUnit")
         bridge.emit("weather", [
-            "status": offline ? "offline" : loading > 0 || blank ? "loading" : "ok",
+            "status": offline && !(loading > 0 && blank) ? "offline" : loading > 0 || blank ? "loading" : "ok",
             "at": places.compactMap { $0.forecast?.at }.min().map { ($0.timeIntervalSince1970 * 1000).rounded() as Any } ?? NSNull(),
             "fahrenheit": unit.map { $0 == "Fahrenheit" } ?? (Locale.current.measurementSystem == .us),
             "places": list,

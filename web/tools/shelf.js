@@ -24,8 +24,9 @@ const remove=(ids,label)=>{if(!ids.length)return;clearTimeout(undoT);note='';und
  set('shelf',get('shelf').filter(f=>!ids.includes(f.id)));mac('remove',{ids})};
 Native.on('shelf',s=>set('shelf',s.files));
 
+// the end of a long name stays in sight; one with right-to-left letters cannot be cut in two
 const fill=(li,f)=>{const k=JSON.stringify(f);if(li.key===k)return;li.key=k;
- const kind=KINDS[f.kind]||KINDS.text,chars=[...f.name],cut=Math.max(0,chars.length-7),[a,b]=li.querySelectorAll('.name span'),page=document.createElement('span'),wide=v=>li.classList.toggle('wide',!!v);
+ const kind=KINDS[f.kind]||KINDS.text,chars=[...new Intl.Segmenter().segment(f.name)].map(s=>s.segment),cut=/[\u0590-\u08ff\ufb1d-\ufefc]/.test(f.name)?chars.length:Math.max(0,chars.length-7),[a,b]=li.querySelectorAll('.name span'),page=document.createElement('span'),wide=v=>li.classList.toggle('wide',!!v);
  li.title=f.name;a.textContent=chars.slice(0,cut).join('');b.textContent=chars.slice(cut).join('');
  li.querySelector('.dim').textContent=f.size!==null?fmt(f.size):f.kind==='folder'?'Folder':/\.app$/i.test(f.name)?'App':'Document';
  li.querySelector('.x').setAttribute('aria-label','Remove '+f.name);li.querySelector('.find').setAttribute('aria-label',`Show ${f.name} in Finder`);
@@ -34,7 +35,7 @@ const fill=(li,f)=>{const k=JSON.stringify(f);if(li.key===k)return;li.key=k;
  if(/^(notch:|data:image\/)/.test(f.thumb||'')){const img=new Image;img.alt='';img.draggable=false; // the drawing stays until the thumbnail is ready
   img.onload=()=>{if(li.key!==k)return;art.replaceChildren(img);wide(img.naturalWidth>img.naturalHeight)};img.src=f.thumb}};
 const card=f=>{const li=document.createElement('li'),id=f.id;li.tabIndex=0;
- li.innerHTML=`<i class="shade"></i><div class="card"><div class="art"></div></div><div class="tag"><div class="name"><span></span><span></span></div><div class="dim num"></div></div><button class="find" title="Show in Finder">${svg('M11 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 15l4 4')}</button><button class="x">${svg('M8 8l8 8M16 8l-8 8')}</button>`;
+ li.innerHTML=`<i class="shade"></i><div class="card"><div class="art"></div></div><div class="tag"><div class="name"><span dir="auto"></span><span></span></div><div class="dim num"></div></div><button class="find" title="Show in Finder">${svg('M11 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 15l4 4')}</button><button class="x">${svg('M8 8l8 8M16 8l-8 8')}</button>`;
  li.querySelector('.x').onclick=()=>remove([id],'Undo remove');
  li.querySelector('.find').onclick=()=>mac('reveal',{id});
  li.ondblclick=e=>{if(!e.target.closest('button'))mac('open',{id})};
@@ -56,11 +57,12 @@ Notch.tool({id:'shelf',name:'File shelf',icon:'M3 13h5l1.5 3h5L16 13h5M3 13l3-8h
  q('.clear').onclick=()=>remove(get('shelf').map(f=>f.id),'Undo clear');
  undoB.onclick=()=>{if(!undo)return;const{ids}=undo;clearTimeout(undoT);undo=null;ui();mac('restore',{ids})};
  say=m=>{note=m;clearTimeout(noteT);noteT=setTimeout(()=>{note='';ui()},4000);ui()};
- ui=()=>{const l=get('shelf'),had=el.contains(document.activeElement);
+ ui=()=>{const l=get('shelf'),a=document.activeElement,c=a?.closest('li');
   if(undo)undoB.textContent=undo.label;
   const size=l.reduce((s,f)=>s+f.size,0);q('.count').textContent=note||(l.length?`${l.length} ${l.length===1?'file':'files'}${size?', '+fmt(size):''}`:'Shelf is empty');
   el.classList.toggle('empty',!l.length);el.classList.toggle('can-undo',!!undo&&!note);
-  if(had&&(undo||document.activeElement===undoB))(undo?undoB:addB).focus({preventScroll:true})};
+  // what had the focus is going away
+  if(a===undoB||!l.length&&(a===q('.clear')||a===q('.air'))||row.contains(c)&&!l.some(f=>els.get(f.id)===c))(undo&&!note?undoB:addB).focus({preventScroll:true})};
  let first=true;
  // whether something is held over the notch; our own file on its way out does not count
  Native.on('drag',d=>{const v=d.over&&!own;if(el.classList.contains('over')===v)return;el.classList.toggle('over',v);

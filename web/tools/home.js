@@ -32,15 +32,16 @@ Notch.tool({id:'home',name:'Home',icon:'M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500
  Notch.onNow(now);Native.on('spotify',()=>queueMicrotask(now));on('open',o=>{if(o)now()});cover.onclick=wake.onclick=()=>act();
  /* the same rubber sliders as the full tabs; a level this Mac cannot set says so in its place */
  const [vol,bri]=$('.levels').children;
- const v=Notch.jelly({label:'Volume',value:get('volume')??0,on:x=>{set('volume',x);set('muted',false)}}),b=Notch.jelly({label:'Brightness',value:get('brightness')??0,on:x=>set('brightness',Math.max(5,x))});vol.append(v);bri.append(b);
+ const v=Notch.jelly({label:'Volume',value:get('volume')??0,on:x=>{set('volume',x);set('muted',false)}}),b=Notch.jelly({label:'Brightness',min:5,value:get('brightness')??5,on:x=>set('brightness',x)});vol.append(v);bri.append(b);
  const level=(e,s,x,why)=>{e.classList.toggle('off',!!why);put(e.querySelector('.none'),why||'');put(e.querySelector('.num'),why?'':Math.round(x)+'%');if(!why)s.set(x)};
- const sound=()=>{const l=get('outputs')||[],o=l.find(o=>o.id===get('output'));level(vol,v,get('muted')?0:get('volume'),!l.length?'No sound output found':get('volume')==null||o?.canSetLevel===false?`${o?.name||'This output'} sets its own volume`:'')};
+ const sound=()=>{const l=get('outputs')||[],o=l.find(o=>o.id===get('output'));level(vol,v,get('muted')?0:get('volume'),!l.length?'No sound output found':get('volume')==null||o?.canSetLevel===false?`${o?.name||'This output'} ${get('muted')?'is muted':'sets its own volume'}`:'')};
  for(const k of['volume','muted','output','outputs'])on(k,sound);
  on('brightness',x=>level(bri,b,x,x==null?'No screen here can be dimmed from the Mac':''));
  /* the same dial as Clock */
- const go=$('.go'),left=()=>get('timer')?Notch.clock.remain()/60:0,dial=createTimeDial($('.clock canvas'),{density:.35,mode:'timer',value:left(),dark:get('dark'),onChange:m=>{Notch.patch('timer',{running:false,mode:'Timer',dur:Math.max(1,m)*60,left:Math.max(1,m)*60,end:0})}});
+ const go=$('.go'),left=()=>get('timer')?Notch.clock.remain()/60:0,dial=createTimeDial($('.clock canvas'),{busy:()=>get('timer').running,density:.35,mode:'timer',value:left(),dark:get('dark'),onChange:m=>{Notch.patch('timer',{running:false,mode:'Timer',dur:Math.max(1,m)*60,left:Math.max(1,m)*60,end:0})}});
  on('dark',dial.theme);const feed=()=>{if(el.classList.contains('on'))dial.set(left());return!!get('timer')?.running};
- on('timer',t=>{if(t)put(go,t.running?'Pause':t.left&&t.left<t.dur?'Resume':'Start');ctx.frame(feed)});
+ const word=()=>{const t=get('timer');put(go,get('ringing')==='timer'?'Stop':t.running?'Pause':!t.left?t.mode==='Timer'?'Start break':'Start 25 min':t.left<t.dur?'Resume':'Start')};
+ on('timer',()=>{word();ctx.frame(feed)});on('ringing',word);
  go.onclick=()=>Notch.clock.toggle();$('.add').onclick=()=>Notch.clock.add(5);
  /* shelf */
  const count=$('.files .dim');on('shelf',l=>put(count,l?.length?l.length+(l.length===1?' file':' files')+' on the shelf':'Drop files on the notch'));

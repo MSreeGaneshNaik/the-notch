@@ -45,7 +45,7 @@ final class CalendarFeature: Feature {
     }
 
     func start() {
-        let changes: [Notification.Name] = [.EKEventStoreChanged, .NSCalendarDayChanged, .NSSystemTimeZoneDidChange]
+        let changes: [Notification.Name] = [.EKEventStoreChanged, .NSCalendarDayChanged, .NSSystemTimeZoneDidChange, NSLocale.currentLocaleDidChangeNotification]
         observers = changes.map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.refreshSoon() }
@@ -84,7 +84,7 @@ final class CalendarFeature: Feature {
         let items = status == "ok" ? await Task.detached(priority: .userInitiated) { Self.fetch(store) }.value : []
         guard mine == round else { return }
         starts = Dictionary(items.map { ($0.id, $0.start) }, uniquingKeysWith: { a, _ in a })
-        bridge.emit("calendar", ["status": status, "events": items.flatMap { item in
+        bridge.emit("calendar", ["status": status, "weekStart": Calendar.current.firstWeekday - 1, "events": items.flatMap { item in
             item.days.map { day -> [String: Any] in
                 ["id": item.id, "title": item.title, "date": day.date, "allDay": day.allDay, "from": day.from, "to": day.to,
                  "color": item.color, "calendar": item.calendar, "url": item.url as Any? ?? NSNull(), "editable": item.editable]
@@ -177,6 +177,7 @@ final class CalendarFeature: Feature {
         copy.startDate = event.startDate
         copy.endDate = event.endDate
         copy.location = event.location
+        if let place = event.structuredLocation?.copy() as? EKStructuredLocation { copy.structuredLocation = place }   // the map
         copy.notes = event.notes
         copy.url = event.url
         if event.availability != .notSupported { copy.availability = event.availability }

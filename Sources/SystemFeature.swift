@@ -41,6 +41,7 @@ final class SystemFeature: Feature {
         }
         bridge.handle("system.allow") { [unowned self] a in
             guard !bridge.dryRun else { return nil }
+            if !Admin.allowed { bridge.emit("outside", true, force: true) }   // the notch would cover the password dialog
             do { try await Admin.ask() } catch Admin.Failure.cancelled { return nil }
             UserDefaults.standard.removeObject(forKey: Self.lidRefused)
             await matchLid()
@@ -87,7 +88,7 @@ final class SystemFeature: Feature {
     }
 
     private func emit() {
-        bridge.emit("system", ["dark": dark, "awake": awake != nil, "lid": awake != nil && Admin.ignoresLid, "focus": focus, "focusStatus": focusReady ? "ok" : "setup"])
+        bridge.emit("system", ["dark": dark, "awake": awake != nil, "lid": awake != nil && Admin.ignoresLid, "hasLid": Admin.hasLid, "focus": focus, "focusStatus": focusReady ? "ok" : "setup"])
     }
 
     private func darken(_ on: Bool) async throws {
@@ -125,7 +126,7 @@ final class SystemFeature: Feature {
 
     /// The assertion above only stops the Mac from dozing off. Closing the lid is another matter, and needs the administrator once.
     private func askForLid() async {
-        guard !Admin.allowed, !UserDefaults.standard.bool(forKey: Self.lidRefused) else { return }
+        guard Admin.hasLid, !Admin.allowed, !UserDefaults.standard.bool(forKey: Self.lidRefused) else { return }
         bridge.emit("outside", true, force: true)   // the notch would cover the password dialog
         do { try await Admin.ask() } catch Admin.Failure.cancelled { UserDefaults.standard.set(true, forKey: Self.lidRefused) } catch {}
     }
@@ -143,7 +144,7 @@ final class SystemFeature: Feature {
         repeat {
             matchAgain = false
             let on = awake != nil && !Self.batteryLow && !disallowing
-            if on, Admin.allowed, !Admin.ignoresLid {   // ignored already: ours, or another app's doing and not ours to undo
+            if on, Admin.hasLid, Admin.allowed, !Admin.ignoresLid {   // ignored already: ours, or another app's doing and not ours to undo
                 UserDefaults.standard.set(true, forKey: Self.lidLeft)
                 if guardian == nil { guardLid() }   // first, so that quitting halfway is covered too
                 lid = true

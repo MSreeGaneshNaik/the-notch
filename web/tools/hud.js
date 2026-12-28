@@ -88,8 +88,8 @@ const level=(name,glyph,draw,now)=>{let e,s,n,q,at=now();
 const from={volume:'audio',muted:'audio',output:'audio',mic:'audio',brightness:'display',keylight:'display',wifi:'wifi',bluetooth:'bluetooth',dark:'system',awake:'system',focus:'system',battery:'battery',track:'spotify',shelf:'shelf'},known={};
 for(const e of new Set(Object.values(from)))Native.on(e,v=>queueMicrotask(()=>known[e]=!!v&&(e!=='bluetooth'||v.status==='ok')));
 const watch=(k,f)=>{let old;on(k,v=>{const o=old;old=v;if(Native.settled()&&(!from[k]||known[from[k]])&&o!=null&&o!==''&&v!=null&&v!=='')f(v,o)})};
-// Apple shows its own pop-up unless the keys are ours, so a level shows for a key press, or for any change while they are.
-let switched=0;const levels={},gauge=(kind,keys,show)=>{levels[kind]=show;for(const k of keys)watch(k,()=>{if(show.up()||Native.last('keys')?.on&&Date.now()-switched>1500)show()})};
+// Apple shows its own pop-up unless the keys are ours (on, and Accessibility given), so a level shows for a key press, or for any change while they are.
+let switched=0;const levels={},ours=()=>{const k=Native.last('keys');return k?.on&&k.trusted},gauge=(kind,keys,show)=>{levels[kind]=show;for(const k of keys)watch(k,()=>{if(show.up()||ours()&&Date.now()-switched>1500)show()})};
 const speaker=()=>(get('outputs')||[]).find(o=>o.id===get('output'));
 
 gauge('volume',['volume','muted'],level('Volume','<path class="p" d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4z"/><path class="p" d="M15 9.800a3.200 3.200 0 0 1 0 4.400"/><path class="p" d="M17.400 7.500a6.400 6.400 0 0 1 0 9"/><path class="p" d="M19.800 5.200a9.600 9.600 0 0 1 0 13.600"/><path class="p" d="M16 9.500l5 5M21 9.500l-5 5"/>',
@@ -142,7 +142,7 @@ addEventListener('keydown',e=>{
  const step={ArrowUp:5,ArrowDown:-5}[e.key],side={ArrowLeft:-1,ArrowRight:1}[e.key],move=(k,low=0)=>Notch.set(k,Math.max(low,Math.min(100,get(k)+step)));
  if(step&&e.shiftKey){if(get('brightness')!=null)move('brightness',5)}
  else if(step){if(get('volume')!=null&&speaker()?.canSetLevel!==false){move('volume');Notch.set('muted',false)}}
- else if(side){const t=Notch.tools.filter(t=>!t.tab.hidden),i=t.findIndex(t=>t.tab.getAttribute('aria-current')==='true');if(!t.length)return;Notch.open(t[(i+side+t.length)%t.length].id)}
+ else if(side){const t=Notch.tools.filter(t=>!t.tab.hidden),i=t.findIndex(t=>t.tab.getAttribute('aria-current')==='true');if(!t.length)return;Notch.open(t.at(i<0&&side<0?-1:(i+side)%t.length).id)}
  else if(e.key===' '&&(at?.id==='hit'||!at?.closest('button,a'))){if(!e.repeat)Notch.now()?.ctl.toggle?.()}
  else if(e.key.toLowerCase()==='m'){if(!e.repeat)Notch.set('muted',!get('muted'))}
  else return;

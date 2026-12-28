@@ -187,7 +187,7 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
 
     private func hourlyCheck() {
         let last = UserDefaults.standard.double(forKey: "updateCheckedAt")
-        guard !bridge.dryRun, Date().timeIntervalSince1970 - last > Self.hour else { return }
+        guard !bridge.dryRun, abs(Date().timeIntervalSince1970 - last) > Self.hour else { return }
         Task { try? await checkUpdate() }
     }
 
@@ -270,11 +270,17 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
     private func attempt(_ work: @escaping @MainActor () async throws -> Void) {
         Task { do { try await work() } catch { alert(error.localizedDescription) } }
     }
+    /// Never straight from a Task: a modal loop inside a block of the main queue holds up the whole queue, alarms included.
     private func alert(_ text: String) {
-        let box = NSAlert()
-        box.messageText = text
-        NSApp.activate(ignoringOtherApps: true)
-        box.runModal()
+        RunLoop.main.perform {
+            MainActor.assumeIsolated {
+                let before = NSWorkspace.shared.frontmostApplication, box = NSAlert()
+                box.messageText = text
+                NSApp.activate(ignoringOtherApps: true)
+                box.runModal()
+                if before != .current { before?.activate() }
+            }
+        }
     }
 
     func check() -> [String] {

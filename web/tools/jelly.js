@@ -68,6 +68,7 @@ function jellyTrack(id, dark) {
 }
 
 /* one WebGL surface, compiled once at load, paints every slider; each slider keeps a plain canvas that receives the picture */
+const jellies = []; // every painted slider, in the page or not: a lost context leaves them all plain
 const jellyGL = (() => {
   const {W, T, UP, DOWN, PAD, M} = JELLY, canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: true}); if (!gl) return null;
   const make = (vs, fs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); }
@@ -77,8 +78,8 @@ const jellyGL = (() => {
   const x = -PAD, y = -UP, w = W + PAD * 2, hh = UP + T + DOWN, quad = new Float32Array([[x, y], [x + w, y], [x, y + hh], [x + w, y + hh]].flatMap(([a, b]) => [a, b, 0, 0, a, b, 0]));
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); [[0, 2, 0], [1, 2, 8], [2, 3, 16]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); });
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  canvas.addEventListener('webglcontextlost', () => document.querySelectorAll('.jelly').forEach(e => e.classList.add('plain')));
-  return {ratio: hh / w, paint(ctx, pw, ph, mesh, {h, x0, top, k, dark, depth}) {
+  canvas.addEventListener('webglcontextlost', () => jellies.forEach(e => e.classList.add('plain')));
+  return {lost: () => gl.isContextLost(), ratio: hh / w, paint(ctx, pw, ph, mesh, {h, x0, top, k, dark, depth}) {
     if (canvas.width < pw || canvas.height < ph) { canvas.width = Math.max(canvas.width, pw); canvas.height = Math.max(canvas.height, ph); }
     gl.viewport(0, canvas.height - ph, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(light.p); gl.uniform4f(light.u('view'), x, y, w, hh); gl.uniform1f(light.u('shift'), 0); gl.uniform1f(light.u('h'), h); gl.uniform1f(light.u('x0'), x0); gl.uniform1f(light.u('top'), top); gl.uniform1f(light.u('dark'), dark);
@@ -91,7 +92,8 @@ const jellyGL = (() => {
 })();
 
 function bindJelly(canvas, opt) {
-  if (!jellyGL) return null;
+  if (!jellyGL || jellyGL.lost()) return null;
+  jellies.push(canvas.parentNode);
   const {T, D, SX, M} = JELLY, N = 20, STEP = 1 / 240, X0 = 0, LO = 44, HI = 169, ctx = canvas.getContext('2d'), mesh = new Float32Array(M * 2 * 7);
   let dark = +opt.dark, later = 0, tint = 0;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -151,6 +153,7 @@ function bindJelly(canvas, opt) {
   }
   rest(); draw();
   new ResizeObserver(() => draw()).observe(canvas);
+  let dpr = devicePixelRatio; Notch.on('open', o => { if (o && dpr !== devicePixelRatio) { dpr = devicePixelRatio; draw(); } }); // the notch moved to a sharper screen
   return {
     theme(d) { dark = +d; clearTimeout(tint); if (canvas.closest('[inert]')) tint = setTimeout(draw, 700 + Math.random() * 500); else draw(); }, // hidden sliders repaint one by one after the flip
     set(v) { target = Math.max(0, Math.min(1, v / 100)); if (calm.matches) { rest(); draw(); return; }
@@ -166,8 +169,8 @@ function bindJelly(canvas, opt) {
 Notch.jelly=({label,min=0,max=100,value,on,out})=>{
  const id='jelly'+n++,e=document.createElement('label');e.className='jelly';e.innerHTML='<span></span><canvas></canvas><input type="range">';
  const [art,cv,i]=e.children;Object.assign(i,{min,max});i.setAttribute('aria-label',label);let s,v=value,txt='';
- const pct=()=>(v-min)/(max-min)*100,plain=()=>{s=null;e.classList.add('plain')};
- const say=p=>{const t=Math.round(min+(max-min)*p/100)+'%';if(t===txt)return;txt=t;art.querySelectorAll('[data-n]').forEach(x=>x.textContent=t);if(out){out.textContent=t;out.classList.toggle('on',p>68)}art.classList.toggle('hid',p>68)};
+ const pct=()=>Math.max(0,(v-min)/(max-min)*100),plain=()=>{s=null;e.classList.add('plain')};
+ const say=p=>{const t=Math.round(v<min&&p<1?v:min+(max-min)*p/100)+'%';if(t===txt)return;txt=t;art.querySelectorAll('[data-n]').forEach(x=>x.textContent=t);if(out){out.textContent=t;out.classList.toggle('on',p>68)}art.classList.toggle('hid',p>68)};
  Notch.on('dark',dark=>{art.innerHTML=jellyTrack(id,dark);txt='';
   if(s===undefined){s=bindJelly(cv,{value:pct(),dark,onValue:say});if(!s)plain()}else s?.theme(dark);say(pct())});
  e.set=x=>{if(x===v)return;v=x;i.value=x;i.setAttribute('aria-valuetext',Math.round(x)+'%');s?s.set(pct()):say(pct())};

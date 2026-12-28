@@ -13,7 +13,7 @@ const sparks=Array.from({length:10},(_,i)=>`<g transform="rotate(${i*36})"><path
 
 const {get,set,on,svg}=Notch,wait=ms=>new Promise(r=>setTimeout(r,ms)),status=area=>Native.last(area)?.status||'ok';
 let oops,oopsT;// one line for whatever macOS refused, over the tiles and the views
-const fail=e=>{if(!oops)return;oops.textContent=e.message;oops.classList.add('on');clearTimeout(oopsT);oopsT=setTimeout(()=>oops.classList.remove('on'),4500)};
+const fail=e=>{if(!oops)return;oops.textContent=e.message;oops.classList.add('on');clearTimeout(oopsT);oopsT=setTimeout(()=>oops.classList.remove('on'),4500)};Notch.oops=fail;
 /* A switch the Mac owns. A press shows at once and the command follows, always the newest press, one at a time. Snapshots that arrive
    meanwhile may still be the old state, so the Mac's word is taken only once it has had time to change. */
 const drive=(area,key,cmd)=>{let told,busy=false,wake;
@@ -36,7 +36,8 @@ const put=(e,s)=>{if(e.textContent!==s)e.textContent=s};
 const node=(cls,html)=>{const e=document.createElement('div');e.className=cls;e.innerHTML=html;return e};
 // Puts nodes into a box in order without touching the ones already in place; neighbours glide, new ones enter.
 const place=(box,want,enter)=>{const old=[...box.children];if(old.length===want.length&&want.every((n,i)=>n===old[i]))return;
- const was=new Map(old.map(n=>[n,n.offsetTop]));old.forEach(n=>want.includes(n)||n.remove());want.forEach((n,i)=>n===box.children[i]||box.insertBefore(n,box.children[i]||null));
+ const was=new Map(old.map(n=>[n,n.offsetTop])),had=document.activeElement;old.forEach(n=>want.includes(n)||n.remove());want.forEach((n,i)=>n===box.children[i]||box.insertBefore(n,box.children[i]||null));
+ if(had!==document.activeElement&&box.contains(had))had.focus({preventScroll:true});// moving a node drops its focus
  for(const n of want){const y=was.has(n)?was.get(n)-n.offsetTop:0;if(!was.has(n))move(n,enter,520,{easing:pop});else if(y)move(n,{transform:[`translateY(${y}px)`,'none']},420)}};
 
 // what is in use (the sound, the network) jumps out of the old icon as a drop, stretches on the way, lands with a splash and rings the new one
@@ -73,7 +74,8 @@ const mountBluetooth=(el,tiles,opener,sub)=>{
 
  const sink=d=>get('outputs').find(o=>o.address&&address(o.address)===address(d.id)),current=o=>o.id===get('output');
  // our own changes stand until macOS has caught up, so an echo never fights the finger
- const held=new Map,hold=(o,v)=>{const h=held.get(o.id);clearTimeout(h?.t);held.set(o.id,{...h,...v,t:setTimeout(()=>{held.delete(o.id);render()},400)})};
+ const held=new Map,hold=(o,v)=>{const h=held.get(o.id);clearTimeout(h?.t);
+  const drop=()=>{if(Notch.held())return void(held.get(o.id).t=setTimeout(drop,50));held.delete(o.id);render()};held.set(o.id,{...h,...v,t:setTimeout(drop,400)})};
  const sound=o=>current(o)?{level:get('volume'),muted:get('muted')}:{level:o.level,muted:o.muted,...held.get(o.id)},heard=o=>{const s=sound(o);return s.muted?0:s.level};
  const louder=(o,value)=>{if(current(o)){set('volume',value);set('muted',false);return}
   if(sound(o).muted)mute(o,false);hold(o,{level:value});Native.send('audio.deviceVolume',{id:o.id,value},'level '+o.id)};
@@ -81,17 +83,17 @@ const mountBluetooth=(el,tiles,opener,sub)=>{
  const charge=({battery:b={}})=>{const all=[b.main??null,b.left??null,b.right??null].filter(x=>x!==null);return all.length?Math.round(Math.min(...all)):null};
 
  const card=d=>{let c=cards.get(d.id);if(c)return c;
-  c=node('card up',`<button class="src"><i class="wave"></i><i class="wave"></i><i class="drop"></i>${svg(kinds[d.kind]||Notch.outputIcon(d.kind))}</button><div class="name"><b></b><span class="dim"><span></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span></div><span class="juice" role="img"><i><i></i></i></span><span class="num"></span><button class="cut-off">${svg('M6 6l12 12M18 6L6 18')}</button>`);
-  const q=s=>c.querySelector(s);c.setAttribute('role','group');c.setAttribute('aria-label',d.name);put(q('b'),d.name);
-  c.src=q('.src');c.drop=q('.drop');c.state=q('.dim span');c.num=q('.num');c.juice=q('.juice');c.off=q('.cut-off');c.src.setAttribute('aria-label','Play on '+d.name);c.off.setAttribute('aria-label','Disconnect '+d.name);
+  c=node('card up',`<button class="src"><i class="wave"></i><i class="wave"></i><i class="drop"></i>${svg('<g></g>')}</button><div class="name"><b></b><span class="dim"><span></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></span></div><span class="juice" role="img"><i><i></i></i></span><span class="num"></span><button class="cut-off">${svg('M6 6l12 12M18 6L6 18')}</button>`);
+  const q=s=>c.querySelector(s);c.setAttribute('role','group');
+  c.src=q('.src');c.drop=q('.drop');c.state=q('.dim span');c.num=q('.num');c.juice=q('.juice');c.off=q('.cut-off');
   c.src.onclick=()=>{const o=sink(d);if(o)set('output',o.id)};
-  c.off.onclick=async()=>{parting.add(d.id);render();try{await Native.call('bluetooth.disconnect',{id:d.id});await wait(4000)}catch(e){fail(e)}parting.delete(d.id);render()};
+  c.off.onclick=async()=>{c.had=c.contains(document.activeElement);parting.add(d.id);render();try{await Native.call('bluetooth.disconnect',{id:d.id});await wait(4000)}catch(e){fail(e)}c.had=false;parting.delete(d.id);render()};
   cards.set(d.id,c);return c};
 
  const join=d=>{let r=joins.get(d.id);if(r)return r;
   r=node('row','<span></span>'+joinButton('Connect'));r.name=d.name;r.btn=r.lastElementChild;put(r.firstElementChild,d.name);joins.set(d.id,r);
-  r.btn.onclick=async()=>{if(seek.has(d.id))return;seek.set(d.id,'busy');put(say,'Connecting '+d.name);render();
-   try{await Native.call('bluetooth.connect',{id:d.id});await wait(8000);if(seek.get(d.id)==='busy')throw new Error(d.name+' did not connect.')}catch(e){if(seek.get(d.id)==='busy'){seek.delete(d.id);fail(e);render()}}};
+  r.btn.onclick=async()=>{if(seek.has(d.id))return;const turn=r.turn=(r.turn||0)+1;seek.set(d.id,'busy');put(say,'Connecting '+d.name);render();
+   try{await Native.call('bluetooth.connect',{id:d.id});await wait(8000);if(r.turn===turn&&seek.get(d.id)==='busy')throw new Error(d.name+' did not connect.')}catch(e){if(seek.get(d.id)==='busy'){seek.delete(d.id);fail(e);render()}}};
   return r};
  // connected: the tick draws itself, then the row becomes a card
  const arrive=d=>{seek.set(d.id,'done');put(say,d.name+' connected');setTimeout(()=>{const r=joins.get(d.id),focus=r.contains(document.activeElement);seek.delete(d.id);render();const c=cards.get(d.id);if(!c?.isConnected)return;
@@ -105,10 +107,12 @@ const mountBluetooth=(el,tiles,opener,sub)=>{
   let lost=null;
   for(const d of all){
    if(!here(d)){const c=cards.get(d.id);
-    if(c?.isConnected&&!c.inert){leaving.add(d.id);if(c.contains(document.activeElement))lost=d.id;c.inert=true;
-     c.exit=move(c,{opacity:[1,0],transform:['none','translateX(46px) scale(.82)']},260,{easing:'cubic-bezier(.5,0,.8,.4)',fill:'both'});c.exit.onfinish=()=>{leaving.delete(d.id);render();c.exit.cancel()}}
-    const r=join(d),s=seek.get(d.id);r.classList.toggle('busy',!!s);r.classList.toggle('done',s==='done');r.btn.setAttribute('aria-label',(s?'Connecting ':'Connect ')+d.name)}
-   else{const c=card(d),o=sink(d),vol=!!o?.canSetLevel,b=charge(d),muted=o&&sound(o).muted;if(leaving.delete(d.id))c.exit.cancel();c.inert=parting.has(d.id);
+    if(c?.isConnected&&!c.exit){leaving.add(d.id);if(c.contains(document.activeElement)||c.had&&document.activeElement===document.body)lost=d.id;c.had=false;c.inert=true;
+     c.exit=move(c,{opacity:[1,0],transform:['none','translateX(46px) scale(.82)']},260,{easing:'cubic-bezier(.5,0,.8,.4)',fill:'both'});c.exit.onfinish=()=>{leaving.delete(d.id);render();c.exit?.cancel();c.exit=null}}
+    const r=join(d),s=seek.get(d.id);put(r.firstElementChild,d.name);r.classList.toggle('busy',!!s);r.classList.toggle('done',s==='done');r.btn.setAttribute('aria-label',(s?'Connecting ':'Connect ')+d.name)}
+   else{const c=card(d),o=sink(d),vol=!!o?.canSetLevel,b=charge(d),muted=o&&sound(o).muted;if(leaving.delete(d.id)){c.exit.cancel();c.exit=null}c.inert=parting.has(d.id);
+    if(c.told!==d.kind+d.name){c.told=d.kind+d.name;put(c.querySelector('b'),d.name);c.setAttribute('aria-label',d.name);c.src.setAttribute('aria-label','Play on '+d.name);c.off.setAttribute('aria-label','Disconnect '+d.name);
+     c.jelly?.querySelector('input').setAttribute('aria-label',d.name+' volume');c.src.lastElementChild.outerHTML=svg(kinds[d.kind]||Notch.outputIcon(d.kind))}
     if(vol&&!c.jelly){c.jelly=Notch.jelly({label:d.name+' volume',value:heard(o),out:c.num,on:v=>{const o=sink(d);if(o)louder(o,v)}});c.num.before(c.jelly)}
     c.classList.toggle('vol',vol);c.classList.toggle('power-only',!vol&&b!==null);
     if(vol){if(panel?.shown())c.jelly.set(heard(o))}/* hidden rubber costs frames; reveal catches up */
@@ -140,16 +144,16 @@ const fan=bars=>'<circle class="on" cx="12" cy="19" r="1.500"/>'+['M8.700 15.700
 const mountWifi=(el,tiles,opener,sub)=>{
  const wf=frame('bt net','Wi-Fi','Your networks',`<form class="pass" hidden><p class="dim"></p><div class="field in"><input type="password" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" aria-label="Show password" aria-pressed="false">${svg('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'+slash)}</button></div><p class="err" role="alert"></p><div class="do"><button type="button" class="btn">Cancel</button>${joinButton('Join')}</div></form>`);
  const $=s=>wf.querySelector(s),list=$('.list'),rows=$('.rows'),near=$('.near'),power=$('.power'),say=$('.say'),form=$('.pass'),field=$('.field input'),eye=$('.eye'),cards=new Map,joins=new Map;
- let last,panel,seek=null,done=false,asking=null,sure=null,sureT;el.append(wf);wf.inert=true;
+ let last,panel,seek=null,done=false,asking=null,turns=0,sure=null,sureT;el.append(wf);wf.inert=true;
 
  // opens the password step for a network, or closes it without one
  const ask=(n,err='')=>{const was=form.contains(document.activeElement);if(asking?.id!==n?.id){field.value='';show(false)}asking=n||null;form.hidden=!n;near.hidden=!!n;put(form.querySelector('.err'),err);
   if(n){put(form.firstElementChild,'Password for '+n.name);field.focus({preventScroll:true});if(err)field.select()}else if(was)$('.back').focus({preventScroll:true})};
  const show=v=>{field.type=v?'text':'password';eye.setAttribute('aria-pressed',v);eye.setAttribute('aria-label',v?'Hide password':'Show password')};
  eye.onclick=()=>{show(field.type==='password');field.focus({preventScroll:true})};
- const go=async(n,password)=>{if(seek)return;seek=n.id;put(say,'Joining '+n.name);render();
+ const go=async(n,password)=>{if(seek)return;const turn=++turns;seek=n.id;put(say,'Joining '+n.name);render();
   try{await Native.call('wifi.join',password===undefined?{id:n.id}:{id:n.id,password});if(asking?.id===n.id)ask();
-   await wait(8000);if(seek===n.id&&!done){seek=null;fail(new Error(`${n.name} did not connect.`));render()}}
+   await wait(8000);if(turn===turns&&seek===n.id&&!done){seek=null;fail(new Error(`${n.name} did not connect.`));render()}}
   catch(e){if(seek===n.id&&!done)seek=null;const locked=e.message==='password';if(locked||asking?.id===n.id)ask(n,!locked?e.message:password===undefined?'':'That password did not work.');else fail(e);render()}};
  form.onsubmit=e=>{e.preventDefault();if(field.value)go(asking,field.value);else field.focus()};form.querySelector('.do .btn').onclick=()=>ask();
  const forget=n=>{clearTimeout(sureT);if(sure!==n.id){sure=n.id;sureT=setTimeout(()=>{sure=null;render()},3000);render();return}// its password goes with it, so it takes a second press
@@ -206,9 +210,10 @@ Notch.tool({id:'switches',warm:true,name:'Switches',
   const cell=mounts[key]||key==='focus'?node('cell',''):null;let explain;
   b.onclick=()=>{if(key==='focus'&&Native.last('system')?.focusStatus==='setup')return explain(true);if(key==='bluetooth'&&status(key)!=='ok')return views.Bluetooth.reveal();
    b.classList.add('live');Notch.set(key,!Notch.get(key))};// the burst only plays for a real press
-  Notch.on(key,v=>b.setAttribute('aria-pressed',!!v));if(cell){cell.append(b);tiles.append(cell)}else tiles.append(b);
+  const lit=()=>b.setAttribute('aria-pressed',!!get(key)&&!b.disabled);Notch.on(key,lit);if(cell){cell.append(b);tiles.append(cell)}else tiles.append(b);
   if(key==='focus')explain=mountFocus(cell,b);
-  if(key==='awake'){const on=b.querySelector('.sub').firstElementChild;Native.on('system',s=>put(on,s.lid?'Lid closed too':'Lid open only'))}
+  if(key==='awake'){const on=b.querySelector('.sub').firstElementChild;Native.on('system',s=>put(on,s.hasLid===false?'On':s.lid?'Lid closed too':'Lid open only'))}
+  if(key==='mic'){const off=b.querySelector('.sub').lastElementChild;Native.on('audio',a=>{b.disabled=a.hasMic===false;put(off,b.disabled?'No microphone':'Off');lit()})}
   if(mounts[key]){const o=document.createElement('button');o.className='opener';o.setAttribute('aria-label',key==='wifi'?'Wi-Fi networks':'Bluetooth devices');o.innerHTML=svg('M9.500 5.500L16 12l-6.500 6.500');cell.append(o);later.push(()=>mounts[key](el,tiles,o,b.querySelector('.sub')))}}
  later.forEach(f=>f());oops=node('oops','');oops.setAttribute('role','alert');el.append(oops)}});
 }

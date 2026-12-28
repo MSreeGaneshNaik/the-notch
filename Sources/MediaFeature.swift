@@ -166,7 +166,7 @@ final class MediaFeature: Feature {
     private var appName: String { browser?.name ?? appURL?.deletingPathExtension().lastPathComponent ?? "Another app" }
     private var playingTab: Tab? {
         guard let browser, let title = now.info.string("title") else { return nil }
-        return tabs.first { $0.browser == browser.id && $0.title == Self.clean(title) }
+        return tabs.first { $0.browser == browser.id && ($0.title == title || $0.title == Self.clean(title)) }   // the title itself may start with "(500)"
     }
 
     private func publish() {
@@ -356,7 +356,8 @@ struct NowPlaying {
     private(set) var pos = 0.0, at = 0.0
 
     var playing: Bool { info.bool("playing") }
-    var length: Double { (info.double("durationMicros") ?? 0) / 1_000_000 }
+    /// Some live players say "live" with a length of many years.
+    var length: Double { let s = (info.double("durationMicros") ?? 0) / 1_000_000; return s < 1_000_000 ? s : 0 }
     var rate: Double { let r = info.double("playbackRate") ?? 1; return r > 0 ? r : 1 }
     func position(at clock: Double) -> Double {
         let reached = playing ? pos + (clock - at) / 1000 * rate : pos
@@ -385,6 +386,8 @@ struct NowPlaying {
         if n.position(at: 3000) != 9 { bad.append("position at double speed") }
         n.apply(["diff": true, "payload": ["playing": false, "artist": NSNull()] as [String: Any]], clock: 3000)
         if n.position(at: 9000) != 9 || n.length != 60 { bad.append("position after a pause") }
+        n.apply(["diff": true, "payload": ["durationMicros": 1_073_741_824_000_000]], clock: 9000)
+        if n.length != 0 { bad.append("live with a pretend length") }
         n.apply(["diff": false, "payload": [String: Any]()], clock: 9000)
         if !n.info.isEmpty { bad.append("stopped playing") }
         return bad

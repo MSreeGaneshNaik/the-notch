@@ -21,7 +21,7 @@ Read first: `Sources/Feature.swift`, `Sources/Bridge.swift`, `Sources/Tools.swif
 | Event | Snapshot | Commands |
 |---|---|---|
 | `screen` | `{shape:'notch'\|'island', width, height, fps, menuBar}` | `window.shape`, `window.open` (core only), `window.restart` (loads the page again as if the app had just started) |
-| `audio` | `{volume, muted, output:id, outputs:[{id, name, kind:'mac'\|'headphones'\|'earbuds'\|'speaker'\|'car'\|'soundbar'\|'display', address?, level, muted, canSetLevel}], mic:bool, hasMic}` `address` is a Bluetooth address, lowercase `aa:bb:cc:dd:ee:ff` | `audio.output{id}` `audio.deviceVolume{id,value}` `audio.deviceMute{id,on}` `audio.mic{on}` |
+| `audio` | `{volume, muted, output:id, outputs:[{id, name, kind:'mac'\|'headphones'\|'earbuds'\|'speaker'\|'car'\|'soundbar'\|'display', address?, level, muted, canSetLevel, canMute}], mic:bool, hasMic}` `canMute` can be true without `canSetLevel`: a mute and no volume. `address` is a Bluetooth address, lowercase `aa:bb:cc:dd:ee:ff` | `audio.output{id}` `audio.deviceVolume{id,value}` `audio.deviceMute{id,on}` `audio.mic{on}` |
 | `display` | `{brightness?, keylight?}` null = this Mac cannot | `display.brightness{value}` `display.keylight{value}` |
 | `keys` | `{on, trusted}` the volume and brightness keys show in the notch instead of Apple's pop-up | `keys.set{on}` (turning on asks for Accessibility) |
 | `keypress` | `{kind:'volume'\|'mute'\|'brightness'\|'keylight'}` a key was pressed: show the pop-up even if the level did not change | |
@@ -30,12 +30,12 @@ Read first: `Sources/Feature.swift`, `Sources/Bridge.swift`, `Sources/Tools.swif
 | `tabs` | `{status:'ask'\|'denied'\|'ok'\|'none', more, tabs:[{id, title, channel, url, videoId, thumb?, app}]}` `more`: another browser is open that macOS has not asked about. open YouTube tabs | `media.tabs` (asks) `media.tab{id}` brings it to the front |
 | `wifi` | `{on, status:'ok'\|'ask'\|'denied', current?:id, networks:[{id, name, note, bars:1..3, mbps, known, used, secure}]}` names need Location, hence status | `wifi.power{on}` `wifi.allow` `wifi.scan` `wifi.join{id, password?}` throws `'password'` when one is needed `wifi.forget{id}` |
 | `bluetooth` | `{on, status:'ok'\|'ask'\|'denied', devices:[{id:address, name, kind:'headphones'\|'earbuds'\|'speaker'\|'car'\|'soundbar'\|'mouse'\|'keyboard'\|'trackpad'\|'phone'\|'gamepad'\|'other', connected, battery:{main?, left?, right?, case?}}]}` paired devices | `bluetooth.allow` `bluetooth.power{on}` `bluetooth.connect{id}` `bluetooth.disconnect{id}` |
-| `system` | `{dark, awake, lid:bool, focus:bool, focusStatus:'ok'\|'setup'}` | `system.dark{on}` `system.awake{on}` `system.allow` (the administrator password, once) `system.disallow` `system.focus{on}` `system.focusSetup` |
+| `system` | `{dark, awake, lid:bool, hasLid:bool, focus:bool, focusStatus:'ok'\|'setup'}` `lid`: a closed lid is ignored right now. `hasLid` false = a desktop Mac: say nothing about a lid | `system.dark{on}` `system.awake{on}` `system.allow` (the administrator password, once) `system.disallow` `system.focus{on}` `system.focusSetup` |
 | `drag` | `{over}` files are over the notch (core opens the shelf) | |
 | `shelf` | `{files:[{id, name, kind, size, thumb?}]}` `kind` as in shelf.js KINDS | `shelf.add` (file picker) `shelf.remove{ids}` `shelf.restore{ids}` `shelf.drag{id}` call on press-and-move: starts a real macOS drag `shelf.open{id}` `shelf.reveal{id}` `shelf.airdrop{ids}` |
 | `clock.fired` | `{kind:'timer'\|'alarm', name, at}` | `clock.sync{timer:{running,end,mode}, alarms:[{at,name,on}]}` `clock.sound{times}` (0 stops it) `clock.allow` |
 | `battery` | `{has, level, charging, plugged, full, minutes?, mode:'low'\|'auto'\|'high', modes:[...], health?, cycles?}` | `battery.mode{mode}` |
-| `calendar` | `{status:'ask'\|'denied'\|'ok', events:[{id, title, date:'YYYY-MM-DD', allDay, from:'HH:MM', to:'HH:MM', color:'#hex', calendar, url?, editable}]}` from 60 days back to 1 year ahead, one entry per day an event touches | `calendar.allow` `calendar.save{id?, title, date, allDay, from, to}` returns id `calendar.remove{id}` |
+| `calendar` | `{status:'ask'\|'denied'\|'ok', events:[{id, title, date:'YYYY-MM-DD', allDay, from:'HH:MM', to:'HH:MM', color:'#hex', calendar, url?, editable}], weekStart}` `weekStart` is the first day of the week, 0 to 6 with 0 = Sunday. Events from 60 days back to 1 year ahead, one entry per day an event touches | `calendar.allow` `calendar.save{id?, title, date, allDay, from, to}` returns id `calendar.remove{id}` |
 | `reminders` | `{status:'ask'\|'denied'\|'ok', items:[{id, text, done, list}]}` | `reminders.allow` (returns the status) `reminders.add{text}` (returns the id) `reminders.done{id,on}` `reminders.remove{id}` |
 | `stats` | once a second while watched: `{cpu, gpu?, ram, mem:{apps, system, total} in GB, down, up in MB/s, procs:[{name, cpu, gpu?, ram}]}` top 8 | `stats.watch{on}` |
 | `weather` | `{status:'loading'\|'ok'\|'offline', at, places:[{id, name, tz, here, now:{temp, kind}, hours:[{t, temp, kind}] x24, sunrise, sunset (local hours, decimals), high, low}]}` temps in °C, `kind` as in weather.js | `weather.here` (asks for Location) `weather.search{q}` returns `[{id,name,detail}]` `weather.add{id}` `weather.remove{id}` `weather.refresh` |
@@ -56,6 +56,7 @@ The shared keys and who fills them. Other tools read them; only the owner transl
 | `wifi networks bluetooth devices dark awake focus` | switches.js | `devices` as in `bluetooth` |
 | `shelf` | shelf.js | array of files as in `shelf` |
 | `timer alarms` | timer.js | as in core.js; saved with `Native.save` |
+| `ringing` | timer.js | `''`, `'timer'` or `'alarm'`: what is ringing now; not saved |
 | `battery power` | battery.js | `battery` = the event, `power` = its mode |
 | `events` | calendar.js | |
 

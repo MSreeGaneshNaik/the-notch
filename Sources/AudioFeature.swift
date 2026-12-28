@@ -14,7 +14,10 @@ final class AudioFeature: Feature {
     private var current: AudioObjectID = 0
     private var heard: Set<String> = []                // listeners already added
     private var rescan = false, waiting = false
-    private var mutedLevel: [String: Float] = [:]      // outputs with no mute of their own, silenced by level 0
+    /// Outputs with no mute of their own, silenced by level 0. Saved, because the silence outlives the app. Read as Double, which takes any saved number.
+    private var mutedLevel: [String: Float] = (UserDefaults.standard.dictionary(forKey: "mutedLevel") as? [String: Double] ?? [:]).mapValues(Float.init) {
+        didSet { if mutedLevel != oldValue, !bridge.dryRun { UserDefaults.standard.set(mutedLevel, forKey: "mutedLevel") } }
+    }
     private var mutedMics: [String: Float] = [:]       // microphones muted here, and the level to give back
 
     private static let system = AudioObjectID(kAudioObjectSystemObject)
@@ -30,6 +33,17 @@ final class AudioFeature: Feature {
     }
 
     func start() {
+        // When the sound service of macOS restarts, every other listener and device number is void.
+        var restarted = Self.at(kAudioHardwarePropertyServiceRestarted)
+        _ = AudioObjectAddPropertyListenerBlock(Self.system, &restarted, DispatchQueue.main) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.connect() }
+        }
+        connect()
+    }
+
+    private func connect() {
+        heard = []
+        outputs = []
         for selector in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultInputDevice] {
             listen(Self.system, Self.at(selector), rescans: true)
         }
@@ -151,7 +165,8 @@ final class AudioFeature: Feature {
         let list: [[String: Any]] = outputs.map { o in
             let canSet = !knobs(o.device, Self.out).isEmpty
             return ["id": o.id, "name": o.name, "kind": o.kind, "address": o.address as Any? ?? NSNull(),
-                    "level": canSet ? Int((shown(o) * 100).rounded()) : 100, "muted": isMuted(o), "canSetLevel": canSet] as [String: Any]
+                    "level": canSet ? Int((shown(o) * 100).rounded()) : 100, "muted": isMuted(o), "canSetLevel": canSet,
+                    "canMute": canSet || muteKnob(o.device, Self.out) != nil] as [String: Any]
         }
         let playing = list.first { $0["id"] as? String == (try? now())?.id }
         bridge.emit("audio", ["volume": playing?["level"] ?? 0, "muted": playing?["muted"] ?? false, "output": playing?["id"] ?? "",
@@ -184,7 +199,10 @@ final class AudioFeature: Feature {
             let output = Output(device: device, id: id, name: name, kind: Self.kind(name, transport, source, id), address: Self.address(id, transport))
             if transport == kAudioDeviceTransportTypeBuiltIn { builtIn.append(output) } else { found.append(output) }
         }
+        let had = Set(outputs.map(\.device))
         outputs = builtIn + found
+        // Turned up elsewhere while it or this app was away: what was remembered is old.
+        for o in outputs where !had.contains(o.device) && mutedLevel[o.id] != nil && read(knobs(o.device, Self.out), o.device) > 0 { mutedLevel[o.id] = nil }
     }
 
     /// `hdpn` is the data source of the headphone socket.

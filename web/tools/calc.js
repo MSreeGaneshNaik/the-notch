@@ -35,7 +35,7 @@ const evaluate=src=>{
  const v=sum();if(p<t.length)throw MORE;
  if(Number.isNaN(v))throw 'No real answer';if(!Number.isFinite(v))throw 'Too big to show';return v};
 const calc=q=>{
- q=q.toLowerCase().replace(/[$€£¥₹]|=\s*$/g,'').replace(/(\d),(?=(\d\d,)*\d{3}(?!\d))/g,'$1'); // 1,234,567 and 12,34,567
+ q=q.toLowerCase().replace(/[$€£¥₹]|=\s*$/g,'').replace(/(?<![\d.,])[1-9]\d{0,2}(?:,\d{2,3})*,\d{3}(?![\d,])/g,m=>m.replace(/,/g,'')); // 1,234,567 and 12,34,567, not 0,125
  const m=q.match(/^(.*?)\s*([a-z°]+)\s+(?:in|to)\s+([a-z°]+)\s*$/);if(!m)return{v:evaluate(q),u:''};
  const a=unit(m[2]),b=unit(m[3]);if(!a||!b)throw UNIT;if(a.kind!==b.kind)throw 'Those units don’t match';
  return{v:add(evaluate(m[1])*a.f[0],(a.f[1]||0)-(b.f[1]||0))/b.f[0],u:b.kind==='temp'?'°'+m[3].replace('°','')[0].toUpperCase():m[3]}};

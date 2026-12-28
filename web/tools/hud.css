@@ -14,7 +14,7 @@
 .hd-burst{position:absolute;inset:-12px;z-index:-2;width:64px;height:64px;overflow:visible;fill:none;stroke:#fee3e3;stroke-width:2.200;stroke-linecap:round;opacity:0}
 .hd-t{flex:1;display:grid}
 .hd-t *{overflow:hidden;text-overflow:ellipsis}
-.hd-t b{font-size:15px}.hd-t .dim{font-size:13px}
+.hd-t b{font-size:15px;unicode-bidi:plaintext;text-align:left}.hd-t .dim{font-size:13px}
 .hd-end{font-size:17px;font-weight:600}
 .hd-fill{fill:currentColor;stroke:none}.hd-half{opacity:.5}.hd-hot{fill:var(--hot);stroke:none}.hd-thin{stroke-width:1.300}
 .hd-cut{stroke:var(--well);stroke-width:3;stroke-linecap:butt}

@@ -14,14 +14,15 @@ const clean=e=>e&&typeof e.id==='string'&&typeof e.title==='string'&&e.title.tri
 const order=(a,b)=>b.allDay-a.allDay||(a.from<b.from?-1:a.from>b.from?1:0);
 
 const kept=Native.load('calendar',[]),local=()=>Notch.get('events').filter(e=>!e.mac);
-let status='';
+let status='',weekStart,reweek=()=>{};
 Notch.set('events',(Array.isArray(kept)?kept:[]).map(clean).filter(Boolean));
-const settle=c=>{status=c.status;Notch.set('events',[...local(),...c.events.map(e=>({...e,mac:true}))])};
+const settle=c=>{if(Number.isInteger(c.weekStart)&&c.weekStart!==weekStart){weekStart=c.weekStart;reweek()}status=c.status;Notch.set('events',[...local(),...c.events.map(e=>({...e,mac:true}))])};
 Native.on('calendar',settle);
 Notch.on('events',()=>Native.save('calendar',local()));
 
-const fmt=o=>new Intl.DateTimeFormat([],o),clock=fmt({hour:'numeric',minute:'2-digit'}),full=fmt({weekday:'long',year:'numeric',month:'long',day:'numeric'}),long=fmt({weekday:'long'}),month=fmt({month:'long'}),short=fmt({weekday:'short'}),named=fmt({month:'long',year:'numeric'}),md=fmt({month:'long',day:'numeric'});
-const weekStart=(()=>{try{const l=new Intl.Locale(clock.resolvedOptions().locale);return(l.getWeekInfo?.()??l.weekInfo).firstDay%7}catch{return 1}})();
+// the grid counts Gregorian days, so the month names must too; these calendars only count the years differently
+const own=/^(buddhist|roc|japanese)$/.test(new Intl.DateTimeFormat().resolvedOptions().calendar),fmt=o=>new Intl.DateTimeFormat([],own?o:{calendar:'gregory',...o}),clock=fmt({hour:'numeric',minute:'2-digit'}),full=fmt({weekday:'long',year:'numeric',month:'long',day:'numeric'}),long=fmt({weekday:'long'}),month=fmt({month:'long'}),short=fmt({weekday:'short'}),named=fmt({month:'long',year:'numeric'}),md=fmt({month:'long',day:'numeric'});
+weekStart??=(()=>{try{const l=new Intl.Locale(clock.resolvedOptions().locale);return(l.getWeekInfo?.()??l.weekInfo).firstDay%7}catch{return 1}})();
 const until=ms=>{const m=Math.ceil(ms/MIN),h=Math.floor(m/60),d=Math.round(h/24);return m<=0?'now':m<60?`in ${m} min`:h<24?`in ${h}:${two(m%60)} hr`:`in ${d} day${d>1?'s':''}`};
 const COLORS=['Ink','Red','Coral','Blush'],SMOOTH='cubic-bezier(.22,1,.36,1)',phone='M20.500 16.300v2.500a1.800 1.800 0 0 1-2 1.800C10.500 20 4 13.500 3.400 5.500a1.800 1.800 0 0 1 1.800-2h2.500a1.800 1.800 0 0 1 1.800 1.500l.5 2.600a1.800 1.800 0 0 1-.5 1.600L8.200 10.500a14 14 0 0 0 5.300 5.300l1.300-1.300a1.800 1.800 0 0 1 1.600-.5l2.600.5a1.800 1.800 0 0 1 1.500 1.800z';
 
@@ -69,13 +70,13 @@ mount(el,ctx){
  pad.onclick=()=>tear();
  // runs whenever the tab shows, the minute changes or the page wakes: new date, new page, and one tear a day
  const check=delay=>{const k=key(new Date());
-  if(k!==today){const was=today;today=k;turn();if(sel===was&&!open)pick(k);paneFor(0)}
+  if(k!==today){const was=today;today=k;turn();if(sel===was&&!open)pick(k);paneFor(0);looks='';list(0)}
   if(ctx.visible()&&!document.hidden&&Native.load('calendar-day')!==k){Native.save('calendar-day',k);tear(delay)}};
  new MutationObserver(()=>check(380)).observe(el,{attributes:true,attributeFilter:['class']});Notch.on('open',()=>check(480));document.addEventListener('visibilitychange',()=>{check(0);tick()});
 
  /* the month */
  const on=k=>get('events').filter(e=>e.date===k).sort(order);
- const names=$('.names');for(let i=0;i<7;i++){const d=new Date(2026,1,1+weekStart+i),n=mk('span','',short.format(d));n.setAttribute('role','columnheader');n.setAttribute('aria-label',long.format(d));names.append(n)}
+ const names=()=>{$('.names').replaceChildren();for(let i=0;i<7;i++){const d=new Date(2026,1,1+weekStart+i),n=mk('span','',short.format(d));n.setAttribute('role','columnheader');n.setAttribute('aria-label',long.format(d));$('.names').append(n)}};
  const dots=pop=>cells.forEach(c=>{const l=on(c.k),s=l.slice(0,3).map(e=>e.color).join();c.b.setAttribute('aria-label',full.format(day(c.k))+(l.length?`, ${l.length} event${l.length>1?'s':''}`:''));
   if(s===c.s)return;c.s=s;c.dots.replaceChildren(...l.slice(0,3).map(e=>tint(mk('i',''),e.color)));if(pop)move(c.dots,{transform:['scale(0) translateY(-8px)','none']},{duration:600,easing:spring})});
  const mark=()=>{const i=cells.findIndex(c=>c.k===sel),stop=i<0?cells.findIndex(c=>c.k===view+'-01'):i;spot.classList.toggle('off',i<0);if(i>=0)spot.style.transform=`translate(${i%7*100}%,${Math.floor(i/7)*100}%)`;
@@ -94,7 +95,8 @@ mount(el,ctx){
  const step=n=>{const d=day(view+'-01');d.setMonth(d.getMonth()+n);return key(d).slice(0,7)};
  const [prev,next]=el.querySelectorAll('.arrow');prev.onclick=()=>show(step(-1));next.onclick=()=>show(step(1));
  $('.now').onclick=()=>{pick(today);show(today.slice(0,7));if(!calm.matches)spot.firstChild.animate({transform:['none','scale(1.3)','scale(.9)','none']},{duration:450})};
- panes.onclick=e=>{const b=e.target.closest('[data-date]');if(!b)return;pick(b.dataset.date);if(narrow.matches){dayView=true;sync()}else focusDay()};
+ // the grid may slide away under a double click: its first click chose the day
+ panes.onclick=e=>{const b=e.target.closest('[data-date]');if(!b||e.detail>1)return;pick(b.dataset.date);if(narrow.matches){dayView=true;sync()}else focusDay()};
  panes.ondblclick=e=>{if(!open)edit(null,panes)};
  panes.onkeydown=e=>{const k=e.target.dataset.date;if(!k||e.metaKey||e.ctrlKey||e.altKey)return;const w=(day(k).getDay()-weekStart+7)%7;let to={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-w,End:6-w}[e.key];
   if(e.key==='Enter'){e.preventDefault();pick(k);return edit(null,e.target)}
@@ -119,8 +121,8 @@ mount(el,ctx){
    else if(dir)move(li,{transform:[`translateX(${dir*44}px)`,'none'],opacity:[0,1]},{duration:420,delay:i*45,fill:'backwards'});
    else if(was!==undefined&&was!==tops[i])move(li,{transform:[`translateY(${was-tops[i]}px)`,'none']},{duration:420})});
   dropped=null};
- // ask the Mac; if it refuses, show its last word again and say why
- const ask=(name,args)=>Native.call(name,args).catch(e=>{settle(Native.last('calendar')||{status,events:[]});say(e.message)});
+ // ask the Mac; if it refuses, show its last word again and say why. Resolves to that reason, or ''
+ const ask=(name,args)=>Native.call(name,args).then(()=>'',e=>{settle(Native.last('calendar')||{status,events:[]});say(e.message);return e.message});
  const remove=(e,li)=>{const all=get('events').filter(o=>o.id===e.id),ghost=li.cloneNode(true),top=li.offsetTop;delete ghost.dataset.id;ghost.className+=' ghost';ghost.inert=true;ghost.style.top=top+'px';
   set('events',get('events').filter(o=>o.id!==e.id));
   if(!calm.matches){ul.after(ghost);ghost.animate([{transform:'none',opacity:1},{transform:'rotate(4deg) scale(.96)',opacity:1,offset:.25},{transform:'translate(30px,60px) rotate(16deg) scale(.7)',opacity:0}],{duration:420,easing:'ease-in'}).onfinish=()=>ghost.remove()}
@@ -135,7 +137,7 @@ mount(el,ctx){
  const times=()=>{f.date.disabled=f.allDay.disabled=many;f.from.disabled=f.to.disabled=many||f.allDay.checked;sheet.classList.toggle('whole',f.allDay.checked)};
  const fault=(msg='',...bad)=>{put($('.err'),msg);for(const n of['title','date','from','to']){const b=bad.includes(n);f[n].toggleAttribute('aria-invalid',b);if(b){f[n].setAttribute('aria-invalid','true');f[n].setAttribute('aria-describedby','cal-err')}else f[n].removeAttribute('aria-describedby')}
   if(!bad.length)return;f[bad[0]].focus();bad.forEach(n=>move(f[n].closest('.field'),{transform:['none','translateX(-7px)','translateX(6px)','translateX(-3px)','none']},{duration:320}))};
- const edit=(e,from)=>{hush();editing=e;opener=from;const hour=sel===today?Math.min(new Date().getHours()+1,23):9,v=e||{title:'',date:sel,allDay:false,from:time(hour*60),to:time(hour*60+60),color:1};many=!!e&&get('events').filter(o=>o.id===e.id).length>1;sheet.classList.toggle('mac',e?!!e.mac:status==='ok');
+ const edit=(e,from,draft)=>{hush();editing=e;opener=from;const hour=sel===today?Math.min(new Date().getHours()+1,23):9,v=e||{title:'',date:sel,allDay:false,from:time(hour*60),to:time(hour*60+60),color:1,...draft};many=!!e&&get('events').filter(o=>o.id===e.id).length>1;sheet.classList.toggle('mac',e?!!e.mac:status==='ok');
   f.title.value=v.title;f.date.value=v.date;f.from.value=v.allDay?'09:00':v.from;f.to.value=v.allDay?'10:00':v.to;f.allDay.checked=v.allDay;f.color.value=v.color;span=mins(f.to.value)-mins(f.from.value);times();fault(many?'Change the dates in Calendar':'');sheet.setAttribute('aria-label',e?'Edit event':'New event');
   const r=(from===panes?add:from).getBoundingClientRect(),o=el.getBoundingClientRect();sheet.style.transformOrigin=`${r.left+r.width/2-o.left-sheet.offsetLeft}px ${r.top+r.height/2-o.top-sheet.offsetTop}px`;
   open=true;sync();f.title.focus({preventScroll:true})};
@@ -147,7 +149,11 @@ mount(el,ctx){
   const made=mac?{color:1,...base,mac,title,date,allDay,from,to}:clean({...base,title,date,allDay,from,to,color:+f.color.value});
   if(narrow.matches)dayView=true;if(!editing||date!==editing.date||from!==editing.from||allDay!==editing.allDay)dropped=made.id;const keep=dropped;dropped=null;pick(date);dropped=keep;
   set('events',many?get('events').map(o=>o.id===made.id?{...o,title}:o):[...get('events').filter(o=>o.id!==made.id),made]);shut();
-  if(mac){ask('calendar.save',{...wire(made),id:editing?.id});if(date<shift(today,-60)||date>shift(today,365))say('Saved. Only the next year shows here')}};
+  if(!mac)return;const was=editing,far=date<shift(today,-60)||date>shift(today,365);
+  ask('calendar.save',{...wire(made),id:was?.id}).then(no=>{
+   if(no){if(!was&&!open){edit(null,add,{title,date,allDay,from,to});fault(no)}}// give back what was typed
+   else if(far)set('events',get('events').filter(o=>o.id!==made.id))});// the Mac does not send it, so nothing would ever replace this row
+  if(far)say('Saved. Only the next year shows here')};
  sheet.oninput=e=>{const n=e.target.name;if(n==='from'&&f.from.value)f.to.value=time(mins(f.from.value)+span);if(n==='to'&&f.to.value>f.from.value)span=mins(f.to.value)-mins(f.from.value);times();if($('.err').textContent&&!many)fault()};
  $('.cancel').onclick=shut;add.onclick=()=>edit(null,add);free.onclick=()=>edit(null,free);flip.onclick=()=>{dayView=!dayView;sync()};narrow.addEventListener('change',sync);
  addEventListener('keydown',e=>{if(e.key==='Escape'&&open&&ctx.visible()){e.stopImmediatePropagation();e.preventDefault();shut()}},true); // before the shell's Escape, which closes the notch
@@ -164,6 +170,6 @@ mount(el,ctx){
   timer=setTimeout(()=>{check(0);tick()},MIN-now%MIN+20)};
  call.onclick=()=>{if(status!=='ok')return ask('calendar.allow');ask('app.url',{url:ev.url});el.classList.add('calling');setTimeout(()=>el.classList.remove('calling'),1600)};
 
- turn();paneFor(0);sync();Notch.on('events',()=>{dots(true);list(0)});
+ reweek=()=>{names();paneFor(0)};turn();reweek();sync();Notch.on('events',()=>{dots(true);list(0)});
 }});
 }

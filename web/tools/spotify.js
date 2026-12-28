@@ -61,7 +61,7 @@ Notch.tool({id:'spotify',name:'Spotify',icon:'M9 18V6l11-2.5V15.5M9 18a3 3 0 1 1
  const times=p=>{put(gone,time(p));put(left,'-'+time(len()-Math.floor(p)))};
  const hold=v=>{held=v;bar.classList.toggle('held',v)};
  bar.onpointerdown=()=>hold(true);
- const drop=()=>{if(held){hold(false);seek(bar.querySelector('input').value*len())}};
+ const drop=()=>{if(!held)return;hold(false);if(Native.last('spotify')?.id===get('track').id)seek(bar.querySelector('input').value*len());else take()};// the song may have ended meanwhile
  addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
  bar.onkeydown=e=>{const d={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5}[e.key];if(d){e.preventDefault();seek(pos('track')+d)}};
  gone.after(bar);

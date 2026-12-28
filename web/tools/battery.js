@@ -37,7 +37,7 @@ Notch.tool({id:'battery',name:'Battery',
      <p aria-hidden="true">${Object.entries(MODES).map(([k,m])=>`<span class="${k}">${m.name}</span>`).join('')}</p><input type="range" min="0" step=".01" aria-label="Power mode"></div></div>
   <div class="devs up" role="group" aria-label="Connected devices"><div class="rack"></div><div class="off"><span role="status"></span><button class="btn"></button></div></div>`;
   el.querySelector('.glass').insertAdjacentHTML('beforeend',Notch.svg('<path d="M9 3v5M15 3v5M6 8h12v3.500a6 6 0 0 1-12 0zM12 17.500V21"/>'));
-  const q=s=>el.querySelector(s),cell=q('.cell'),liq=q('.liq'),crest=q('.crest'),pct=q('.pct'),est=q('.est'),dial=q('.modes'),range=q('.modes input');let mode,keys=['auto'],note='',asking=false,wait=0,was=false;
+  const q=s=>el.querySelector(s),cell=q('.cell'),liq=q('.liq'),crest=q('.crest'),pct=q('.pct'),est=q('.est'),dial=q('.modes'),range=q('.modes input');let mode,keys=['auto'],note='',gone=false,asking=false,wait=0,was=false;
   /* liquid: level and tilt are springs, chop is how rough the surface is. The loop sleeps once it is flat. */
   let y=100,vy=0,tilt=0,vt=0,chop=.4;
   // a little air is left at 100% and a little liquid at 1%
@@ -64,12 +64,15 @@ Notch.tool({id:'battery',name:'Battery',
   // the knob follows the finger and shows where it would land. Only letting go sends it, because macOS asks for a password each time.
   // Until the Mac says the mode has changed the knob goes back to the true one.
   const slide=v=>{range.value=v;dial.style.setProperty('--p',v/range.max);const k=keys[Math.round(v)]||'auto';dial.dataset.at=k;range.setAttribute('aria-valuetext',MODES[k].full)},park=()=>slide(Math.max(0,keys.indexOf(get('power'))));
-  const say=(s,gone)=>{note=s;draw();if(gone)setTimeout(()=>{if(note===s){note='';draw()}},4000)};
+  const say=(s,g=false)=>{note=s;gone=g;draw();fade()};
+  // a reason goes away 4 s after it can be seen: the password dialog closes the notch
+  const fade=()=>{if(!gone||!ctx.visible())return;gone=false;const s=note;setTimeout(()=>{if(note===s){note='';draw()}},4000)};on('open',fade);on('tab',fade);
   const choose=async k=>{clearTimeout(wait);wait=0;dial.classList.remove('hold','drag');park();if(asking||k===get('power'))return;
    asking=true;say('Waiting for your password');
    try{await Native.call('battery.mode',{mode:k});say('')}catch(e){say(e.message,true)}asking=false};
   // from the keyboard or a screen reader: walk to a stop first, it is sent after a short rest there
   const walk=d=>{slide(Math.max(0,Math.min(keys.length-1,keys.indexOf(dial.dataset.at)+d)));clearTimeout(wait);wait=setTimeout(()=>choose(dial.dataset.at),900)};
+  on('open',o=>{if(!o&&wait){clearTimeout(wait);wait=0;park()}});// leaving drops a choice that was not sent
   range.oninput=()=>{if(dial.classList.contains('hold'))slide(+range.value)};
   range.onchange=()=>{const d=Math.sign(range.value-keys.indexOf(dial.dataset.at));if(d&&!dial.classList.contains('hold'))walk(d)};
   range.onpointerdown=()=>{clearTimeout(wait);wait=0;dial.classList.add('hold')};range.onpointermove=e=>{if(e.buttons)dial.classList.add('drag')};

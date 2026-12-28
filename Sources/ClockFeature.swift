@@ -17,6 +17,7 @@ final class ClockFeature: Feature {
     private var served = Date.distantPast              // the last alarm time that was dealt with
     private var deadline: DispatchSourceTimer?
     private var bell: DispatchSourceTimer?
+    private var left = 0                               // chimes still to come
     private let chime = NSSound(named: "Glass")
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
 
@@ -41,6 +42,13 @@ final class ClockFeature: Feature {
             observers.append((center, center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.tick() }
             }))
+        }
+        // An alarm that came due while the app was off: look on from where the last run stopped.
+        let seen = UserDefaults.standard.double(forKey: "clock.seen")
+        if seen > 0 {
+            served = Date(timeIntervalSince1970: seen)
+            let from = max(served, Date().addingTimeInterval(-Self.late))
+            due = alarms.compactMap { a in Self.next(a.at, after: from, .current).map { (alarm: a, date: $0) } }
         }
         tick()
     }
@@ -77,7 +85,7 @@ final class ClockFeature: Feature {
             if t.end != rung {   // the same end again means the page missed the event, not that time is up twice
                 rung = t.end
                 if now.timeIntervalSince1970 - t.end / 1000 < Self.late {
-                    ring(8)
+                    ring(max(8, bell == nil ? 0 : left))   // an alarm already ringing keeps its minute
                     notify("\(t.mode) finished", "Time’s up")
                 }
             }
@@ -91,6 +99,7 @@ final class ClockFeature: Feature {
         }
         // The Mac's clock is nudged back a little now and then: that must not ring the same alarm twice.
         let from = served > now && served.timeIntervalSince(now) < 300 ? served : now
+        UserDefaults.standard.set(from.timeIntervalSince1970, forKey: "clock.seen")
         due = alarms.compactMap { a in Self.next(a.at, after: from, .current).map { (alarm: a, date: $0) } }
 
         deadline?.cancel()
@@ -110,15 +119,15 @@ final class ClockFeature: Feature {
         bell = nil
         chime?.stop()
         guard times > 0, !bridge.dryRun else { return }
-        var left = min(times, 33)
+        left = min(times, 33)
         let source = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
         source.schedule(deadline: .now(), repeating: 1.8)
         source.setEventHandler { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.chime?.stop()
-                if left == 0 { self.bell?.cancel(); self.bell = nil; return }
-                left -= 1
+                if self.left == 0 { self.bell?.cancel(); self.bell = nil; return }
+                self.left -= 1
                 self.chime?.play()
             }
         }

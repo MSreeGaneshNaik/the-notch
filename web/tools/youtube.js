@@ -83,7 +83,7 @@ mount(el,ctx){
  const tabs=t=>{const at=queue.scrollLeft;queue.replaceChildren();queue.classList.toggle('empty',!t.tabs?.length);
   if(t.status==='ask')note('','Show my YouTube tabs',look);
   else if(t.status==='denied')note('Not allowed to see your tabs.','Open settings',()=>Native.call('app.settings',{pane:'automation'}));
-  else if(!t.tabs?.length)note(t.status==='none'?'No browser is open.':'No YouTube tabs are open.','Look again',look);
+  else if(!t.tabs?.length)note(t.status==='none'?'No browser is open whose tabs can be shown.':'No YouTube tabs are open.','Look again',look);
   else for(const x of t.tabs){const b=document.createElement('button'),n=document.createElement('b'),src=safe(x.thumb);b.className='tile';b.dataset.url=x.url;b.title=x.title;b.setAttribute('aria-label',`Go to ${x.title} in ${x.app}`);
    b.innerHTML=`<span class="thumb">${svg(TV)}<span class="eq"><i></i><i></i><i></i></span></span>`;n.textContent=x.title;b.append(n);
    if(src){const i=new Image;i.alt='';i.draggable=false;i.onerror=()=>i.remove();i.src=src;b.firstChild.children[0].after(i)}

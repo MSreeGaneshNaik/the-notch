@@ -44,7 +44,7 @@ const draw=c=>{
 <div class="mark" aria-hidden="true"><i class="col"></i><div class="ride"><i class="knob"></i></div></div>${t.map((v,i)=>
  `<div class="hr" style="--i:${i}">${deg(v)}${icon(kind(c,i),isNight(c,i))}<span>${i?c.at(i).replace(' ',''):'Now'}</span></div>`).join('')}<input type="range" min="0" max="7" step="1" value="${Math.round(c.p)}" aria-label="Look ahead, by hour"></div></div>
 <div class="days up" role="group" aria-label="Next days">${c.days.map(({low:a,high:b,kind:k},i)=>
- `<div style="--i:${i}"><span class="day">${i?new Date(c.hours[0].t+i*864e5).toLocaleDateString([],{weekday:'short',timeZone:c.tz}):'Today'}</span>${icon(k)}<span class="lo dim">${deg(a)}</span><span class="range"><i style="left:${(a-min)/wide*100}%;right:${100-(b-min)/wide*100}%"></i></span><span class="hi">${deg(b)}</span></div>`).join('')}</div>`;
+ `<div style="--i:${i}"><span class="day">${i?new Date(c.hours[0].t+(12-c.hour+i*24)*36e5).toLocaleDateString([],{weekday:'short',timeZone:c.tz}):'Today'}</span>${icon(k)}<span class="lo dim">${deg(a)}</span><span class="range"><i style="left:${(a-min)/wide*100}%;right:${100-(b-min)/wide*100}%"></i></span><span class="hi">${deg(b)}</span></div>`).join('')}</div>`;
  const $=s=>c.el.querySelector(s);
  c.ui={big:$('.big .roll'),what:$('.what b'),clock:$('.clock'),input:$('input'),mark:$('.mark'),ride:$('.ride'),sun:$('.sunny'),moon:$('.moony'),dusk:$('.dusk'),gloom:$('.gloom'),dark:$('.sky.dark'),night:$('.night'),land:$('.land.dark'),deck:$('.deck'),puffs:$('.puffs'),rain:$('.rain'),fog:$('.fog'),snow:$('.snow'),bolt:$('.bolt')};
  c.ui.input.oninput=e=>c.go(+e.target.value);
@@ -128,10 +128,10 @@ Notch.tool({id:'weather',name:'Weather',
   const search=async()=>{const q=find.value.trim(),me=++turn;if(q.length<2)return cities.length?list():pop.hidden=true;
    try{const got=await Native.call('weather.search',{q})||[];if(me!==turn)return;
     if(!got.length)return tell('No city by that name');
-    pop.replaceChildren(...got.map(g=>row(g.name,g.detail,`Add ${g.name}, ${g.detail}`,()=>Native.call('weather.add',{id:g.id}).then(done,e=>tell(e.message)))));pop.hidden=false}
+    pop.replaceChildren(...got.map(g=>{const b=row(g.name,g.detail,`Add ${g.name}, ${g.detail}`,()=>Native.call('weather.add',{id:g.id}).then(done,e=>tell(e.message)));b.dataset.q=q;return b}));pop.hidden=false}
    catch(e){if(me===turn)tell(e.message)}};
   find.oninput=()=>{turn++;clearTimeout(wait);wait=setTimeout(search,250)};
-  find.onkeydown=e=>{if(e.key==='Enter'&&find.value.trim())pop.querySelector('button')?.click()};
+  find.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&pop.firstChild?.dataset.q===find.value.trim())pop.firstChild.click()}; // only a result of this very text
   el.addEventListener('keydown',e=>{if(e.key==='Escape'&&(edit||!pop.hidden)){e.stopPropagation();editing(false);if(cities.length)plus.focus()}});
   plus.onclick=()=>editing(!edit);
   note(empty,'What is it like outside?','Search for a city above, or start with where you are.','Use my location',here);
