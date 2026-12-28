@@ -6,7 +6,7 @@
    The pointer parts the dust as it passes. */
 function createBackdrop(canvas, opt = {}) {
   const ctx = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let dark = !!opt.dark, raf = 0, last = 0, W = 0, H = 0, t = 0, mx = -1e4, my = -1e4;
+  let dark = !!opt.dark, stop = null, fast = 0, W = 0, H = 0, t = 0, mx = -1e4, my = -1e4;
   let seed = 11; const rnd = () => ((seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 0x6D2B79F5 | 0) >>> 0) / 4294967296;
   let dots = [];
   function size() {
@@ -25,13 +25,13 @@ function createBackdrop(canvas, opt = {}) {
     }
   }
   function draw() { ctx.clearRect(0, 0, W, H); for (const d of dots) { ctx.globalAlpha = d.a * Math.max(0, Math.min(1, d.x / 40, (W - d.x) / 40, (H - d.y) / 60)) * (.75 + .25 * Math.sin(t + d.ph)); ctx.fillStyle = d.z > .55 ? (dark ? '#F87171' : '#DC2626') : (dark ? '#FEE2E2' : '#FFFFFF'); ctx.beginPath(); ctx.arc(d.x, d.y, d.s, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
-  function frame(now) { const dt = Math.min(.034, (now - last) / 1000); last = now; size(); step(dt); draw(); raf = requestAnimationFrame(frame); }
-  function wake() { if (calm.matches) return; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function frame(now, dt) { dt = Math.min(.034, dt); step(dt); draw(); return now > fast ? 'slow' : true; } // every frame only while a shove is flying
+  function wake() { if (!calm.matches) stop ||= Notch.frame(frame); }
   const move = e => { const b = canvas.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; };
   addEventListener('pointermove', move, {passive: true});
-  function push(x, y, f) { for (const d of dots) { const dx = d.x - x, dy = d.y - y, r = Math.hypot(dx, dy) || 1, k = f * Math.exp(-r / 220); d.vx += dx / r * k; d.vy += dy / r * k; } wake(); }
-  size();
-  return {push, open() { wake(); push(W / 2, 0, 620); }, theme(d) { dark = d; draw(); }, sleep() { cancelAnimationFrame(raf); raf = 0; }, destroy() { cancelAnimationFrame(raf); raf = 0; removeEventListener('pointermove', move); }};
+  function push(x, y, f) { for (const d of dots) { const dx = d.x - x, dy = d.y - y, r = Math.hypot(dx, dy) || 1, k = f * Math.exp(-r / 220); d.vx += dx / r * k; d.vy += dy / r * k; } fast = performance.now() + 900; wake(); }
+  size(); new ResizeObserver(size).observe(canvas); // asking for the size every frame would force a layout
+  return {push, open() { wake(); push(W / 2, 0, 620); }, theme(d) { dark = d; draw(); }, sleep() { stop?.(); stop = null; }, destroy() { stop?.(); stop = null; removeEventListener('pointermove', move); }};
 }
 
 /* Notch wiring: runs only while the notch is open. It fades out towards the edges of the window, which would otherwise cut it off */

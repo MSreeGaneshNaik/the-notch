@@ -7,8 +7,7 @@
 .t-stats .gauge .face{inset:5.5%}
 .t-stats .ticks g{stroke:var(--dim);opacity:.35}
 .t-stats .ticks .lit{stroke:var(--hot);opacity:1}
-.t-stats .lit path{opacity:0;transition:opacity .5s}
-.t-stats .lit .on{opacity:1;transition-duration:.1s}
+.t-stats .lit path{opacity:0}
 .t-stats .hand{will-change:transform;transform:rotate(-135deg)}
 .t-stats .hand i{position:absolute;inset:5.5%;border-radius:50%;background:radial-gradient(circle at 50% 14%,#f15f5f80,#f15f5f00 26%),conic-gradient(from -80deg,#f15f5f00,#f15f5f66 80deg,#f15f5f00 80deg);-webkit-mask:radial-gradient(closest-side,#0000 60.500%,#000 61.500%);mask:radial-gradient(closest-side,#0000 60.500%,#000 61.500%)}
 .t-stats .hand path{fill:var(--hot);stroke:var(--hot);stroke-width:2;stroke-linejoin:round}
@@ -27,10 +26,9 @@
 .t-stats canvas{display:block;height:100%;will-change:transform}
 .t-stats .plot .dim{position:absolute;left:16px;top:10px}
 .t-stats .tip{position:absolute;right:12px;top:6px;width:0;height:0;will-change:transform}
-.t-stats .tip::before,.t-stats .tip::after{content:"";position:absolute;border-radius:50%}
-.t-stats .tip::before{inset:-12px;background:radial-gradient(#f15f5f99,#f15f5f00 68%)}
+.t-stats .tip i,.t-stats .tip::after{content:"";position:absolute;border-radius:50%}
+.t-stats .tip i{inset:-12px;will-change:transform;background:radial-gradient(#f15f5f99,#f15f5f00 68%)}
 .t-stats .tip::after{inset:-4px;background:radial-gradient(circle at 35% 30%,#fff,var(--hot-soft) 35%,var(--hot))}
-.tool.on .tip::before{animation:st-beat 2s infinite var(--smooth)}@keyframes st-beat{0%,100%{transform:scale(.8)}35%{transform:scale(1.15)}}
 /* memory: 32 cells, each a 32nd of what this Mac has, in a glass tube */
 .t-stats .mem{grid-area:mem;display:grid;align-content:space-between}
 .t-stats .mem p{display:flex;justify-content:space-between;line-height:18px}

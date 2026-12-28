@@ -23,11 +23,12 @@ const paint=()=>document.documentElement.dataset.mode=data.dark?'dark':'light';p
 // light/dark: colours switch in one frame under a veil of the old material, which then fades. Canvases listen to 'mode', fired once the new colours are in.
 const fade=v=>{const veils=calm.matches?[]:document.querySelectorAll('.veil'),old=getComputedStyle(root).getPropertyValue('--bg');paint();(subs.mode||[]).forEach(f=>f(v));
  veils.forEach(e=>{e.style.background=old;e.animate({opacity:[.88,0]},{duration:420,easing:'cubic-bezier(.4,0,.2,1)'})})};
-/* one frame loop for the whole page; it sleeps when nobody needs it */
+/* one frame loop for the whole page; it sleeps when nobody needs it.
+   A job that returns 'slow' is content with 60 a second. When all are, the loop does not ask for every frame of a 120 Hz screen: asking alone costs nearly as much as drawing. */
 const jobs=new Set;let raf=0,last=0;
 const loop=t=>{const dt=last?Math.min(.05,(t-last)/1000):1/60;last=t;
- for(const j of jobs)if(j(t,dt)===false)jobs.delete(j);
- raf=jobs.size?requestAnimationFrame(loop):(last=0)};
+ let slow=true;for(const j of jobs){const r=j(t,dt);if(r===false)jobs.delete(j);else if(r!=='slow')slow=false}
+ raf=!jobs.size?(last=0):slow?setTimeout(()=>raf=requestAnimationFrame(loop),9):requestAnimationFrame(loop)}; // 9 ms: past the next frame at 120 Hz, before it at 100 and less
 const frame=f=>{jobs.add(f);raf||=requestAnimationFrame(loop);return()=>jobs.delete(f)};
 
 /* shape: springs [value, velocity, target, stiffness, damping] keep their velocity, so open/close can be reversed mid-flight.
@@ -84,7 +85,7 @@ const show=id=>{const t=tools.find(t=>t.id===id)||tools[0];if(!t)return;const i=
  aim();
  if(tabs.scrollWidth>tabs.clientWidth)t.tab.scrollIntoView({behavior:calm.matches?'auto':'smooth',inline:'center',block:'nearest'});
  if(open){layout();run(t)}set('tab',t.id)};
-const run=t=>t.jobs.forEach(f=>frame(f.w??=(n,d)=>open&&cur===t&&t.jobs.has(f)?(f(n,d)===false&&t.jobs.delete(f),undefined):false));
+const run=t=>t.jobs.forEach(f=>frame(f.w??=(n,d)=>open&&cur===t&&t.jobs.has(f)?(d=f(n,d),d===false&&t.jobs.delete(f),d||undefined):false));
 const openTo=id=>{open=true;clearTimeout(hudT);hudT=0;show(id||cur?.id);layout();set('open',true);Native.call('window.open',{open}).catch(()=>{})};
 const close=()=>{if(!open)return;if(panel.contains(document.activeElement))hit.focus({preventScroll:true});open=false;layout();set('open',false);Native.call('window.open',{open}).catch(()=>{})};
 

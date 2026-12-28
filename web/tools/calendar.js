@@ -155,13 +155,14 @@ mount(el,ctx){
    else if(far)set('events',get('events').filter(o=>o.id!==made.id))});// the Mac does not send it, so nothing would ever replace this row
   if(far)say('Saved. Only the next year shows here')};
  sheet.oninput=e=>{const n=e.target.name;if(n==='from'&&f.from.value)f.to.value=time(mins(f.from.value)+span);if(n==='to'&&f.to.value>f.from.value)span=mins(f.to.value)-mins(f.from.value);times();if($('.err').textContent&&!many)fault()};
- $('.cancel').onclick=shut;add.onclick=()=>edit(null,add);free.onclick=()=>edit(null,free);flip.onclick=()=>{dayView=!dayView;sync()};narrow.addEventListener('change',sync);
+ $('.cancel').onclick=shut;add.onclick=()=>edit(null,add);free.onclick=()=>status==='ask'||status==='denied'?call.click():edit(null,free);flip.onclick=()=>{dayView=!dayView;sync()};narrow.addEventListener('change',sync);
  addEventListener('keydown',e=>{if(e.key==='Escape'&&open&&ctx.visible()){e.stopImmediatePropagation();e.preventDefault();shut()}},true); // before the shell's Escape, which closes the notch
 
  /* the next video call; until Calendar is connected, the button that connects it */
  const tick=()=>{clearTimeout(timer);const now=Date.now(),off=status==='ask'||status==='denied';
   ev=get('events').filter(e=>e.url&&!e.allDay&&stamp(e,'to')>now).sort((a,b)=>stamp(a,'from')-stamp(b,'from'))[0]||null;
   call.hidden=!ev&&!off;el.classList.toggle('off',off);
+  put($('.free b'),off?'No calendar access':'Nothing planned');put($('.free span'),!off?'Add an event':status==='ask'?'Connect to see your events':'Turn on to see your events');
   const ms=ev?stamp(ev,'from')-now:0;el.classList.toggle('soon',!!ev&&ms<15*MIN);
   if(ev||off){const[top,sub,label]=!off?['Join',until(ms),`Join ${ev.title}, ${until(ms)}`]:status==='ask'?['Connect','Calendar','Connect Calendar']:['Turn on','Calendar','Calendar access is off. Open Settings to turn it on'];
    put($('.say b'),top);put($('.say span'),sub);if(call.getAttribute('aria-label')!==label){call.setAttribute('aria-label',label);call.title=label}
