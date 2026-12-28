@@ -10,10 +10,11 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(max-width: 600px)" srcset="assets/demo-phone.svg">
-    <img src="assets/demo.svg" width="100%" alt="A pointer clicks the black notch and a soft panel springs out of it on Home. In Volume, an orange rubber slider is dragged from 30 to 62 percent. In Switches, dark mode is turned on and the whole panel goes dark. In Clock, a 25 minute timer starts. A click elsewhere closes the panel, and the countdown stays beside the notch.">
-  </picture>
+  <a href="assets/demo.mp4"><picture>
+    <source media="(max-width: 600px)" srcset="assets/demo-phone.webp">
+    <img src="assets/demo.webp" width="100%" alt="A film of The Notch. A click on the black notch springs the panel open on Home. An orange rubber volume slider is dragged and the sound moves to the headphones. Dark mode turns on, then Keep awake. The sun is dragged across the sky to set a 15 minute timer, and the countdown stays beside the closed notch. A picture is dropped on the notch and lands on the file shelf. Spotify, Calendar, Battery, Weather and System follow.">
+  </picture></a><br>
+  <sub>The real app page with made-up data. Click it for the sharper film.</sub>
 </p>
 
 ## Install
@@ -38,7 +39,7 @@ You need a Mac with Apple silicon, macOS 14 or later, and Apple's Command Line T
 Run the same line again. If you already have the newest version it says so and stops. Otherwise it shows the version you have and the one you are getting, rebuilds and replaces the app, and your settings stay as they are.
 
 <p align="center">
-  <img src="docs/update.gif" width="760" alt="The same installer finding an update. The notch reads Update found, you have 1.0.0, newest is 1.0.1, and keeps both versions in view while it downloads, builds and tests.">
+  <img src="docs/update.gif" width="760" alt="The same installer finding an update. The notch reads Update found, you have 1.1.0, newest is 1.1.1, and keeps both versions in view while it downloads, builds and tests.">
 </p>
 
 To rebuild anyway, put `NOTCH_FORCE=1` in front of `bash`.
@@ -83,10 +84,10 @@ While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd
 | **YouTube** | Play, pause and move around in the video playing in your browser, and jump to any open YouTube tab |
 | **Volume** | A rubber slider for the sound. Pick an output and the sound moves there |
 | **Brightness** | The screen and the keyboard light, with settings for day, evening and night |
-| **Switches** | Wi-Fi with its networks, Bluetooth with its devices, Focus, dark mode, keep awake (with the lid closed too) and the microphone |
-| **File shelf** | Drop files on the notch, drag them out somewhere else later, or send them with AirDrop |
 | **Clock** | Alarm, timer and stopwatch. Drag the sun across the sky to set the time |
 | **Battery** | Charge, time left, health and cycles, the batteries of your Bluetooth devices, and the power mode |
+| **Switches** | Wi-Fi with its networks, Bluetooth with its devices, Focus, dark mode, keep awake (with the lid closed too) and the microphone |
+| **File shelf** | Drop files on the notch, drag them out somewhere else later, or send them with AirDrop |
 | **Calendar** | The month and your events. Add and delete them, and join a video call from its event |
 | **To-dos** | A list and a quick note kept on this Mac, or your default list in Apple Reminders |
 | **System** | Processor, graphics, memory, network, and the apps using the most |
