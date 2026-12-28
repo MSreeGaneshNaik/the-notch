@@ -96,7 +96,7 @@ T('shelf');say('Drag files onto it and pick them up later');look(1,1);
 for(let i=0;i<16;i++){file=(i+1)/16;await tick()}held=1;
 await move('#hit',.8,.5,.2);await inner.evaluate(()=>Native.receive('drag',{over:true}));await wait(.35);
 await move('.t-shelf',.7,.3,.42);await wait(.15);held=0;
-await inner.evaluate(t=>{Native.receive('drag',{over:false});Native.receive('shelf',{files:[{id:'p',name:'Poster.jpg',kind:'image',size:1900000,thumb:t}]})},poster);
+await inner.evaluate(t=>{Native.receive('drag',{over:false,dropped:true});Native.receive('shelf',{files:[{id:'p',name:'Poster.jpg',kind:'image',size:1900000,thumb:t}]})},poster);
 for(let i=0;i<8;i++){file=1-(i+1)/8;await tick()}await wait(1.2);
 T('run');say('Fifteen tools, one click away');
 for(const[id,s]of[['Spotify',1],['Calendar',1.25],['Battery',.9],['Weather',1],['System',1.5]]){await tab(id,.4);await wait(s)}
