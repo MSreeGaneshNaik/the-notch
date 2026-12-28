@@ -65,4 +65,8 @@ const write=async(p,title,date)=>{await p.click(cal+'.add');await p.fill(cal+'[n
 {const p=await page('stats',{extra:`Mock.handle('stats.watch',({on})=>on?Array.from({length:34},(_,i)=>({cpu:i*2,gpu:null,ram:70,mem:{apps:9,system:3,total:24}})):null);`});
  same(await p.evaluate(()=>{const c=document.querySelector('.t-stats canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,has=x=>{for(let y=0;y<c.height;y++)if(d[(y*c.width+x)*4+3])return true;return false};
   return [has(Math.round(c.width*.1)),has(Math.round(c.width*.9)),document.querySelector('.t-stats .mem .dim').textContent,document.querySelector('.t-stats .net b').textContent]}),[true,true,'12.0 of 24 GB','–'],'the graph is full as soon as the tab opens');await done(p)}
+for(const status of ['ask','denied']){const p=await page('calendar',{extra:`Mock.want('calendar-${status}');`}),free=()=>texts(p,cal+'.free b').then(l=>l[0]);
+ same(await free(),'No calendar access',`a calendar it may not read (${status}) is not called empty`);
+ await p.click(cal+'.free');same(await p.evaluate(()=>sent.filter(c=>c[0]==='calendar.allow').length),1,'and a press there asks for access');await wait(p,900);
+ await p.evaluate(()=>Native.receive('calendar',{status:'ok',events:[],weekStart:0}));await wait(p,100);same(await free(),'Nothing planned','with access an empty day is');await done(p)}
 await end(bad);
