@@ -13,7 +13,7 @@ ID="com.jericho.thenotch"
 APP="/Applications/The Notch.app"
 
 # ---------------------------------------------------------------- what the work says, and to whom
-# The work runs behind the show and reports in lines: step|title|why  done|detail|seconds  fail|message  finish|kind,
+# The work runs behind the show and reports in lines: step|title|why  done|detail|seconds  fail|message  finish|kind|version|note,
 # versions|headline|sentence|badge  tell|a newer "why" for the step under way.
 # Without a show (a log file, NO_COLOR, a tiny window) the same lines are printed as plain text.
 emit() {
@@ -23,7 +23,7 @@ emit() {
     done) printf '  Done: %s (%ss)\n' "$2" "$3" ;;
     fail) printf '\nStopped: %s\n' "$2" >&2 ;;
     versions) printf '\n%s\n  %s\n' "$2" "$3" ;;
-    finish) card "$2" "$3"; printf '\n%s\n\n' "$CARD_TITLE"
+    finish) card "$2" "$3" "${4:-}"; printf '\n%s\n\n' "$CARD_TITLE"
             for i in 0 1 2 3 4; do printf '  %-10s%s\n' "${CARD_KEY[$i]}" "${CARD_TEXT[$i]}"; done
             printf '\n  %s\n\n' "$CARD_NOTE" ;;
   esac
@@ -40,6 +40,7 @@ card() {
     updated)   CARD_TITLE="The Notch is updated";    CARD_NOTE="macOS may ask for permissions again" ;;
     *)         CARD_TITLE="The Notch is up to date"; CARD_NOTE="Nothing to download or rebuild" ;;
   esac
+  if [ -n "$3" ]; then CARD_NOTE="$3"; fi
 }
 
 # ---------------------------------------------------------------- the work
@@ -73,8 +74,10 @@ work() {
   if [ -n "$latest" ] && [ "$installed" = "$latest" ] && [ "${NOTCH_FORCE:-0}" != 1 ]; then
     ok "You have the newest, $have"
     compare current "$have" "$have"
+    twins
+    if [ -n "$EXTRA" ]; then pkill -x TheNotch || true; sleep 1; fi    # it may have been one of them that was running
     pgrep -x TheNotch >/dev/null || open "$APP"
-    emit finish current "$SPAN"; return
+    emit finish current "$SPAN" "$EXTRA"; return
   fi
   new="$(curl -fsSL -m 20 "https://raw.githubusercontent.com/$REPO/${latest:-$BRANCH}/Resources/Info.plist" 2>/dev/null \
     | grep -A1 CFBundleShortVersionString | sed -n 's/.*<string>\([0-9.]*\)<.*/\1/p' || true)"
@@ -107,7 +110,18 @@ work() {
 
   cd "$TMP"/the-notch-*
   NOTCH_COMMIT="${latest:-unknown}" /bin/bash ./build.sh --install || exit 1
-  emit finish "$kind" "$SPAN"
+  twins
+  emit finish "$kind" "$SPAN" "$EXTRA"
+}
+# One copy is enough: The Notch in any other folder of this person's goes away. What it saved is kept elsewhere, and all copies share it.
+twins() {
+  local f n=0
+  while IFS= read -r f; do
+    case "$f" in "$APP"|"$HOME/.Trash/"*) continue ;; "${APP%/*}/"*|"$HOME/"*) ;; *) continue ;; esac
+    [ "$(defaults read "$f/Contents/Info" CFBundleIdentifier 2>/dev/null || true)" = "$ID" ] || continue
+    if rm -rf "$f" 2>/dev/null; then n=$((n + 1)); fi
+  done < <(mdfind "kMDItemCFBundleIdentifier == '$ID'" 2>/dev/null; printf '%s\n' "$HOME/Applications/The Notch.app" "$APP.old" "$APP.new")
+  EXTRA=""; if [ "$n" != 0 ]; then EXTRA="Extra copies of the app removed: $n"; fi
 }
 megabytes() {
   local n; n="$(wc -c <"$TMP/source" 2>/dev/null || echo 0)"
@@ -118,8 +132,8 @@ megabytes() {
 demo() {
   step "Checking this Mac" "It needs macOS 14 and Apple silicon"; sleep 0.4; ok "macOS 15.5, Apple M3"
   step "Checking the version" "This Mac's against the newest one"; sleep 0.6
-  if [ "$1" = current ]; then ok "You have the newest, 1.1.2"; compare current 1.1.2 1.1.2; emit finish current "$SPAN"; return; fi
-  if [ "$1" = update ]; then ok "1.1.1 here, 1.1.2 is out"; compare updated 1.1.1 1.1.2; else ok "1.1.2"; compare installed "" 1.1.2; fi
+  if [ "$1" = current ]; then ok "You have the newest, 1.1.3"; compare current 1.1.3 1.1.3; emit finish current "$SPAN"; return; fi
+  if [ "$1" = update ]; then ok "1.1.2 here, 1.1.3 is out"; compare updated 1.1.2 1.1.3; else ok "1.1.3"; compare installed "" 1.1.3; fi
   step "Finding Apple's Swift compiler" "The app is built on your own Mac"; sleep 0.4; ok "Swift version 6.1"
   step "Downloading the source" "Into a folder that is deleted after"
   local i; for i in 0.2 0.5 0.7 1.0 1.2 1.5 1.7; do sleep 0.25; emit tell "$i MB has arrived"; done; ok "1.7 MB from GitHub"
@@ -446,7 +460,7 @@ show() {
           done) RAIN=""; base=$((base + weight)); weight=0; i=${#LISTED[@]}; TITLES[i]="$title"; DETAILS[i]="$a"; TIMES[i]="$b"; finished "$i" "$title" "$a" "$b" ;;
           fail) problem="$a"; SCENE=fail; NAME="Stopped"; RAIN=""; WHY="Nothing on your Mac was changed"; SF=0; TONE=1
                 [ "$swell" -lt 8 ] || WHY="It got as far as installing" ;;
-          finish) card "$a" "$b"; won=1; base=1000; weight=0; hold=16; SCENE=full; f=0 ;;
+          finish) card "$a" "$b" "$v"; won=1; base=1000; weight=0; hold=16; SCENE=full; f=0 ;;
         esac
       elif ! kill -0 "$WORKER" 2>/dev/null && ! IFS='|' read -r kind a b v <&3; then
         problem="The installer stopped without saying why."; SCENE=fail; NAME="Stopped"; WHY="The details are below"; SF=0; TONE=1

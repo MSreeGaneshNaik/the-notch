@@ -47,7 +47,11 @@ const build=()=>{view=document.createElement('div');view.className='st';view.set
  const turns=view.querySelectorAll('.turn button'),turn=n=>{view.classList.toggle('two',n===1);turns.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));view.querySelectorAll('.pg').forEach((p,i)=>p.inert=i%2!==n)};
  turns.forEach((b,i)=>b.onclick=()=>turn(i));turn(0);page=turn;
  $('.back').onclick=()=>hide(true);home.el.append(view);view.offsetWidth};
-Native.on('app',()=>draw());Native.on('keys',()=>draw());
+// A new version shows beside the title on every tab until it is installed.
+const fresh=document.createElement('button');fresh.className='btn main fresh';fresh.hidden=true;document.querySelector('#title').after(fresh);
+fresh.onclick=async()=>{fresh.disabled=true;fresh.textContent='Opening';await Native.call('app.update').catch(e=>console.warn(e.message));setTimeout(()=>{fresh.disabled=false;offer()},4000)};
+const offer=()=>{const v=Native.last('app')?.update?.version;fresh.hidden=!v;if(!fresh.disabled)fresh.textContent='Update';fresh.title=`Version ${v} is out`};
+Native.on('app',()=>{draw();offer()});Native.on('keys',()=>draw());
 const show=()=>{if(!view)build();shown=true;home.el.classList.add('set');for(const c of home.el.children)c.inert=c!==view;Notch.title('Settings');gear.classList.add('gone');gear.inert=true;view.querySelector('.back').focus({preventScroll:true})};
 const hide=back=>{if(!shown)return;shown=false;home.el.classList.remove('set');for(const c of home.el.children)c.inert=c===view;const here=Notch.get('tab')==='home';if(here)Notch.title(home.name);gear.classList.toggle('gone',!here);gear.inert=!here;if(back)gear.focus({preventScroll:true})};
 gear.onclick=show;home.tab.addEventListener('click',()=>hide(true));

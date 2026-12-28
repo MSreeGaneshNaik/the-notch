@@ -18,6 +18,7 @@ stub sw_vers <<<'echo $OS'
 stub defaults <<<'[ "$1" = read ] && grep -A1 "$3" "$2.plist" | sed -n "s/.*<string>\(.*\)<.*/\1/p" | grep .'
 stub plutil <<<'sed -i "/$2/{n;s/<string>.*</<string>$4</}" "$5"'
 stub sudo <<<'[ "$2" != /bin/rm ] || rm -f "$4"'
+stub mdfind <<<'find "$HOME" "$FAKE/Applications" -name "*.app"'
 stub iconutil <<<'touch "$5"'
 for c in sips codesign tccutil pkill; do stub $c <<<'exit 0'; done
 stub pgrep <<<'exit 1'
@@ -66,7 +67,14 @@ run; is "updates" "The Notch is updated"; is "same version, other build" "You ha
 SHA=4444444444444444444444444444444444444444; release 1.2.0; run; is "compares versions" "You have 1.0.0, newest is 1.2.0"; is "sums it up" "1.0.0 to 1.2.0"
 [[ "$(stamp)" = "$SHA" && "$(ls "$t/Applications")" = "The Notch.app" ]]
 NO_COLOR='' NOTCH_FORCE=1 TERM=xterm-256color script -qec "stty cols 80 rows 24; exec $B $t/install.sh" /dev/null >"$t/out"; is "the show runs the real work" "The Notch is updated"
-mkdir -p "$HOME/Library/Application Support/The Notch"
+mkdir -p "$HOME/Library/Application Support/The Notch" "$HOME/Downloads" "$HOME/.Trash"
+cp -R "$APP" "$HOME/Downloads/The Notch 2.app"; cp -R "$APP" "$HOME/.Trash/The Notch.app"
+cp -R "$APP" "$HOME/Downloads/Other.app"; sed -i 's/com.jericho.thenotch/com.example.other/' "$HOME/Downloads/Other.app/Contents/Info.plist"
+SHA=5555555555555555555555555555555555555555 run; is "an update removes a second copy" "Extra copies of the app removed: 1"
+[[ -d "$APP" && ! -e "$HOME/Downloads/The Notch 2.app" && -d "$HOME/Downloads/Other.app" && -d "$HOME/.Trash/The Notch.app" ]]
+cp -R "$APP" "$HOME/Downloads/The Notch.app"
+SHA=5555555555555555555555555555555555555555 run; is "so does the line when up to date" "Extra copies of the app removed: 1"
+[[ -d "$APP" && ! -e "$HOME/Downloads/The Notch.app" ]]
 run --uninstall && exit 1; is "uninstall needs an answer" "Nothing was removed"
 [ -d "$APP" ]
 printf 'n\n' | script -qec "$B $t/install.sh --uninstall" /dev/null >"$t/out"; is "no keeps it" "Kept"

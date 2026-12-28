@@ -16,7 +16,7 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
     private var automation = "ask"
 
     private static let installer = "curl -fsSL https://raw.githubusercontent.com/MSreeGaneshNaik/the-notch/main/install.sh | bash"
-    private static let day = 86_400.0
+    private static let hour = 3600.0
     private static let panes = [
         "accessibility": "com.apple.preference.security?Privacy_Accessibility",
         "automation": "com.apple.preference.security?Privacy_Automation",
@@ -60,7 +60,12 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
         Task { await refresh() }
         guard !bridge.dryRun else { return }
         addMenu()
-        dailyCheck()
+        Task { [weak self] in
+            while let self {   // looks at the clock more often than it asks GitHub, because a sleeping Mac does not count along
+                hourlyCheck()
+                try? await Task.sleep(for: .seconds(600))
+            }
+        }
     }
 
     func panel(open: Bool) {
@@ -68,7 +73,7 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
         watch = nil
         guard open else { return }
         login = SMAppService.mainApp.status == .enabled
-        dailyCheck()
+        hourlyCheck()
         // macOS does not announce a changed permission, so look while someone may be watching.
         watch = Task { [weak self] in
             while !Task.isCancelled {
@@ -180,9 +185,9 @@ final class AppFeature: NSObject, Feature, NSMenuDelegate {
     }
     private static func above(_ a: String, _ b: String) -> Bool { a.compare(b, options: .numeric) == .orderedDescending }
 
-    private func dailyCheck() {
+    private func hourlyCheck() {
         let last = UserDefaults.standard.double(forKey: "updateCheckedAt")
-        guard !bridge.dryRun, Date().timeIntervalSince1970 - last > Self.day else { return }
+        guard !bridge.dryRun, Date().timeIntervalSince1970 - last > Self.hour else { return }
         Task { try? await checkUpdate() }
     }
 
