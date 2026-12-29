@@ -5,7 +5,6 @@
 .t-brightness .view svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:17px}
 /* the light each picture throws on the panel round it */
 .t-brightness .view::before{content:"";position:absolute;z-index:-1;inset:-20px -22px -34px;border-radius:50px;background:radial-gradient(closest-side,#ff9a4d 40%,#ff9a4d00);opacity:calc(.6*var(--l))}
-.t-brightness .view :is(rect,g,path),.t-brightness .view::before{transition:opacity .25s var(--quick),transform .35s var(--smooth)}
 .t-brightness .lens{position:absolute;top:0;left:50%;width:52px;height:11px;margin-left:-26px;border-radius:0 0 6px 6px;background:#0c0507}
 /* night, dawn, day */
 .t-brightness .dawn{opacity:calc(var(--l)*2.4)}.t-brightness .day{opacity:calc(var(--l)*2 - .9)}

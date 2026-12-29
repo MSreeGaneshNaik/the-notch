@@ -1,5 +1,5 @@
 {
-const keys=['brightness','keylight'],LOW=5; // the screen never goes darker than LOW from here
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),keys=['brightness','keylight'],LOW=5; // the screen never goes darker than LOW from here
 /* The Mac and the store. known: the last level either side told the other, so only real changes are sent.
    The Mac's own readings wait while a finger is down, and 400 ms after our last change, then the newest one settles it. */
 const known={},quiet={},later={};let held=false;
@@ -51,7 +51,7 @@ const quad=(x,v,w,h,r=.16)=>{const q=(a,b)=>pt(at(a,b)),X=x+w,V=v+h;return`M${q(
 const caps=[];{let x=0,v=0;for(const r of rows){if(!r){x=0;v++;continue}for(const[c,w]of typeof r==='string'?[...r].map(c=>[c,1]):[r]){caps.push([x,v,w,c]);x+=w}}}
 const tops=caps.map(([x,v,w])=>quad(x+.07,v+.06,w-.14,.8)).join(''),sides=caps.map(([x,v,w])=>quad(x+.07,v+.14,w-.14,.84)).join('');
 const signs=caps.map(([x,v,w,c])=>{if(!c)return'';const[a,b]=at(x+w/2,v+.66),k=1/(1+.075*(5-v)),lean=(a-146.5)/(b+113);
- return`<text transform="matrix(${k.toFixed(3)} 0 ${(lean*.8).toFixed(3)} ${(k*.8).toFixed(3)} ${a.toFixed(1)} ${b.toFixed(1)})"${/[A-Z0-9]/.test(c)?'':' class="s"'}>${c==='▲▼'?'↕':c}</text>`}).join('');
+ return`<text transform="matrix(${k.toFixed(3)} 0 ${(c==='/'?0:lean*.8).toFixed(3)} ${(k*.8).toFixed(3)} ${a.toFixed(1)} ${b.toFixed(1)})"${/[A-Z0-9]/.test(c)?'':' class="s"'}>${c==='▲▼'?'↕':c}</text>`}).join('');
 const hue=['#22d3ee','#3b82f6','#8b5cf6','#ec4899','#fb923c'];
 const board=`<svg viewBox="0 0 293 95" aria-hidden="true"><defs>
 <linearGradient id="bHue" gradientUnits="userSpaceOnUse" x1="10" x2="283">${hue.map((c,i)=>`<stop offset="${i/4}" stop-color="${c}"/>`).join('')}</linearGradient>
@@ -74,6 +74,10 @@ Notch.tool({id:'brightness',warm:true,name:'Brightness',
    line.innerHTML=`<p><span>${label}</span><span class="jelly-n num"></span></p><div class="view ${k}">${art}</div><span class="cannot dim">${cannot}</span>`;
    const s=Notch.jelly({label:label+' brightness',min,out:line.querySelector('.jelly-n'),value:Notch.get(k)??min,on:v=>Notch.set(k,v)});
    line.append(s);el.append(line);
-   Notch.on(k,v=>{line.classList.toggle('off',v==null);if(v!=null)s.set(v);line.style.setProperty('--l',Math.max(0,((v??min)-min)/(100-min)))})});
+   // the picture eases after the level here: CSS transitions on this many shapes made WebKit miss frames as a drag began
+   let l,to,busy=false;const paint=()=>line.style.setProperty('--l',l.toFixed(4));
+   Notch.on(k,v=>{line.classList.toggle('off',v==null);if(v!=null)s.set(v);to=Math.max(0,((v??min)-min)/(100-min));
+    if(l==null||calm.matches){l=to;return paint()}
+    if(!busy&&l!==to){busy=true;Notch.frame((_,dt)=>{l+=(to-l)*(1-Math.exp(-14*dt));if(Math.abs(to-l)<.001)l=to;paint();return busy=l!==to})}})});
  }});
 }
