@@ -86,7 +86,7 @@ While it is open, <kbd>↑</kbd> <kbd>↓</kbd> change the volume, <kbd>⇧</kbd
 | **Spotify** | The song and its cover, play, next and previous, skip 10 seconds, seek, shuffle and repeat, for the Spotify app on this Mac |
 | **YouTube** | Play, pause, skip 10 seconds and move around in the video playing in your browser, go to the next or previous one, and jump to any open YouTube tab |
 | **Volume** | A rubber slider for the sound. Pick an output and the sound moves there |
-| **Brightness** | The screen and the keyboard light, with settings for day, evening and night |
+| **Brightness** | The screen and the keyboard light, each under a picture that brightens with it: night turns into day, and the keys light up |
 | **Clock** | Alarm, timer (up to 60 minutes) and stopwatch. Drag the sun across the sky to set the time |
 | **Battery** | Charge, time left, health and cycles, the batteries of your Bluetooth devices, and the power mode |
 | **Switches** | Wi-Fi with its networks, Bluetooth with its devices, Focus, dark mode, keep awake (with the lid closed too) and the microphone |

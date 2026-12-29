@@ -44,7 +44,9 @@ await tab('volume');await audio({output:'dock',outputs:[tv({canMute:true,muted:t
 say((await text('.t-volume .note')).includes('Muted'),'an output with only a mute says it is muted',await text('.t-volume .note'));await ev(()=>document.querySelector('.mute').click());is(await sent('audio.deviceMute'),[{id:'dock',on:false}],'and can be unmuted');
 await audio({outputs:[tv()],muted:false});await w(500);is([only,await off()],[false,true],'one without a mute cannot');
 /* Brightness below the slider's floor */
-await tab('brightness');await ev(()=>Native.receive('display',{brightness:2,keylight:0}));await w(1500);is(await text('.t-brightness .jelly-n'),'2%','the screen’s real level under 5%');
+await tab('brightness');await ev(()=>Native.receive('display',{brightness:2,keylight:0}));const rest=n=>p.waitForFunction(n=>document.querySelector('.t-brightness .jelly-n').textContent===n&&[...document.querySelectorAll('.t-brightness .line')].every(l=>+l.style.getPropertyValue('--l')===(n==='100%'?1:0)),n,{timeout:15000}).catch(()=>{});await rest('2%');is(await text('.t-brightness .jelly-n'),'2%','the screen’s real level under 5%');
+const lit=()=>ev(()=>['.day','.keylight .on'].map(s=>+getComputedStyle(document.querySelector('.t-brightness '+s)).opacity));is(await lit(),[0,0],'night in the picture, and dark keys');
+await ev(()=>Native.receive('display',{brightness:100,keylight:100}));await rest('100%');is(await lit(),[1,1],'day at full brightness, and lit keys');
 /* Switches */
 await tab('switches');await ev(()=>{refuse['audio.mic']='This microphone cannot be muted.'});await p.click('.tile.mic');await w(200);is(await ev(()=>{const e=document.querySelector('.oops');return e.classList.contains('on')&&e.textContent}),'This microphone cannot be muted.','a refused Mic says why');
 await audio({hasMic:false,mic:false});await w(500);is(await ev(()=>{const e=document.querySelector('.tile.mic');return[e.disabled,e.getAttribute('aria-pressed'),e.querySelector('.sub').lastChild.textContent]}),[true,'false','No microphone'],'no microphone, no switch');
