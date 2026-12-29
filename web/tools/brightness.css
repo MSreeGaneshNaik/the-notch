@@ -23,7 +23,8 @@
 .t-brightness .under{opacity:calc(var(--l)*1.3)}.t-brightness .rim{opacity:calc(var(--l)*.9)}
 .t-brightness .aurora{opacity:calc(var(--l)*1.4);transform:scaleY(calc(.25 + .75*var(--l)));transform-origin:0 44px}
 .t-brightness .motes{opacity:calc(var(--l)*1.6 - .4);transform:translateY(calc(22px - 22px*var(--l)))}
-.t-brightness .view text{font-size:9px;font-weight:600;text-anchor:middle}.t-brightness .view .s{font-size:8px}
+/* drawn as shapes: making glyphs for this many slants held up the first frame of a drag */
+.t-brightness .view text{text-rendering:geometricPrecision;font-size:9px;font-weight:600;text-anchor:middle}.t-brightness .view .s{font-size:8px}
 .t-brightness .view .off{fill:#6b6d7c}.t-brightness .view .on{fill:#fff;opacity:calc(var(--l)*1.8)}
 .t-brightness .cannot{display:none;padding-top:16px;line-height:1.4}
 .t-brightness .line.off .cannot{display:block}.t-brightness .line.off .view{opacity:.5}
