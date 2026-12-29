@@ -210,7 +210,26 @@ final class NotchWindow: NSObject, WKNavigationDelegate {
         let frame = NSRect(x: x, y: f.maxY - Self.size.height, width: Self.size.width, height: Self.size.height)
         if panel.frame != frame { panel.setFrame(frame, display: true) }
         bridge.emit("screen", ["shape": shape, "width": Double(width), "height": Double(height), "fps": screen.maximumFramesPerSecond, "menuBar": Double(menuBar)], force: force)
+        bridge.emit("full", Self.fullScreenApps(on: screen))
         track()
+    }
+
+    /// The apps in full screen on this display. No public call tells; without these private ones the list stays empty.
+    /// shortcut: only macOS's own full screen counts, add window sizes when a player that fakes it must count too.
+    private static let connection = SystemFeature.symbol("SLSMainConnectionID", as: (@convention(c) () -> Int32).self)
+    private static let displaySpaces = SystemFeature.symbol("SLSCopyManagedDisplaySpaces", as: (@convention(c) (Int32) -> Unmanaged<CFArray>?).self)
+    private static func fullScreenApps(on screen: NSScreen) -> [String] {
+        guard let connection, let displays = displaySpaces?(connection())?.takeRetainedValue() as? [[String: Any]],
+              let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return [] }
+        let uuid = CGDisplayCreateUUIDFromDisplayID(id.uint32Value).flatMap { CFUUIDCreateString(nil, $0.takeRetainedValue()) as String? }
+        // "Main" stands for every display when they share their spaces
+        guard let display = displays.first(where: { $0.string("Display Identifier") == uuid }) ?? displays.first(where: { $0.string("Display Identifier") == "Main" }),
+              let current = display["Current Space"] as? [String: Any] else { return [] }
+        let space = (display["Spaces"] as? [[String: Any]])?.first { $0.int("ManagedSpaceID") == current.int("ManagedSpaceID") } ?? current
+        guard space.int("type") == 4 else { return [] }
+        let tiles = (space["TileLayoutManager"] as? [String: Any])?["TileSpaces"] as? [[String: Any]] ?? []
+        let pids = Set(([space] + tiles).flatMap { $0["pid"] as? [Int] ?? [$0.int("pid")].compactMap { $0 } })
+        return pids.compactMap { NSRunningApplication(processIdentifier: pid_t($0))?.bundleIdentifier }.sorted()
     }
 
     // MARK: Mouse and keyboard
