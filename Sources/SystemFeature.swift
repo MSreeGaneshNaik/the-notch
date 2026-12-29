@@ -12,7 +12,7 @@ final class SystemFeature: Feature {
     private static let skylight = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY)
     private static let getDark = symbol("SLSGetAppearanceThemeLegacy", as: (@convention(c) () -> Bool).self)
     private static let setDark = symbol("SLSSetAppearanceThemeLegacy", as: (@convention(c) (Bool) -> Void).self)
-    private static func symbol<T>(_ name: String, as type: T.Type) -> T? {
+    static func symbol<T>(_ name: String, as type: T.Type) -> T? {
         guard let skylight, let address = dlsym(skylight, name) else { return nil }
         return unsafeBitCast(address, to: type)
     }

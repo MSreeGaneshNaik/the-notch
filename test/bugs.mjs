@@ -69,4 +69,12 @@ const vol=(await pick())[2];is((await pick())[0].includes('AirPods Pro waiting')
 await p.click('.t-volume .outs label.waiting');await w(300);is([(await pick()).slice(1),await ev(()=>document.querySelector('.t-volume .note').textContent.includes('not ready'))],[['mac',vol],true],'picking them says why the sound stays');
 await ev(()=>Native.receive('audio',pods(false)));await w(900);is(await pick(),[['MacBook Pro Speakers','AirPods Pro'],'pods',30],'once ready, the sound is there');
 
+/* a full screen video, or Spotify itself, takes what is playing off the closed notch; another app in full screen does not */
+{const p=await b.newPage({viewport:{width:780,height:470}}),ev=(f,a)=>p.evaluate(f,a),state=()=>ev(()=>document.querySelector('#notch').dataset.state);p.on('pageerror',e=>is(e.message,'','no errors'));await p.addInitScript({content:mocks});await p.goto(base);
+ const full=async a=>{await ev(a=>Native.receive('full',a),a);await w(400);return state()},song=(id,playing)=>ev(o=>Native.receive('spotify',{...Native.last('spotify'),status:'ok',title:'T'+o.id,artist:'A',...o}),{id,playing});
+ await w(3000);await song('s1',false);await w(2300);
+ is([await full([]),await full(['com.google.Chrome']),await full(['com.apple.dt.Xcode']),await full(['com.google.Chrome']),await full([])],['live','closed','live','closed','live'],'a full screen video hides the playing notch until it ends');
+ await full(['com.google.Chrome']);await song('s1',true);await w(2300);await song('s2',true);await w(300);is(await state(),'closed','no song pops up over it either');
+ await ev(()=>Native.receive('media',{status:'none',playing:false}));await w(2300);is([await full(['com.google.Chrome']),await full(['com.spotify.client'])],['live','closed'],'music from another app stays, Spotify in full screen does not')}
+
 await end(bad);

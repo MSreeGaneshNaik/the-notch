@@ -7,6 +7,9 @@ Notch.now=()=>{const v=get('video');
  const t=get(from),song=from==='track';
  return{from,title:t.title,by:(song?t.artist:t.channel)||'',art:t.art||'',len:t.len||0,playing:!!(song?get('playing'):t.playing),key:[from,t.id||t.title,t.art].join('|'),ctl:(song?Notch.music:Notch.video)||{}}};
 Notch.onNow=f=>{for(const k of['track','playing','video'])on(k,()=>f(Notch.now()))};
+// What plays is on the screen itself, in full screen: nothing about it belongs in the closed notch.
+Notch.watching=()=>{const apps=Native.last('full')||[],is=b=>!!b&&apps.some(a=>b.startsWith(a)||a.startsWith(b));// a web app's id begins with its browser's
+ return(get('playing')||Native.last('spotify')?.playing)&&is('com.spotify.client')||get('video').playing&&is(Native.last('media')?.bundle)};
 // A picture over a plain glyph, which stays when there is no picture or it does not load.
 Notch.artwork=(url,from='track')=>{const e=document.createElement('i');e.className='np-art';
  e.innerHTML=svg(from==='video'?'<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>':'M9 18V6l11-2.500V15.500M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 15.500a3 3 0 1 1-6 0 3 3 0 0 1 6 0z');
@@ -24,8 +27,9 @@ const live=(id,priority,left,right)=>{let on=false,out=0;return want=>{if(want==
 
 /* music: the real cover, and bars that breathe on two rhythms at once so they never seem to repeat */
 const art=el('lv-art'),music=live('music',20,art,el('lv-bars','<i><i></i></i>'.repeat(5)));let shown;
-Notch.onNow(n=>{if(n?.playing&&n.key!==shown){shown=n.key;art.append(Notch.artwork(n.art,n.from));if(art.children.length>2)art.firstChild.remove()}
- music(!!n?.playing)});
+const play=n=>{if(n?.playing&&n.key!==shown){shown=n.key;art.append(Notch.artwork(n.art,n.from));if(art.children.length>2)art.firstChild.remove()}
+ music(!!n?.playing&&!Notch.watching())};
+Notch.onNow(play);Native.on('full',()=>play(Notch.now()));
 
 /* timer: ticks land on the countdown's own second boundaries */
 const ring=el('lv-ring',`<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9"/><circle cx="11" cy="11" r="9" pathLength="1"/></svg><i></i>`),[sweep,head]=[ring.querySelector('circle+circle'),ring.lastChild],time=word(''),timer=live('timer',30,ring,time);let tick;

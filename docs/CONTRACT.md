@@ -21,6 +21,7 @@ Read first: `Sources/Feature.swift`, `Sources/Bridge.swift`, `Sources/Tools.swif
 | Event | Snapshot | Commands |
 |---|---|---|
 | `screen` | `{shape:'notch'\|'island', width, height, fps, menuBar}` | `window.shape`, `window.open` (core only), `window.restart` (loads the page again as if the app had just started) |
+| `full` | `[bundle id]` the apps in full screen on the notch's display, `[]` when none | |
 | `audio` | `{volume, muted, output:id, outputs:[{id, name, kind:'mac'\|'headphones'\|'earbuds'\|'speaker'\|'car'\|'soundbar'\|'display', address?, level, muted, canSetLevel, canMute, waiting?}], mic:bool, hasMic}` `canMute` can be true without `canSetLevel`: a mute and no volume. `address` is a Bluetooth address, lowercase `aa:bb:cc:dd:ee:ff`. `waiting`: connected over Bluetooth, but macOS does not play to it yet; picking it moves the sound once it can | `audio.output{id}` `audio.deviceVolume{id,value}` `audio.deviceMute{id,on}` `audio.mic{on}` |
 | `display` | `{brightness?, keylight?}` null = this Mac cannot | `display.brightness{value}` `display.keylight{value}` |
 | `keys` | `{on, trusted}` the volume and brightness keys show in the notch instead of Apple's pop-up | `keys.set{on}` (turning on asks for Accessibility) |

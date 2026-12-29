@@ -120,7 +120,7 @@ for(const k in names)watch(k,v=>note(k,+!!v,names[k][0],(n=>n.call?n():n)(names[
 // the network and the devices join a moment after the switch
 for(const[k,list]of[['wifi','networks'],['bluetooth','devices']])on(list,()=>{if(notes[k]&&get(k))put(notes[k].sub,names[k][1]())});
 watch('track',(v,o)=>{if(!v.id||!o.id)return;
- if(v.id!==o.id)note('track',1,v.title,v.artist,'',{art:Notch.artwork(v.art)});
+ if(v.id!==o.id){if(!Notch.watching())note('track',1,v.title,v.artist,'',{art:Notch.artwork(v.art)})}
  else if(v.art!==o.art&&notes.track)notes.track.art.replaceChildren(Notch.artwork(v.art))});
 watch('shelf',(v,o)=>{const had=new Set(o.map(f=>f.id)),l=v.filter(f=>!had.has(f.id));if(l.length)note('shelf',1,'Added to shelf',l[0].name+(l.length>1?` and ${l.length-1} more`:''))});
 
