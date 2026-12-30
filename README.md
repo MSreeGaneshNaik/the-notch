@@ -2,7 +2,7 @@
   <img src="assets/icon.png" width="128" height="128" alt="The Notch app icon: a two-leaf sprout growing out of a black notch on a red tile">
 </p>
 
-<h1 align="center">The Notch <sub>by Jericho</sub></h1>
+<h1 align="center">The Notch</h1>
 
 <p align="center">
   Click the black notch at the top of your Mac and your everyday controls open out of it.<br>
@@ -176,7 +176,6 @@ Swift and AppKit for the window and everything that touches macOS. HTML, CSS, Ja
 
 ## Credits
 
-- The Notch is made by Jericho.
 - [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg, under the BSD 3-Clause License, lets the app see what is playing.
 - The name in the opening animation is drawn from [Inter](https://rsms.me/inter/) Display Bold, under the SIL Open Font License.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), under CC BY 4.0.
