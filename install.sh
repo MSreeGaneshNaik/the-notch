@@ -232,7 +232,7 @@ layout() {
 # One moment of the wallpaper: rolling hills. Kept as ready-made row beginnings (LEFT) and endings (RIGHT),
 # so a frame only has to cut a hole for the notch.
 paper() {
-  local p=$1 base=$(($1 * (H + 1) * W)) r c x u l a b key last cell s name=" The Notch" by="by Jericho "
+  local p=$1 base=$(($1 * (H + 1) * W)) r c x u l a b key last cell s name=" The Notch"
   local -a B1 B2 B3
   for ((c = 0; c < W; c++)); do
     B1[c]=$((6 + (S[(c * 32 / 46 + p * 2) % 32] * 40 + 4500) / 1000))
@@ -249,8 +249,7 @@ paper() {
       cell=" "; key="${BG[u]}"
       if ((u != l)); then cell=▀; key="${FG[u]}${BG[l]}"; fi
       if ((r == 1)); then                               # the menu bar
-        if ((c < 10)); then cell="${name:c:1}"; key="${FG[8]}${BG[u]}$BOLD"
-        elif ((c >= W - 11)); then cell="${by:c-W+11:1}"; key="$N${FG[6]}${BG[u]}"; fi
+        if ((c < 10)); then cell="${name:c:1}"; key="${FG[8]}${BG[u]}$BOLD"; fi
       fi
       LOW[base + r * W + c]=$l
       CELL[c]="$cell"; KEY[c]="$key"
@@ -560,7 +559,7 @@ main() {
   if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] && [ "${cols:-0}" -ge 50 ] && [ "${rows:-0}" -ge 18 ]; then
     show "$@"
   else
-    printf 'The Notch, by Jericho\n'
+    printf 'The Notch\n'
     "$@"
   fi
   ENDED=1
